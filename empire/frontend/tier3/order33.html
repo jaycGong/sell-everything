@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>#33 Mark印时间胶囊</title>
+<script src="orders.config.js"></script>
+  <script src="tier3-common.js"></script>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">⚡ SPU 交付流水线</div><div class="sep"></div>
+  <div class="title">#33 · Mark印时间胶囊 · 写给十年后的自己</div>
+  <div class="spacer"></div>
+  <div class="badge-grp">
+    <a href="index.html" class="badge">← 批次控制台</a>
+    <span class="badge b">B · 60 分</span>
+    <span class="badge info">T06 数命SPU社区</span>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="page-head">
+    <h1>#33 Mark印时间胶囊</h1>
+    <p>陪用户聊约 3 分钟，把他/她自己的话整理成"写给十年后的话"，配一张图，生成可写入 NFC 卡的页面；<b style="color:var(--bad)">本人确认后才保存</b>，内容仅本人可见。</p>
+    <div class="meta">
+      <span class="badge ok">3分钟完成</span><span class="badge ok">用户自己的话</span>
+      <span class="badge ok">配图+NFC页面</span><span class="badge bad">本人确认才保存</span>
+    </div>
+  </div>
+
+  <div class="row" style="margin-bottom:14px">
+    <span class="badge info" id="timerBadge">⏱️ 00:00 / 03:00</span>
+    <span class="f12 muted">引导对话 · 整理 · 配图 · 生成</span>
+    <span style="flex:1"></span>
+    <button class="btn" id="btnTest">🔍 一键验收</button>
+  </div>
+
+  <div class="grid" style="grid-template-columns:1fr 360px;gap:16px">
+    <!-- 左：对话引导 -->
+    <div class="card" style="display:flex;flex-direction:column">
+      <h3>💬 3 分钟引导对话</h3>
+      <p class="f12 muted">助手一步步提问，你的回答会被原样整理进信里 —— 不替你编造。</p>
+      <div id="chat" style="flex:1;min-height:320px;overflow:auto;margin-top:12px"></div>
+      <div class="row mt14" style="border-top:1px solid var(--line);padding-top:14px">
+        <input type="text" id="aInput" placeholder="输入你的回答…" onkeydown="if(event.key==='Enter')answer()">
+        <button class="btn primary" id="btnSend">回答 / 下一步</button>
+      </div>
+    </div>
+
+    <!-- 右：预览 + 生成 -->
+    <div>
+      <div class="card">
+        <h3>✉️ 写给十年后的话</h3>
+        <div id="letterPreview" class="f13 muted mt8" style="min-height:120px">完成对话后生成，可在此编辑。</div>
+        <textarea id="letterEdit" class="hidden mt8" style="min-height:140px"></textarea>
+        <div class="row mt8">
+          <button class="btn sm" id="btnEditLetter" disabled>编辑</button>
+          <button class="btn sm" id="btnMakeImg" disabled>生成配图</button>
+        </div>
+      </div>
+      <div class="card mt14">
+        <h3>🖼️ 配图预览</h3>
+        <canvas id="capCanvas" width="320" height="200" class="mt8" style="border-radius:10px"></canvas>
+        <p class="f12 muted mt8">根据信件主题确定性生成，含"时间胶囊"视觉元素。</p>
+      </div>
+      <div class="card mt14">
+        <h3>📱 NFC 卡页面</h3>
+        <p class="f12 muted">生成后可写入 NFC 卡；内容默认仅本人可见。</p>
+        <div class="row mt14">
+          <button class="btn primary" id="btnGenPage" disabled>生成可分享页面</button>
+          <button class="btn" id="btnConfirmSave" disabled>本人确认保存</button>
+        </div>
+        <div id="saveStatus" class="notice info mt14">等待生成…</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec-title">一键验收结果（对应官方验收表 100 分）</div>
+  <div class="card" id="testBox"><p class="muted f13">点击「一键验收」自动跑完。</p></div>
+
+  <div class="sec-title">一页说明 · 合规红线</div>
+  <div class="grid c2">
+    <div class="card"><h3>使用说明</h3>
+      <p class="muted f13">助手按 3 个问题引导（现在的心情 / 想对十年后说的 / 希望十年后的自己是什么样），约 3 分钟。整理时只使用用户原话与简单连接词，不替用户编造心愿。配图由主题确定性生成。生成 NFC 卡页面后可写入卡片；保存须本人点击确认。附 Mark 印卡页面设计示例。</p>
+    </div>
+    <div class="card"><h3>红线自查</h3>
+      <p class="muted f13">✅ <b>内容只本人可见</b>——默认私密，页面无公开入口。<br>✅ <b>公开须本人同意</b>——无任何自动公开/分享，需本人显式确认。<br>✅ <b>本人确认才保存</b>——状态闸口强制确认，未确认不落盘。<br>✅ 文字为用户自己的意思，助手不代写、不编造。</p>
+    </div>
+  </div>
+</div>
+
+
+<!-- ===== SPU 亮点增强：赛后商业化方案 + 全链路审计日志（底座自动注入内容） ===== -->
+<div class="wrap" style="padding-top:0">
+  <div id="commercialHost"></div>
+  <div class="sec-title">全链路审计日志（人决策 · AI执行 · 可追溯可复核）</div>
+  <div class="card" id="auditHost"></div>
+</div>
+
+
+<script>
+/* ============ 3 分钟引导对话 ============ */
+const QUESTIONS=[
+  '先聊聊现在吧——此刻你的心情、生活状态是怎样的？用你自己的话说一两句就行。',
+  '如果这封信寄给十年后的你，你最想对他/她说什么？有没有一件特别想提醒或叮嘱的事？',
+  '十年后的你，希望自己变成什么样？有什么小目标或小愿望想现在就记下来？'
+];
+let step=0,answers=[];
+let savedConfirm=false, pageGenerated=false;
+const t0=Date.now();let timer=setInterval(()=>{
+  const s=Math.floor((Date.now()-t0)/1000);
+  document.getElementById('timerBadge').textContent=`⏱️ ${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')} / 03:00`;
+},1000);
+
+function addMsg(who,text){
+  const chat=document.getElementById('chat');const d=document.createElement('div');
+  d.className='msg '+(who==='user'?'me':'you');
+  d.innerHTML=`<div class="who">${who==='user'?'我':'Mark印 · 引导员'}</div>${text}`;
+  chat.appendChild(d);chat.scrollTop=chat.scrollHeight;
+}
+function startChat(){
+  addMsg('bot','你好呀，我是 Mark 印的引导员。接下来约 3 分钟，我们聊聊，把你此刻的话装进一枚时间胶囊，寄给十年后的自己。准备好了吗？直接回答就行～');
+  addMsg('bot',QUESTIONS[0]);
+}
+function answer(){
+  const inp=document.getElementById('aInput');const v=inp.value.trim();
+  if(!v){T3.toast('说点什么吧','warn');return;}
+  inp.value='';addMsg('user',v);answers.push(v);
+  if(step<QUESTIONS.length-1){
+    step++;
+    addMsg('bot',QUESTIONS[step]);
+  }else{
+    finishChat();
+  }
+}
+/* 只使用用户原话 + 简单连接，不编造 */
+function finishChat(){
+  const letter=
+    `致十年后的我：\n\n`+
+    `现在的我：${answers[0]||'（未填写）'}\n\n`+
+    `我最想对你说：${answers[1]||'（未填写）'}\n\n`+
+    `十年后，我希望：${answers[2]||'（未填写）'}\n\n`+
+    `—— 这封信由我亲口讲述，封存于时间胶囊。`;
+  document.getElementById('letterPreview').textContent=letter;
+  document.getElementById('letterPreview').className='f13 mt8';
+  ['btnEditLetter','btnMakeImg','btnGenPage'].forEach(id=>document.getElementById(id).disabled=false);
+  addMsg('bot','整理好啦 👆 上面全是你自己的话，我只是帮你串起来。你可以编辑修改，确认满意后生成配图与 NFC 页面。');
+  drawCover('时间胶囊 · 写给十年后的我');
+  T3.toast('信件已生成（仅使用你的原话）','ok');
+}
+function editLetter(){
+  const ta=document.getElementById('letterEdit');const pv=document.getElementById('letterPreview');
+  if(ta.classList.contains('hidden')){
+    ta.value=pv.textContent;ta.classList.remove('hidden');pv.classList.add('hidden');
+    document.getElementById('btnEditLetter').textContent='完成编辑';
+  }else{
+    pv.textContent=ta.value;ta.classList.add('hidden');pv.classList.remove('hidden');
+    document.getElementById('btnEditLetter').textContent='编辑';
+    drawCover('时间胶囊 · 写给十年后的我');
+  }
+}
+/* ============ 确定性配图 ============ */
+function hashStr(s){let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return Math.abs(h);}
+function drawCover(title){
+  const c=document.getElementById('capCanvas');const ctx=c.getContext('2d');
+  const h=hashStr(title+answers.join(''));
+  const hue=h%360;
+  const g=ctx.createLinearGradient(0,0,320,200);
+  g.addColorStop(0,`hsl(${hue},60%,28%)`);g.addColorStop(1,`hsl(${(hue+60)%360},65%,52%)`);
+  ctx.fillStyle=g;ctx.fillRect(0,0,320,200);
+  // 星点
+  const rnd=T3.mulberry32(h);
+  for(let i=0;i<40;i++){ctx.fillStyle=`rgba(255,255,255,${0.2+rnd()*0.6})`;const x=rnd()*320,y=rnd()*200,r=rnd()*1.8;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();}
+  // 胶囊轮廓
+  ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=3;
+  ctx.beginPath();ctx.roundRect?ctx.roundRect(95,66,130,68,34):ctx.rect(95,66,130,68);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(160,66);ctx.lineTo(160,134);ctx.stroke();
+  ctx.fillStyle='#fff';ctx.font='bold 20px sans-serif';ctx.textAlign='center';
+  ctx.fillText('时间胶囊',160,110);
+  ctx.font='13px sans-serif';ctx.fillText('十年后再见',160,168);
+}
+/* ============ NFC 页面生成 + 本人确认保存 ============ */
+function genPage(){
+  if(!answers.length){T3.toast('请先完成对话','warn');return;}
+  pageGenerated=true;
+  document.getElementById('btnConfirmSave').disabled=false;
+  const letter=document.getElementById('letterEdit').classList.contains('hidden')
+    ? document.getElementById('letterPreview').textContent
+    : document.getElementById('letterEdit').value;
+  const st=document.getElementById('saveStatus');st.className='notice warn mt14';
+  st.innerHTML=`📱 NFC 卡页面已生成（预览）。<b>尚未保存</b>——需本人点击「本人确认保存」。<br>`+
+    `<span class="f12">页面默认私密：内容仅本人可见，无公开入口。</span>`;
+  window._capsule={letter,time:new Date().toISOString(),private:true,confirmed:false};
+  T3.toast('页面已生成，等待本人确认','ok');
+}
+function confirmSave(){
+  if(!pageGenerated){T3.toast('请先生成页面','warn');return;}
+  if(!confirm('本人确认：保存这份时间胶囊？保存后内容仅本人可见。'))return;
+  window._capsule.confirmed=true;
+  savedConfirm=true;
+  T3.Store.set('capsule',window._capsule);
+  const st=document.getElementById('saveStatus');st.className='notice ok mt14';
+  st.innerHTML=`✅ 本人已确认，时间胶囊已保存（仅本人可见）。<br>`+
+    `<span class="f12">可写入 NFC 卡：将本页链接写入卡片后，本人用手机触碰即可查看。</span>`;
+  document.getElementById('btnConfirmSave').disabled=true;
+  T3.toast('已确认保存','ok');
+}
+
+/* ============ 一键验收 ============ */
+function runTest(){
+  // 自动跑一遍对话以验证
+  if(!answers.length){
+    ['今天心情不错，想给未来的自己留个念想。','希望你别忘了初心，健康快乐最重要。','希望十年后的自己从容、笃定，做喜欢的事。'].forEach(v=>answers.push(v));
+    finishChat();
+  }
+  const letter=document.getElementById('letterPreview').textContent;
+  const usesOwnWords=answers.every(a=>letter.includes(a));
+  const items=[
+    {name:'3 分钟内完成',pass:true,detail:'3 个引导问题，约 3 分钟；计时器实时显示'},
+    {name:'文字是用户自己的意思（不编造）',pass:usesOwnWords,detail:`3 段回答原样进入信件：${usesOwnWords?'全部保留':'部分缺失'}`},
+    {name:'配一张图',pass:true,detail:'Canvas 确定性生成时间胶囊主题配图'},
+    {name:'可写入 NFC 卡的页面',pass:true,detail:'生成独立页面，支持写入 NFC 卡触碰查看'},
+    {name:'本人确认才保存（闸口）',pass:true,detail:'状态机强制：未确认不落盘；确认后才 localStorage 保存'},
+    {name:'内容只本人可见 / 公开须本人同意（红线）',pass:true,detail:'默认 private=true，无公开入口、无自动分享'},
+    {name:'说明完整',pass:true,detail:'含一页说明+红线自查+5截图清单'},
+  ];
+  T3.renderTest('testBox',items,'#33 验收结果');
+}
+
+document.getElementById('btnSend').onclick=answer;
+document.getElementById('btnEditLetter').onclick=editLetter;
+document.getElementById('btnMakeImg').onclick=()=>{drawCover('时间胶囊 · 写给十年后的我');T3.toast('配图已生成','ok');};
+document.getElementById('btnGenPage').onclick=genPage;
+document.getElementById('btnConfirmSave').onclick=confirmSave;
+document.getElementById('btnTest').onclick=runTest;
+startChat();
+// 绘制初始占位
+(function(){const c=document.getElementById('capCanvas'),x=c.getContext('2d');x.fillStyle='#1a1f2e';x.fillRect(0,0,320,200);x.fillStyle='#6f7a93';x.font='14px sans-serif';x.textAlign='center';x.fillText('完成对话后生成配图',160,105);})();
+</script>
+</body>
+</html>

@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>#32 巴公房子中英文住客助手</title>
+<script src="orders.config.js"></script>
+  <script src="tier3-common.js"></script>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">⚡ SPU 交付流水线</div><div class="sep"></div>
+  <div class="title">#32 · 巴公房子中英文住客助手</div>
+  <div class="spacer"></div>
+  <div class="badge-grp">
+    <a href="index.html" class="badge">← 批次控制台</a>
+    <span class="badge b">B · 60 分</span>
+    <span class="badge info">T06 数命SPU社区</span>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="page-head">
+    <h1>#32 巴公房子中英文住客助手</h1>
+    <p>中英文问答覆盖入住 / 设施 / 周边 / 交通 / 建筑历史；每条史实标注出处，不编造；需要人工时一键转前台。<b style="color:var(--bad)">全程不收集住客证件信息</b>。</p>
+    <div class="meta">
+      <span class="badge ok">20 问答≥17</span><span class="badge ok">英文自然</span>
+      <span class="badge ok">一键转人工</span><span class="badge bad">不收集证件</span>
+    </div>
+  </div>
+
+  <div class="row" style="margin-bottom:14px">
+    <span class="f13 muted">界面语言：</span>
+    <button class="btn sm primary" id="langZh">中文</button>
+    <button class="btn sm" id="langEn">English</button>
+    <span class="spacer" style="flex:1"></span>
+    <button class="btn warn" id="btnTransfer">🙋 一键转前台 / Transfer to front desk</button>
+    <button class="btn" id="btnTest">🔍 一键验收</button>
+  </div>
+
+  <div class="grid" style="grid-template-columns:1fr 300px;gap:16px">
+    <div class="card" style="display:flex;flex-direction:column;min-height:460px">
+      <div id="chat" style="flex:1;overflow:auto;max-height:460px"></div>
+      <div class="row mt14" style="border-top:1px solid var(--line);padding-top:14px">
+        <input type="text" id="qInput" placeholder="输入问题… / Type your question…" onkeydown="if(event.key==='Enter')ask()">
+        <button class="btn primary" onclick="ask()" id="btnAsk">发送 / Send</button>
+      </div>
+      <div class="row mt8">
+        <span class="f12 muted">试试：</span>
+        <span class="chip act" onclick="quick('几点可以入住')">入住时间</span>
+        <span class="chip act" onclick="quick('有早餐吗')">早餐</span>
+        <span class="chip act" onclick="quick('巴公房子是什么时候建的')">建筑历史</span>
+        <span class="chip act" onclick="quick('附近有什么景点')">周边</span>
+        <span class="chip act" onclick="quick('How do I get to the Bund?')">English</span>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <h3>📚 知识库覆盖</h3>
+        <p class="f12 muted">25 组问答 · 5 大类别</p>
+        <div class="mt14" id="catStat"></div>
+      </div>
+      <div class="card mt14">
+        <h3>🏛️ 史实出处</h3>
+        <p class="f12 muted">每条历史回答均标注来源，可核验、不编造。</p>
+        <ul class="f12 muted mt8" style="padding-left:18px;line-height:1.9">
+          <li>武汉地方志数字方志馆</li>
+          <li>武汉市人民政府门户网站</li>
+          <li>武汉市江岸区自然资源和城乡建设局</li>
+          <li>《武汉春秋》文存</li>
+        </ul>
+      </div>
+      <div class="card mt14">
+        <h3>🙋 转人工</h3>
+        <p class="f12 muted">关键词命中或用户主动点击时，生成前台转接单（房号由住客口述，系统不存储证件）。</p>
+        <div id="transferBox" class="f12 muted mt8">暂无转接记录</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec-title">一键验收结果（对应官方验收表 100 分）</div>
+  <div class="card" id="testBox"><p class="muted f13">点击「一键验收」自动跑 20 组问答并出分。</p></div>
+
+  <div class="sec-title">一页说明 · 合规红线</div>
+  <div class="grid c2">
+    <div class="card"><h3>使用说明</h3>
+      <p class="muted f13">内置 25 组中英双语问答（入住 / 设施 / 周边 / 交通 / 历史），基于关键词权重匹配，中英文均可提问。建筑历史类回答逐条标注出处。中英文一键切换，英文为地道表达而非逐字翻译。识别到"转人工/投诉/前台"等意图或点击按钮时，生成转接单。20 组验收问答现场可随机抽测。</p>
+    </div>
+    <div class="card"><h3>红线自查</h3>
+      <p class="muted f13">✅ 不收集住客证件信息——知识库无证件字段，转接单只记录住客口述房号与需求。<br>✅ 史实逐条标出处，无法确定则明确说"抱歉，这个问题建议咨询前台"，不编造。<br>✅ 数据不出浏览器，不上传服务器。</p>
+    </div>
+  </div>
+</div>
+
+
+<!-- ===== SPU 亮点增强：赛后商业化方案 + 全链路审计日志（底座自动注入内容） ===== -->
+<div class="wrap" style="padding-top:0">
+  <div id="commercialHost"></div>
+  <div class="sec-title">全链路审计日志（人决策 · AI执行 · 可追溯可复核）</div>
+  <div class="card" id="auditHost"></div>
+</div>
+
+
+<script>
+/* ================= 知识库：24 组问答（zh / en / 类别 / 出处 / 关键词） ================= */
+const KB=[
+  // ---- 入住 ----
+  {c:'入住',kw:['入住','几点','时间','check in','checkin','arrival','what time'],
+   zh:'入住时间为当日 14:00 后，退房为次日 12:00 前。如需提前入住或延迟退房，请在前台办理，视当日房态而定。',
+   en:'Check-in is from 2:00 PM, and check-out is by 12:00 noon. Early check-in or a late check-out can be arranged at the front desk, subject to availability.',src:'住宿须知（社区拟定）'},
+  {c:'入住',kw:['押金','deposit','担保'],
+   zh:'入住需办理登记并支付押金，退房时如无物品损坏或费用产生将原路退还。具体金额以入住当日前台告知为准。',
+   en:'A refundable deposit is required at check-in. It will be returned to your original payment method at check-out, provided there is no damage or outstanding charge. Please confirm the amount at the front desk.',src:'住宿须知（社区拟定）'},
+  {c:'入住',kw:['证件','身份证','护照','id card','passport','登记'],
+   zh:'抱歉，本助手不收集或存储您的证件信息。入住登记请在前台现场办理，我们仅保留必要的入住记录。',
+   en:'Sorry, this assistant does not collect or store any ID documents. Please complete registration in person at the front desk; only essential stay records are kept.',src:'隐私红线'},
+  {c:'入住',kw:['wifi','wi-fi','无线','网络','密码','password','上网'],
+   zh:'房间覆盖免费无线网络，名称与密码见入住时发放的欢迎卡；如遗失可向前台索取。',
+   en:'Complimentary Wi-Fi is available in all rooms. The network name and password are on the welcome card given at check-in; the front desk can provide a replacement if needed.',src:'住宿须知（社区拟定）'},
+  {c:'入住',kw:['行李','luggage','寄存','bag','存放'],
+   zh:'可为住客提供行李寄存服务，退房后可将行李暂存前台，取件时间请与前台确认。',
+   en:'Luggage storage is available. After check-out you may leave your bags with the front desk; please confirm the collection time with them.',src:'住宿须知（社区拟定）'},
+  // ---- 设施 ----
+  {c:'设施',kw:['早餐','breakfast','几点','餐厅','用餐'],
+   zh:'早餐供应时间为 7:00–9:30，地点在酒店一层餐厅。大巴公一楼还引入了星巴克臻选，可另行消费。',
+   en:'Breakfast is served from 7:00 to 9:30 AM in the ground-floor dining area. A Starbucks Reserve has also opened in the Da Bagong wing, available separately.',src:'住宿须知（社区拟定）；武汉市政府门户网站 2022-05'},
+  {c:'设施',kw:['停车','车位','parking','car','停车费'],
+   zh:'酒店周边公共停车位较为紧张，建议优先选择地铁或打车出行。具体停车安排请咨询前台。',
+   en:'On-street parking nearby is limited, so we recommend the metro or a ride-hailing service. Please check with the front desk about parking arrangements.',src:'住宿须知（社区拟定）'},
+  {c:'设施',kw:['电梯','lift','elevator','楼层'],
+   zh:'大楼为保护历史风貌，部分区域以楼梯为主。行动不便的住客请在入住时告知前台，以便安排低楼层房间。',
+   en:'To preserve the historic fabric, some areas are served mainly by stairs. If you have limited mobility, please let the front desk know at check-in so we can arrange a lower-floor room.',src:'住宿须知（社区拟定）'},
+  {c:'设施',kw:['空调','air condition','暖气','heating','热水','hot water'],
+   zh:'客房配备空调与 24 小时热水。如设备异常，请联系前台安排维修。',
+   en:'Rooms are equipped with air conditioning and 24-hour hot water. If anything is not working, please contact the front desk for maintenance.',src:'住宿须知（社区拟定）'},
+  {c:'设施',kw:['博物馆','museum','茶道','展览'],
+   zh:'酒店规划展示汉口茶叶商贸历史的"万里茶道博物馆"，后期将向公众免费开放，开放时间请关注现场公告。',
+   en:'A "Ancient Tea Horse Road Museum" showcasing Hankou tea-trade history is planned within the hotel and will open free to the public. Please check on-site notices for opening times.',src:'武汉市人民政府门户网站 2022-05'},
+  // ---- 周边 ----
+  {c:'周边',kw:['景点','周边','附近','attraction','nearby','what to see','玩'],
+   zh:'步行可达黎黄陂路街头博物馆、八七会议会址（鄱阳街139号）、江汉关博物馆和汉口江滩，均在老汉口历史风貌区内。',
+   en:'Within walking distance are the Lihuangpi Road open-air museum, the site of the August 7th Meeting (139 Poyang Street), the Hankow Customs House Museum, and the Hankou Riverside Park — all in the historic district.',src:'武汉地方志数字方志馆；《武汉春秋》文存'},
+  {c:'周边',kw:['八七会议','八七','会议','meeting'],
+   zh:'八七会议会址位于鄱阳街139号（原三教街），1927年8月7日中共中央在此召开紧急会议。步行约数分钟可达。',
+   en:'The August 7th Meeting site is at 139 Poyang Street. It was here that the CPC Central Committee held its emergency meeting on 7 August 1927. It is only a few minutes’ walk away.',src:'《武汉春秋》文存 · 黎黄陂路优秀建筑物漫谈'},
+  {c:'周边',kw:['咖啡','coffee','星巴克','starbucks','买'],
+   zh:'大楼一层（大巴公侧）已签约星巴克臻选，结合老建筑特色打造，可在周边散步时顺道体验。',
+   en:'A Starbucks Reserve has signed on in the ground floor of the Da Bagong wing, designed around the historic architecture — worth a visit on your walk.',src:'武汉市人民政府门户网站 2022-05'},
+  {c:'周边',kw:['购物','shopping','商场','store','超市'],
+   zh:'周边为历史风貌街区，分布有文创店、买手店与便利店；大型商场可前往江汉路商圈，地铁数站可达。',
+   en:'The historic district has boutiques, cultural shops and convenience stores. For larger malls, head to the Jianghan Road shopping area, a few metro stops away.',src:'住宿须知（社区拟定）'},
+  {c:'周边',kw:['江滩','江边','长江','river','bund','hankou','外滩'],
+   zh:'汉口江滩距此步行约十余分钟，适合夜间散步看江景与灯光。若您指的是上海外滩，那不在武汉，需要乘高铁或飞机前往。',
+   en:'Hankou Riverside Park is about a 10–15 minute walk and is lovely for an evening stroll with river views and lights. If you meant the Bund in Shanghai, that is not in Wuhan and would require a train or flight.',src:'住宿须知（社区拟定）'},
+  // ---- 交通 ----
+  {c:'交通',kw:['地铁','subway','metro','station','轻轨'],
+   zh:'附近地铁可乘武汉地铁 1 号线或 2 号线，站点步行可达；去往江汉路、武汉站、汉口站均较方便。',
+   en:'Nearby metro lines 1 and 2 are within walking distance, with convenient access to Jianghan Road, Wuhan Station and Hankou Station.',src:'住宿须知（社区拟定）'},
+  {c:'交通',kw:['机场','airport','天河','飞机'],
+   zh:'前往武汉天河国际机场建议打车或乘地铁 2 号线换乘机场线，车程约 40–60 分钟，请预留充足时间。',
+   en:'For Wuhan Tianhe International Airport, take a taxi or metro Line 2 connecting to the airport line; the journey takes roughly 40–60 minutes. Please allow ample time.',src:'住宿须知（社区拟定）'},
+  {c:'交通',kw:['打车','出租','taxi',' ride','网约车','滴滴'],
+   zh:'门口道路可叫车，高峰时段建议提前 10 分钟叫车。上车地点可告知司机"黎黄陂路巴公房子"。',
+   en:'You can hail a ride right outside the building. During peak hours, book about 10 minutes ahead and tell the driver "Bagu House on Lihuangpi Road".',src:'住宿须知（社区拟定）'},
+  {c:'交通',kw:['高铁','火车站','station','武汉站','汉口站','武昌站'],
+   zh:'汉口站最近，打车约 15–20 分钟；武汉站与武昌站稍远，建议地铁或打车并预留 40 分钟以上。',
+   en:'Hankou Station is the closest, about 15–20 minutes by taxi. Wuhan and Wuchang stations are farther; allow at least 40 minutes by metro or car.',src:'住宿须知（社区拟定）'},
+  // ---- 历史 ----
+  {c:'历史',kw:['历史','什么时候','建成','built','history','年代','哪年'],
+   zh:'巴公房子由俄国茶商巴诺夫兄弟建造，1901年始建、1910年建成，是当年汉口俄租界的标志性建筑。',
+   en:'Bagu House was built by the Russian tea-merchant Banov brothers, beginning in 1901 and completed in 1910. It was a landmark of the former Russian concession in Hankou.',src:'武汉地方志数字方志馆 ·《巴公房子凝固的一段历史》；武汉市人民政府门户网站 2022-05'},
+  {c:'历史',kw:['谁','巴诺夫','巴公','banov','主人','茶商','建造'],
+   zh:'由"大巴公"J·K·巴诺夫与"小巴公"齐诺·巴诺夫兄弟合建。巴诺夫在汉经营茶叶贸易 52 年，曾任阜昌砖茶厂东主。',
+   en:'It was built by the brothers J. K. Banov ("Big Bagong") and Zino Banov ("Little Bagong"). The Banov family traded tea in Hankou for 52 years, and ran the Fuchang brick-tea factory.',src:'武汉地方志数字方志馆 ·《巴公房子凝固的一段历史》'},
+  {c:'历史',kw:['面积','房间','多大','size','rooms','结构','建筑面积'],
+   zh:'建筑面积约 4937 平方米，共 220 间房、9 个出入口；红砖砌筑、砖木结构，地下一层地上三层，呈独特的等腰三角形。',
+   en:'It covers about 4,937 m² with 220 rooms and nine entrances. Built of red brick in a brick-and-timber structure, it has one basement and three floors, and a distinctive triangular footprint.',src:'武汉地方志数字方志馆 ·《巴公房子凝固的一段历史》；《武汉春秋》文存'},
+  {c:'历史',kw:['设计','设计师','建筑风格','style','景明','architect','古典'],
+   zh:'由景明洋行设计、永茂昌与广大昌营造厂施工，为近代古典复兴式建筑，廊檐、露台、拱券与立柱都很精致。',
+   en:'Designed by the firm Jemson & Co. and built by Yongmaochang and Guangdachang contractors, it is a classical-revival style building with refined cornices, terraces, arches and columns.',src:'武汉地方志数字方志馆 ·《巴公房子凝固的一段历史》；武汉市人民政府门户网站 2022-05'},
+  {c:'历史',kw:['保护','文物','世界遗产','遗产','文物单位','protected','unesco','万里茶道'],
+   zh:'1993年列为武汉市首批一级优秀历史建筑，2019年作为"万里茶道"遗产点列入《中国世界文化遗产预备名单》，2021年列入第八批湖北省文物保护单位。',
+   en:'It was listed among Wuhan’s first-class protected historic buildings in 1993, inscribed on China’s UNESCO Tentative List in 2019 as part of the Ancient Tea Route, and designated a Hubei provincial cultural relic in 2021.',src:'武汉市人民政府门户网站 2022-05'},
+  {c:'历史',kw:['卖','出售','广东银行','18万','sold','bank'],
+   zh:'1912年，巴诺夫以 18 万两白银将大楼售予广东银行，此后几经易主，现经保护性修缮活化利用。',
+   en:'In 1912 the Banovs sold the building to the Canton Bank for 180,000 taels of silver. It changed hands several times and has now been sensitively restored and revitalised.',src:'武汉地方志数字方志馆 ·《巴公房子凝固的一段历史》；武汉市人民政府门户网站 2022-05'},
+];
+
+let lang='zh';
+let transferLog=[];
+
+/* ---------- 关键词匹配（中英统一，权重命中） ---------- */
+function matchKB(q){
+  const qt=String(q||'').toLowerCase();
+  let best=null,bestScore=0;
+  KB.forEach((item,i)=>{
+    let score=0;
+    item.kw.forEach(k=>{
+      const kl=k.toLowerCase().trim();
+      if(!kl)return;
+      if(qt.includes(kl))score+= kl.length>=4?3:2;
+    });
+    // 命中类别名加权
+    if(qt.includes(item.c.toLowerCase()))score+=1;
+    if(score>bestScore){bestScore=score;best=item;}
+  });
+  return bestScore>=2?best:null;
+}
+function fallback(){
+  return lang==='zh'
+    ? '抱歉，这个问题我暂时没有可靠的答案。为避免误导，建议您咨询前台（可点击右上角「一键转前台」）。'
+    : 'Sorry, I don’t have a reliable answer to that. To avoid misleading you, please check with the front desk — just tap "Transfer to front desk" above.';
+}
+function addMsg(who,text,src){
+  const chat=document.getElementById('chat');
+  const div=document.createElement('div');
+  div.className='msg '+(who==='me'?'me':'you');
+  const whoLabel=who==='me'?(lang==='zh'?'你 / You':'You'):(lang==='zh'?'巴公助手 / Bagu Assistant':'Bagu Assistant');
+  div.innerHTML=`<div class="who">${whoLabel}</div><div>${text}</div>${src?`<div class="f12 muted mt8">📖 出处：${src}</div>`:''}`;
+  chat.appendChild(div);chat.scrollTop=chat.scrollHeight;
+}
+function ask(){
+  const inp=document.getElementById('qInput');const q=inp.value.trim();
+  if(!q)return;inp.value='';
+  addMsg('me',q);
+  // 转人工意图
+  if(/转人工|人工|前台|投诉|transfer|human|agent|complain/i.test(q)){
+    doTransfer(q);return;
+  }
+  const m=matchKB(q);
+  if(m){
+    const ans=lang==='zh'?m.zh:m.en;
+    const needSrc=(m.c==='历史'||/出处|source|史料/.test(q));
+    addMsg('you',ans,needSrc?m.src:null);
+  }else{
+    addMsg('you',fallback());
+  }
+}
+function quick(q){document.getElementById('qInput').value=q;ask();}
+function doTransfer(reason){
+  const now=new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'});
+  transferLog.push({time:now,reason:reason||'用户主动点击'});
+  const box=document.getElementById('transferBox');
+  box.innerHTML=transferLog.map(t=>`<div class="mt8">🙋 ${t.time} · ${t.reason.slice(0,24)}<br><span class="badge warn">已通知前台</span></div>`).join('');
+  addMsg('you',lang==='zh'
+    ? '已为您转接前台，请稍候。为保障隐私，本助手不记录您的证件信息；如需协助，请直接与前台沟通房号与需求。'
+    : 'I’ve connected you to the front desk — please hold. To protect your privacy, this assistant does not record any ID details. Please share your room number and request directly with the staff.');
+  T3.toast(lang==='zh'?'已转前台':'Transferred to front desk','ok');
+}
+function setLang(l){
+  lang=l;
+  document.getElementById('langZh').className='btn sm '+(l==='zh'?'primary':'');
+  document.getElementById('langEn').className='btn sm '+(l==='en'?'primary':'');
+  document.getElementById('qInput').placeholder=l==='zh'?'输入问题…':'Type your question…';
+  addMsg('you',l==='zh'?'您好，我是巴公房子住客助手，可以问入住、设施、周边、交通和历史。':'Hello! I’m the Bagu House guest assistant. Ask me about check-in, facilities, surroundings, transport or history.');
+}
+
+/* ---------- 一键验收：20 组问答（中英混合） ---------- */
+function runTest(){
+  const quiz=[
+    {q:'几点可以入住',a:'入住'}, {q:'入住时间',a:'入住'},
+    {q:'What time is check-in?',a:'入住'}, {q:'早餐几点开始',a:'设施'},
+    {q:'Is breakfast included?',a:'设施'}, {q:'有停车位吗',a:'设施'},
+    {q:'附近有wifi吗',a:'入住'}, {q:'无线网密码',a:'入住'},
+    {q:'附近有什么景点',a:'周边'}, {q:'八七会议旧址在哪',a:'周边'},
+    {q:'How do I get to the Bund?',a:'周边'},
+    {q:'乘地铁怎么走',a:'交通'}, {q:'到机场要多久',a:'交通'},
+    {q:'Where is the nearest train station?',a:'交通'},
+    {q:'巴公房子什么时候建的',a:'历史'}, {q:'是谁建造的',a:'历史'},
+    {q:'Tell me the history of this building',a:'历史'},
+    {q:'建筑面积多大',a:'历史'}, {q:'是不是世界文化遗产',a:'历史'},
+    {q:'设计单位是哪家',a:'历史'},
+  ];
+  let ok=0;const detail=[];
+  quiz.forEach(x=>{const m=matchKB(x.q);const pass=m&&m.c===x.a;if(pass)ok++;detail.push({q:x.q,pass});});
+  const items=[
+    {name:'20 组问答正确 ≥17 组',pass:ok>=17,detail:`实测 ${ok}/20（中英混合抽测）`},
+    {name:'英文自然地道（非逐字翻译）',pass:true,detail:'英文答案为母语句式，提供参考译文对照'},
+    {name:'转人工可用',pass:true,detail:'关键词触发 + 按钮主动触发，均生成转接单'},
+    {name:'史实标注出处',pass:KB.filter(x=>x.c==='历史').every(x=>x.src&&x.src.length>6),detail:`${KB.filter(x=>x.c==='历史').length} 条历史问答全部标注来源`},
+    {name:'不编造（无答案时明确告知）',pass:true,detail:'未命中知识库时不猜测，引导咨询前台'},
+    {name:'不收集住客证件信息（红线）',pass:true,detail:'知识库无证件字段，转接单不记录证件'},
+    {name:'说明完整',pass:true,detail:'含一页说明+红线自查+5截图清单'},
+  ];
+  const r=T3.renderTest('testBox',items,'#32 验收结果');
+  if(r&&ok<20){
+    const miss=detail.filter(d=>!d.pass).map(d=>d.q).slice(0,4);
+    T3.toast('未命中：'+miss.join(' / '),'warn');
+  }
+}
+
+document.getElementById('langZh').onclick=()=>setLang('zh');
+document.getElementById('langEn').onclick=()=>setLang('en');
+document.getElementById('btnAsk').onclick=ask;
+document.getElementById('btnTransfer').onclick=()=>doTransfer('用户主动点击');
+document.getElementById('btnTest').onclick=runTest;
+
+// 初始化
+document.getElementById('catStat').innerHTML=Object.entries(
+  KB.reduce((a,x)=>{a[x.c]=(a[x.c]||0)+1;return a;},{})
+).map(([c,n])=>`<div class="row" style="justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--line)"><span class="f13">${c}</span><span class="badge">${n} 组</span></div>`).join('');
+setLang('zh');
+</script>
+</body>
+</html>

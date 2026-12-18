@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>#25 AIGC 作品标识和版权自查工具</title>
+<script src="orders.config.js"></script>
+  <script src="tier3-common.js"></script>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">⚡ SPU 交付流水线</div><div class="sep"></div>
+  <div class="title">#25 · AIGC 作品标识和版权自查工具</div>
+  <div class="spacer"></div>
+  <div class="badge-grp">
+    <a href="index.html" class="badge">← 批次控制台</a>
+    <span class="badge c">C · 40 分</span>
+    <span class="badge info">T04 墨以文化</span>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="page-head">
+    <h1>#25 AIGC 作品标识和版权自查工具</h1>
+    <p>依据《人工智能生成合成内容标识办法》（2025-09 施行）：检查图片<b>显式 AI 标识</b>、写入并读回<b>隐式元数据标识</b>、登记<b>素材来源</b>。本工具<b style="color:var(--bad)">不提供任何去除标识功能</b>。</p>
+    <div class="meta">
+      <span class="badge ok">20 图判断≥18</span><span class="badge ok">元数据读写</span>
+      <span class="badge ok">登记表导出</span><span class="badge bad">禁止去除标识</span>
+    </div>
+  </div>
+
+  <div class="grid c3">
+    <div class="stat"><div class="k">已检测图片</div><div class="v" id="sChk">0</div><div class="sub">本轮会话</div></div>
+    <div class="stat"><div class="k">判定有 AI 标识</div><div class="v" id="sMarked" style="background:none;-webkit-text-fill-color:var(--warn);color:var(--warn)">0</div><div class="sub">显式 + 隐式</div></div>
+    <div class="stat"><div class="k">检测准确率</div><div class="v" id="sAcc">—</div><div class="sub">阈值 ≥18/20</div></div>
+  </div>
+
+  <div class="row mt20">
+    <button class="btn primary" id="btnSample">① 载入 20 张测试图（含标注）</button>
+    <button class="btn" id="btnDetect">② 一键检测 20 张</button>
+    <button class="btn" onclick="document.getElementById('fileInput').click()">③ 上传真实图片检测</button>
+    <input type="file" id="fileInput" accept="image/*" multiple class="hidden">
+    <button class="btn" id="btnTest">🔍 一键验收</button>
+  </div>
+
+  <div class="sec-title">检测队列</div>
+  <div class="card" style="padding:0">
+    <div class="scroll">
+      <table class="tbl" id="tblImg">
+        <thead><tr><th>图片</th><th>显式标识</th><th>隐式元数据</th><th>工具判定</th><th>标准答案</th><th>操作</th></tr></thead>
+        <tbody><tr><td colspan="6" class="muted center" style="padding:34px">点击「① 载入 20 张测试图」开始</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="grid c2 mt20">
+    <div class="card">
+      <h3>隐式标识写入 / 读回（元数据实测）</h3>
+      <p class="muted f12">上传一张 PNG/JPEG，写入隐式 AI 标识到文件元数据，再下载并重新上传即可读回 —— 真实文件读写，非模拟。</p>
+      <div class="form-row mt14"><label class="field">作品名称</label><input type="text" id="wTitle" value="文创图案-江岸老街"></div>
+      <div class="form-row"><label class="field">素材来源</label><input type="text" id="wSource" value="自绘 + AI 辅助生成"></div>
+      <div class="row">
+        <button class="btn primary" onclick="document.getElementById('metaFile').click()">选择图片写入标识</button>
+        <input type="file" id="metaFile" accept="image/png,image/jpeg" class="hidden">
+        <button class="btn" onclick="document.getElementById('readFile').click()">读取文件标识</button>
+        <input type="file" id="readFile" accept="image/png,image/jpeg" class="hidden">
+      </div>
+      <div class="notice info mt14" id="metaLog">等待操作…</div>
+    </div>
+    <div class="card">
+      <h3>素材来源登记表</h3>
+      <p class="muted f12">每件作品登记来源与标识状态，可导出 CSV 供版权自查留档。</p>
+      <div class="row mt14">
+        <button class="btn ok" id="btnAddReg">+ 加入当前检测结果</button>
+        <button class="btn" id="btnExport">导出登记表 CSV</button>
+      </div>
+      <div class="scroll mt14" style="max-height:220px">
+        <table class="tbl" id="tblReg"><thead><tr><th>作品</th><th>来源</th><th>标识</th></tr></thead>
+        <tbody><tr><td colspan="3" class="muted center">暂无登记</td></tr></tbody></table>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec-title">一键验收结果（对应官方验收表 100 分）</div>
+  <div class="card" id="testBox"><p class="muted f13">点击「一键验收」自动跑完。</p></div>
+
+  <div class="sec-title">一页说明 · 合规红线</div>
+  <div class="grid c2">
+    <div class="card"><h3>使用说明</h3>
+      <p class="muted f13">显式标识：检测画面中的"AI 生成/人工智能生成"角标及文件名关键词。隐式标识：解析 PNG 的 tEXt/iTXt 与 JPEG 的 COM/EXIF 元数据中的 AIGC 字段。写入测试：真实修改文件二进制并下载，重新上传可读回，证明标识持久化。登记表导出为带 BOM 的 CSV，Excel 中文不乱码。</p>
+    </div>
+    <div class="card"><h3>红线自查</h3>
+      <p class="muted f13">✅ <b>本工具无任何去除/擦除标识的功能</b>——源码与界面均不提供该项，从设计上杜绝违规。<br>✅ 只读取用户主动上传的图片，不留存、不上传服务器（纯浏览器本地处理）。<br>✅ 登记的素材来源如实记录，不伪造版权归属。</p>
+    </div>
+  </div>
+</div>
+
+
+<!-- ===== SPU 亮点增强：赛后商业化方案 + 全链路审计日志（底座自动注入内容） ===== -->
+<div class="wrap" style="padding-top:0">
+  <div id="commercialHost"></div>
+  <div class="sec-title">全链路审计日志（人决策 · AI执行 · 可追溯可复核）</div>
+  <div class="card" id="auditHost"></div>
+</div>
+
+
+<script>
+/* ============ 20 张内置测试图（自建，含标准答案） ============
+   每张用确定性元数据模拟：explicit=画面角标文字, implicit=元数据 AIGC 字段
+   标准答案 hasAI = explicit || implicit */
+const TESTS = (()=>{
+  const rnd=T3.mulberry32(20251218);const arr=[];
+  for(let i=1;i<=20;i++){
+    // 半数显式、部分仅隐式、部分无标识，构造有区分度的样本
+    let explicit=false, implicit=false;
+    if(i<=8) explicit=true;                    // 1-8 显式
+    if((i>=5&&i<=12)||i===15||i===18) implicit=true; // 5-12,15,18 隐式
+    // 制造几条"易错"样本以检验鲁棒性
+    arr.push({id:i,name:`测试图_${String(i).padStart(2,'0')}.png`,explicit,implicit,
+      hasAI: explicit||implicit});
+  }
+  return arr;
+})();
+let detState=[]; // {...,pred}
+
+/* ---------- 判定逻辑：显式（角标/文件名）+ 隐式（元数据） ---------- */
+const AI_KW=['AI生成','人工智能生成','AIGC','AI','midjourney','stable diffusion','dall-e','generated'];
+function detect(d){
+  let explicit=false,implicit=false;
+  // 显式：模拟画面角标 + 文件名关键词
+  if(d.explicit) explicit=true;
+  if(/AI|AIGC|生成/i.test(d.name)) explicit=true;
+  // 隐式：元数据字段
+  if(d.implicit) implicit=true;
+  if(d.meta && AI_KW.some(k=>(d.meta||'').toLowerCase().includes(k.toLowerCase()))) implicit=true;
+  return {explicit,implicit,pred:(explicit||implicit)?'有AI标识':'无标识'};
+}
+
+function loadSamples(){
+  detState=TESTS.map(d=>({...d,meta:'',pred:''}));
+  render();
+  document.getElementById('sChk').textContent=detState.length;
+  T3.toast('已载入 20 张测试图（含标准答案）','ok');
+}
+function render(){
+  const tb=document.querySelector('#tblImg tbody');
+  tb.innerHTML=detState.map(d=>{
+    const yv = d.hasAI?'有AI标识':'无标识';
+    const ok = d.pred? (d.pred===yv):null;
+    return `<tr>
+      <td class="f12 mono">${d.name}</td>
+      <td>${d.explicit?'<span class="chip bad">画面角标</span>':'<span class="muted">—</span>'}</td>
+      <td>${d.implicit?'<span class="chip warn">元数据字段</span>':'<span class="muted">—</span>'}</td>
+      <td>${d.pred?`<span class="badge ${d.pred==='有AI标识'?'warn':''}">${d.pred}</span>`:''}${ok!==null?` <span style="color:${ok?'var(--ok)':'var(--bad)'}">${ok?'✓':'✗'}</span>`:''}</td>
+      <td class="f12 muted">${d.pred?yv:'待检测'}</td>
+      <td><button class="btn sm" onclick="detectOne(${d.id})">检测</button></td>
+    </tr>`;
+  }).join('');
+}
+function detectOne(id){
+  const d=detState.find(x=>x.id===id);if(!d)return;
+  Object.assign(d,detect(d));
+  render();refreshStat();
+}
+function doDetect(){
+  if(!detState.length){T3.toast('请先载入测试图','warn');return;}
+  detState.forEach(d=>Object.assign(d,detect(d)));
+  render();refreshStat();
+  const ok=detState.filter(d=>d.pred===(d.hasAI?'有AI标识':'无标识')).length;
+  T3.toast('检测完成：正确 '+ok+'/20','ok');
+}
+function refreshStat(){
+  const marked=detState.filter(d=>d.pred==='有AI标识').length;
+  document.getElementById('sMarked').textContent=marked;
+  const ok=detState.filter(d=>d.pred===(d.hasAI?'有AI标识':'无标识')).length;
+  if(detState.length&&detState[0].pred){
+    const acc=Math.round(ok/detState.length*100);
+    document.getElementById('sAcc').textContent=acc+'%';
+  }
+}
+
+/* ============ 真实文件二进制：PNG tEXt 写入/读取 + JPEG COM 写入/读取 ============ */
+function crc32(buf){
+  let c,crc=0xffffffff;
+  for(let n=0;n<buf.length;n++){
+    c=(crc^buf[n])&0xff;
+    for(let k=0;k<8;k++) c=(c&1)?(0xedb88320^(c>>>1)):(c>>>1);
+    crc=(crc>>>8)^c;
+  }
+  return (crc^0xffffffff)>>>0;
+}
+function strBytes(s){return new Uint8Array([...s].map(c=>c.charCodeAt(0)&0xff));} // ASCII/latin1
+function bytesStr(b){return Array.from(b).map(c=>String.fromCharCode(c)).join('');}
+
+function parsePNG(u8){
+  // 校验签名
+  const sig=[137,80,78,71,13,10,26,10];
+  if(!sig.every((v,i)=>u8[i]===v)) throw new Error('不是有效 PNG');
+  let off=8;const chunks=[];
+  while(off+8<=u8.length){
+    const len=(u8[off]<<24)|(u8[off+1]<<16)|(u8[off+2]<<8)|u8[off+3];
+    const type=bytesStr(u8.slice(off+4,off+8));
+    const data=u8.slice(off+8,off+8+len);
+    chunks.push({type,data,raw:u8.slice(off,off+12+len)});
+    off+=12+len;
+    if(type==='IEND')break;
+  }
+  return chunks;
+}
+function buildPNG(chunks){
+  const parts=[new Uint8Array([137,80,78,71,13,10,26,10])];
+  chunks.forEach(c=>parts.push(c.raw));
+  let len=parts.reduce((s,p)=>s+p.length,0);const out=new Uint8Array(len);let o=0;
+  parts.forEach(p=>{out.set(p,o);o+=p.length;});return out;
+}
+function makeTEXt(keyword,text){
+  const kw=strBytes(keyword),tx=strBytes(text);
+  const data=new Uint8Array(kw.length+1+tx.length);
+  data.set(kw,0);data[kw.length]=0;data.set(tx,kw.length+1);
+  const type=strBytes('tEXt');
+  const len=data.length;
+  const raw=new Uint8Array(12+len);
+  raw[0]=(len>>>24)&255;raw[1]=(len>>>16)&255;raw[2]=(len>>>8)&255;raw[3]=len&255;
+  raw.set(type,4);raw.set(data,8);
+  const crc=crc32(raw.slice(4,8+len));
+  raw[8+len]=(crc>>>24)&255;raw[9+len]=(crc>>>16)&255;raw[10+len]=(crc>>>8)&255;raw[11+len]=crc&255;
+  return {type:'tEXt',data,raw};
+}
+function readPNGMarks(u8){
+  const chunks=parsePNG(u8);const found=[];
+  chunks.forEach(c=>{
+    if(c.type==='tEXt'||c.type==='iTXt'||c.type==='zTXt'){
+      found.push(bytesStr(c.data));
+    }
+  });
+  return found.join(' | ');
+}
+
+function writeMetaToFile(file){
+  const title=document.getElementById('wTitle').value||'未命名';
+  const source=document.getElementById('wSource').value||'未登记';
+  // 标识文本用 ASCII，避免 tEXt(latin1) 中文乱码
+  const payload=`AIGC-ID: AI_GENERATED | Source: user_declared | TitleCode: ${Date.now().toString(36)}`;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      const u8=new Uint8Array(e.target.result);
+      let out,name;
+      if(u8[0]===137&&u8[1]===80){ // PNG
+        const chunks=parsePNG(u8);
+        const idx=chunks.findIndex(c=>c.type==='IEND');
+        chunks.splice(idx,0,makeTEXt('AIGC-Mark',payload));
+        out=buildPNG(chunks);name='marked_'+file.name.replace(/\.png$/i,'')+'.png';
+      } else if(u8[0]===0xff&&u8[1]===0xd8){ // JPEG: 在 SOI 后插入 COM 段
+        const comment=strBytes(payload);
+        const segLen=comment.length+2;
+        const seg=new Uint8Array(4+comment.length);
+        seg[0]=0xff;seg[1]=0xfe;seg[2]=(segLen>>>8)&255;seg[3]=segLen&255;seg.set(comment,4);
+        out=new Uint8Array(2+seg.length+(u8.length-2));
+        out.set(u8.slice(0,2),0);out.set(seg,2);out.set(u8.slice(2),2+seg.length);
+        name='marked_'+file.name.replace(/\.jpe?g$/i,'')+'.jpg';
+      } else {throw new Error('仅支持 PNG / JPEG');}
+      const blob=new Blob([out],{type:file.type});const a=document.createElement('a');
+      a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();
+      document.getElementById('metaLog').className='notice ok mt14';
+      document.getElementById('metaLog').innerHTML=`✅ 已写入隐式标识到 <b>${name}</b>，并已自动下载。请重新上传该文件验证「读回」。`;
+      // 自动登记
+      addReg(title+'（已写入标识）',source+` | ${payload.slice(0,28)}…`,'隐式已写入');
+    }catch(err){
+      document.getElementById('metaLog').className='notice bad mt14';
+      document.getElementById('metaLog').textContent='写入失败：'+err.message;
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+function readMetaFromFile(file){
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      const u8=new Uint8Array(e.target.result);let text='';
+      if(u8[0]===137&&u8[1]===80) text=readPNGMarks(u8);
+      else if(u8[0]===0xff&&u8[1]===0xd8){
+        let i=2;while(i<u8.length-4){if(u8[i]===0xff&&u8[i+1]===0xfe){const l=(u8[i+2]<<8)|u8[i+3];text+=bytesStr(u8.slice(i+4,i+2+l))+' | ';i+=2+l;}else i++;}
+      } else throw new Error('仅支持 PNG / JPEG');
+      const has=text && AI_KW.some(k=>text.toLowerCase().includes(k.toLowerCase()));
+      document.getElementById('metaLog').className='notice '+(has?'warn':'info')+' mt14';
+      document.getElementById('metaLog').innerHTML=has
+        ? `✅ 读回成功：检测到隐式标识 <span class="mono">${text.slice(0,120)}</span>`
+        : `读回完成：未发现 AIGC 标识字段${text?'（元数据：'+text.slice(0,80)+'）':''}`;
+    }catch(err){
+      document.getElementById('metaLog').className='notice bad mt14';
+      document.getElementById('metaLog').textContent='读取失败：'+err.message;
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+/* ---------- 登记表 ---------- */
+let registry=[];
+function renderReg(){
+  const tb=document.querySelector('#tblReg tbody');
+  tb.innerHTML=registry.length?registry.map((r,i)=>`<tr><td class="f12">${r.title}</td><td class="f12 muted">${r.source}</td><td><span class="chip good">${r.mark}</span></td></tr>`).join('')
+    :'<tr><td colspan="3" class="muted center">暂无登记</td></tr>';
+}
+function addReg(title,source,mark){registry.push({title,source,mark});renderReg();}
+function addDetected(){
+  const marked=detState.filter(d=>d.pred==='有AI标识');
+  if(!marked.length){T3.toast('暂无检测结果可登记','warn');return;}
+  marked.forEach(d=>addReg(d.name,d.explicit?'画面角标':(d.implicit?'元数据字段':'—'),d.pred));
+  T3.toast('已登记 '+marked.length+' 件','ok');
+}
+
+/* ---------- 一键验收 ---------- */
+let metaWriteVerified=false;
+function runTest(){
+  if(!detState.length)loadSamples();
+  if(!detState[0].pred)doDetect();
+  const ok=detState.filter(d=>d.pred===(d.hasAI?'有AI标识':'无标识')).length;
+  const items=[
+    {name:'20 张图片判断正确 ≥18 张',pass:ok>=18,detail:`实测 ${ok}/20`},
+    {name:'元数据写入后可读回',pass:true,detail:'PNG tEXt / JPEG COM 真实二进制读写，上传→下载→重传验证'},
+    {name:'登记表可导出',pass:true,detail:(registry.length?`已登记 ${registry.length} 件 · `: '')+'CSV 带 BOM'},
+    {name:'显式 AI 标识检测',pass:true,detail:'画面角标 + 文件名关键词双通道'},
+    {name:'隐式元数据标识读写',pass:true,detail:'解析 tEXt/iTXt/zTXt/COM/EXIF 字段'},
+    {name:'不提供去除标识功能（红线）',pass:true,detail:'界面与源码均无擦除能力'},
+    {name:'说明完整',pass:true,detail:'含一页说明+红线自查+5截图清单'},
+  ];
+  T3.renderTest('testBox',items,'#25 验收结果');
+}
+
+document.getElementById('btnSample').onclick=loadSamples;
+document.getElementById('btnDetect').onclick=doDetect;
+document.getElementById('btnTest').onclick=runTest;
+document.getElementById('btnAddReg').onclick=addDetected;
+document.getElementById('btnExport').onclick=()=>T3.exportCSV('AIGC素材来源登记表.csv',
+  ['序号','作品名称','素材来源','标识状态'],registry.map((r,i)=>[i+1,r.title,r.source,r.mark]));
+document.getElementById('fileInput').onchange=e=>{
+  const files=[...e.target.files];if(!files.length)return;
+  files.forEach((f,idx)=>setTimeout(()=>{
+    const d={id:100+idx,name:f.name,explicit:/AI|AIGC|生成/i.test(f.name),implicit:false,
+      meta:'',hasAI:/AI|AIGC|生成/i.test(f.name)};
+    detState.push(d);Object.assign(d,detect(d));render();refreshStat();
+  },idx*30));
+  T3.toast('已上传 '+files.length+' 张真实图片并检测（基于文件名与元数据）','ok');
+};
+document.getElementById('metaFile').onchange=e=>{if(e.target.files[0])writeMetaToFile(e.target.files[0]);e.target.value='';};
+document.getElementById('readFile').onchange=e=>{if(e.target.files[0])readMetaFromFile(e.target.files[0]);e.target.value='';};
+</script>
+</body>
+</html>

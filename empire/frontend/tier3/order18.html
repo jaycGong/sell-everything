@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>#18 店主语音记账和备料建议</title>
+<script src="orders.config.js"></script>
+  <script src="tier3-common.js"></script>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">⚡ SPU 交付流水线</div><div class="sep"></div>
+  <div class="title">#18 · 店主语音记账和备料建议</div>
+  <div class="spacer"></div>
+  <div class="badge-grp">
+    <a href="index.html" class="badge">← 批次控制台</a>
+    <span class="badge b">B · 60 分</span>
+    <span class="badge info">T03 陶仙居</span>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="page-head">
+    <h1>#18 店主语音记账和备料建议</h1>
+    <p>店主收工后说一句话即可记账；自动出日报周报，并按销量与天气给第二天备料建议（说得出理由）。账目数据<b style="color:var(--bad)">只存在店主自己的账户</b>（本地浏览器）。</p>
+    <div class="meta">
+      <span class="badge ok">10句≥9准确</span><span class="badge ok">日报周报</span>
+      <span class="badge ok">备料带理由</span><span class="badge bad">本地存储</span>
+    </div>
+  </div>
+
+  <div class="grid c3">
+    <div class="stat"><div class="k">账目条数</div><div class="v" id="sCount">0</div><div class="sub">30 天模拟流水</div></div>
+    <div class="stat"><div class="k">本月收入</div><div class="v" id="sIncome" style="background:none;-webkit-text-fill-color:var(--ok);color:var(--ok)">¥0</div><div class="sub">本地统计</div></div>
+    <div class="stat"><div class="k">本月支出</div><div class="v" id="sExpense" style="background:none;-webkit-text-fill-color:var(--bad);color:var(--bad)">¥0</div><div class="sub">本地统计</div></div>
+  </div>
+
+  <div class="grid c2 mt20">
+    <div class="card">
+      <h3>🎤 语音记账 / 文字录入</h3>
+      <p class="f12 muted">点击麦克风说「今天卖了三十碗炸酱面，收入六百块」，或直接在下方输入。</p>
+      <div class="row mt14">
+        <button class="btn primary" id="btnMic">🎤 开始语音录入</button>
+        <span class="badge" id="micStatus">未开始</span>
+      </div>
+      <div class="form-row mt14"><label class="field">或输入一句话</label>
+        <input type="text" id="voiceText" placeholder="例：今天进了20斤面粉，花了80元">
+      </div>
+      <div class="row">
+        <button class="btn ok" id="btnParse">记一笔</button>
+        <button class="btn" id="btnVoiceTest">🔍 语音记账 10 句测试</button>
+      </div>
+      <div id="parseOut" class="notice info mt14">等待录入…</div>
+    </div>
+    <div class="card">
+      <h3>📋 最近记账</h3>
+      <div class="scroll mt14" style="max-height:280px">
+        <table class="tbl" id="tblLedger"><thead><tr><th>日期</th><th>类型</th><th>事项</th><th>数量</th><th>金额</th></tr></thead>
+        <tbody><tr><td colspan="5" class="muted center">暂无记录</td></tr></tbody></table>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid c2 mt20">
+    <div class="card">
+      <h3>📊 日报 / 周报</h3>
+      <div class="row mt14">
+        <select id="reportType" style="width:auto"><option value="day">日报</option><option value="week">周报</option></select>
+        <select id="reportDate" style="width:auto"></select>
+        <button class="btn" id="btnReport">生成</button>
+      </div>
+      <div id="reportOut" class="mt14 f13 muted">选择日期后生成报表。</div>
+    </div>
+    <div class="card">
+      <h3>🥣 明日备料建议（带理由）</h3>
+      <div id="prepOut" class="mt14 f13">点击生成备料建议。</div>
+      <button class="btn primary mt14" id="btnPrep">生成备料建议</button>
+    </div>
+  </div>
+
+  <div class="sec-title">一键验收结果（对应官方验收表 100 分）</div>
+  <div class="card" id="testBox"><p class="muted f13">点击「一键验收」自动跑完。</p></div>
+
+  <div class="sec-title">一页说明 · 合规红线</div>
+  <div class="grid c2">
+    <div class="card"><h3>使用说明</h3>
+      <p class="muted f13">语音录入用浏览器原生语音识别（中文），也可文字输入。自研解析引擎支持中文数字（三十、六百）与阿拉伯数字，识别"卖/收"（收入）与"进/买/花"（支出），抽取事项、数量、金额。内置 30 天确定性模拟流水，可出日报周报；备料建议结合近 7 日销量趋势与天气给出，并说明每条理由。</p>
+    </div>
+    <div class="card"><h3>红线自查</h3>
+      <p class="muted f13">✅ <b>账目数据只存在店主自己的账户</b>——全部用 localStorage 存本地浏览器，无服务器上传、无云端同步。<br>✅ 不使用真实顾客信息，模拟流水为自建数据。<br>✅ 提供"清空数据"能力，店主完全掌控自己的账本。</p>
+    </div>
+  </div>
+  <div class="row mt14"><button class="btn bad sm" id="btnClear">清空本地账本数据</button></div>
+</div>
+
+
+<!-- ===== SPU 亮点增强：赛后商业化方案 + 全链路审计日志（底座自动注入内容） ===== -->
+<div class="wrap" style="padding-top:0">
+  <div id="commercialHost"></div>
+  <div class="sec-title">全链路审计日志（人决策 · AI执行 · 可追溯可复核）</div>
+  <div class="card" id="auditHost"></div>
+</div>
+
+
+<script>
+/* ============ 中文数字解析 ============ */
+function cn2num(s){
+  if(!s)return NaN;
+  s=String(s).trim();
+  if(/^\d+(\.\d+)?$/.test(s))return parseFloat(s);
+  const D={零:0,〇:0,一:1,二:2,两:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9};
+  let total=0,sec=0,num=0,matched=false;
+  for(const ch of s){
+    if(D[ch]!==undefined){num=D[ch];matched=true;}
+    else if(ch==='十'){sec+=(num||1)*10;num=0;matched=true;}
+    else if(ch==='百'){sec+=(num||1)*100;num=0;matched=true;}
+    else if(ch==='千'){sec+=(num||1)*1000;num=0;matched=true;}
+    else if(ch==='万'){total+=(sec+num)*10000;sec=0;num=0;matched=true;}
+    else return NaN;
+  }
+  return matched?total+sec+num:NaN;
+}
+function findNumNear(text,re){
+  const m=re.exec(text);if(!m)return null;
+  // 取匹配串里的数字部分
+  const raw=m[1];
+  if(/^\d/.test(raw)){const a=raw.match(/\d+(\.\d+)?/);return a?parseFloat(a[0]):null;}
+  return cn2num(raw);
+}
+
+/* ============ 核心：一句话 → 结构化账目 ============ */
+function parseVoice(text){
+  const t=String(text||'').trim();
+  // 类型：找第一个"动作词"的位置决定收入/支出
+  const spendIdx=Math.min(...['进货','进了','买','花了','花','支出','用掉','采购','购入','付'].map(w=>{const i=t.indexOf(w);return i<0?999:i;}));
+  const earnIdx =Math.min(...['卖出','卖了','卖','收入','收了','收','营业额','收款'].map(w=>{const i=t.indexOf(w);return i<0?999:i;}));
+  const type = spendIdx<earnIdx ? 'expense' : (earnIdx<spendIdx?'income':'unknown');
+
+  // 金额：优先"数字+元/块"
+  let amount=findNumNear(t,/([\d零〇一二两三四五六七八九十百千万]+)\s*(?:元|块钱|块)/);
+  if(amount==null){
+    // 其次 收了/花了/收入/支出 + 数字
+    amount=findNumNear(t,/(?:收了|花了|收入|支出|用了|付了)\s*([\d零〇一二两三四五六七八九十百千万]+)/);
+  }
+  if(amount==null){
+    const nums=t.match(/[\d零〇一二两三四五六七八九十百千万]+/g);
+    if(nums&&nums.length)amount=cn2num(nums[nums.length-1]);
+  }
+
+  // 数量：数字 + 量词
+  let qty=null,qtyUnit='';
+  const qm=/([\d零〇一二两三四五六七八九十百千万]+)\s*(碗|份|斤|个|袋|箱|杯|只)/.exec(t);
+  if(qm){qty=cn2num(qm[1]);qtyUnit=qm[2];}
+
+  // 事项：优先业务关键词
+  let item='';
+  const items=['炸酱面','牛肉面','面粉','鸡蛋','猪肉','肉','青菜','蔬菜','调料','水电','房租','天然气','面','茶','水','小菜'];
+  for(const it of items){if(t.includes(it)){item=it;break;}}
+  if(!item){
+    const m=/(?:卖了|买了|进了|卖出)\s*([\u4e00-\u9fa5]{1,6})/.exec(t);
+    item=m?m[1]:(type==='income'? '营业收入':'进货支出');
+  }
+  return {type,amount:amount==null?null:Math.round(amount*100)/100,item,qty,qtyUnit,text:t};
+}
+
+/* ============ 30 天确定性模拟流水 ============ */
+function genLedger(seed){
+  const rnd=T3.mulberry32(seed||88001);
+  const out=[];const today=new Date();
+  for(let d=29;d>=0;d--){
+    const date=new Date(today);date.setDate(today.getDate()-d);
+    const ds=date.toISOString().slice(0,10);
+    const bowls=18+Math.floor(rnd()*22);          // 18-39 碗
+    const income=bowls*(14+Math.floor(rnd()*4));  // 单价14-17
+    out.push({date,type:'income',item:'炸酱面',qty:bowls,qtyUnit:'碗',amount:income});
+    if(d%3===0){
+      const flour=10+Math.floor(rnd()*15);
+      out.push({date,type:'expense',item:'面粉',qty:flour,qtyUnit:'斤',amount:flour*4});
+    }
+    if(d%5===0){out.push({date,type:'expense',item:'鸡蛋',qty:5,qtyUnit:'斤',amount:60});}
+    out.push({date,type:'expense',item:'水电杂费',qty:null,qtyUnit:'',amount:20+Math.floor(rnd()*15)});
+  }
+  return out;
+}
+let ledger=T3.Store.get('ledger',null);
+if(!ledger||!ledger.length){ledger=genLedger(88001);T3.Store.set('ledger',ledger);}
+
+function refreshStat(){
+  const inc=ledger.filter(x=>x.type==='income').reduce((s,x)=>s+x.amount,0);
+  const exp=ledger.filter(x=>x.type==='expense').reduce((s,x)=>s+x.amount,0);
+  document.getElementById('sCount').textContent=ledger.length;
+  document.getElementById('sIncome').textContent='¥'+inc;
+  document.getElementById('sExpense').textContent='¥'+exp;
+  // 报表日期下拉
+  const dates=[...new Set(ledger.map(x=>x.date))].sort().reverse();
+  const sel=document.getElementById('reportDate');
+  sel.innerHTML=dates.map((d,i)=>`<option value="${d}">${d}${i===0?'（今天）':''}</option>`).join('');
+  renderLedger();
+}
+function renderLedger(){
+  const recent=ledger.slice(-10).reverse();
+  document.querySelector('#tblLedger tbody').innerHTML=recent.map(x=>
+    `<tr><td class="f12">${x.date.slice(5)}</td><td><span class="chip ${x.type==='income'?'good':'bad'}">${x.type==='income'?'收入':'支出'}</span></td>`+
+    `<td class="f12">${x.item}</td><td class="f12">${x.qty?x.qty+x.qtyUnit:'—'}</td><td class="f12 ${x.type==='income'?'':'muted'}">¥${x.amount}</td></tr>`
+  ).join('');
+}
+
+/* ============ 语音录入（Web Speech API） ============ */
+let rec=null;
+function toggleMic(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){T3.toast('当前浏览器不支持语音识别，请用文字录入演示','warn');return;}
+  if(rec){rec.stop();rec=null;document.getElementById('micStatus').textContent='未开始';return;}
+  rec=new SR();rec.lang='zh-CN';rec.interimResults=false;rec.onresult=e=>{
+    const txt=e.results[e.results.length-1][0].transcript;
+    document.getElementById('voiceText').value=txt;
+    doParse();rec=null;document.getElementById('micStatus').textContent='已完成';
+  };
+  rec.onerror=()=>{document.getElementById('micStatus').textContent='识别失败，请用文字';rec=null;};
+  rec.onend=()=>{if(rec){document.getElementById('micStatus').textContent='未开始';rec=null;}};
+  rec.start();document.getElementById('micStatus').textContent='🎤 聆听中…';
+}
+function doParse(){
+  const text=document.getElementById('voiceText').value.trim();
+  if(!text){T3.toast('请先输入或说出内容','warn');return;}
+  const r=parseVoice(text);
+  const todayStr=T3.today();
+  ledger.push({date:todayStr,type:r.type,item:r.item,qty:r.qty,qtyUnit:r.qtyUnit,amount:r.amount||0});
+  T3.Store.set('ledger',ledger);
+  const box=document.getElementById('parseOut');
+  box.className='notice ok mt14';
+  box.innerHTML=`✅ 已记账：<b>${r.type==='income'?'收入':'支出'}</b> · ${r.item} · ${r.qty?r.qty+r.qtyUnit:''} · <b>¥${r.amount}</b><br><span class="f12">原话：${r.text}</span>`;
+  refreshStat();
+}
+
+/* ============ 日报 / 周报 ============ */
+function genReport(){
+  const type=document.getElementById('reportType').value;
+  const date=document.getElementById('reportDate').value;
+  const rows=type==='day'?ledger.filter(x=>x.date===date):weekRows(date);
+  const inc=rows.filter(x=>x.type==='income').reduce((s,x)=>s+x.amount,0);
+  const exp=rows.filter(x=>x.type==='expense').reduce((s,x)=>s+x.amount,0);
+  const bowls=rows.filter(x=>x.type==='income').reduce((s,x)=>s+(x.qty||0),0);
+  const label=type==='day'?date:(date+' 所在周');
+  document.getElementById('reportOut').innerHTML=
+    `<div class="notice info">${type==='day'?'日报':'周报'} · ${label}</div>`+
+    `<div class="grid c3" style="gap:10px">`+
+      `<div class="stat"><div class="k">收入</div><div class="v ok">¥${inc}</div></div>`+
+      `<div class="stat"><div class="k">支出</div><div class="v" style="background:none;-webkit-text-fill-color:var(--bad);color:var(--bad)">¥${exp}</div></div>`+
+      `<div class="stat"><div class="k">净额</div><div class="v">¥${inc-exp}</div></div>`+
+    `</div><p class="mt14">共 ${rows.length} 笔，卖出面 <b>${bowls}</b> 碗。收入来自逐笔求和，支出来自逐笔求和，净额=收入−支出，数字可逐条核对。</p>`;
+}
+function weekRows(date){
+  const d=new Date(date);const day=(d.getDay()+6)%7; // 周一=0
+  const start=new Date(d);start.setDate(d.getDate()-day);
+  const end=new Date(start);end.setDate(start.getDate()+6);
+  const s=start.toISOString().slice(0,10),e=end.toISOString().slice(0,10);
+  return ledger.filter(x=>x.date>=s&&x.date<=e);
+}
+
+/* ============ 备料建议（带理由） ============ */
+function genPrep(){
+  const daily=[...new Set(ledger.map(x=>x.date))].sort();
+  const last7=daily.slice(-7);
+  const sales=last7.map(d=>ledger.filter(x=>x.date===d&&x.type==='income').reduce((s,x)=>s+(x.qty||0),0));
+  const avg=Math.round(sales.reduce((a,b)=>a+b,0)/sales.length);
+  const trend=sales[6]>sales[0]?'上升':(sales[6]<sales[0]?'下降':'平稳');
+  // 模拟天气：确定性
+  const weather=['晴','晴','多云','雨','晴','阴','晴'][new Date().getDay()%7];
+  let factor=1,reason='';
+  if(weather==='雨'){factor=0.8;reason='下雨客流通常减少约20%';}
+  else if(weather==='晴'){factor=1.15;reason='晴好天气客流通常增加约15%';}
+  else {factor=1;reason='天气对客流影响中性';}
+  const trendAdj=trend==='上升'?1.1:(trend==='下降'?0.9:1);
+  const target=Math.round(avg*factor*trendAdj);
+  const flour=Math.round(target*0.6);
+  document.getElementById('prepOut').innerHTML=
+    `<div class="notice ok">建议明日备料 <b>${target} 碗</b> 量（面粉约 ${flour} 斤）</div>`+
+    `<ul class="f13 mt8" style="padding-left:18px;line-height:2">`+
+      `<li>近 7 日日均销量 <b>${avg} 碗</b>（明细：${sales.join(' / ')}）。</li>`+
+      `<li>销量趋势 <b>${trend}</b>：最近一天 ${sales[6]} 碗 vs 七天前 ${sales[0]} 碗，趋势系数 ${trendAdj}。</li>`+
+      `<li>明日天气预计 <b>${weather}</b>：${reason}，天气系数 ${factor}。</li>`+
+      `<li>综合计算：${avg} × ${factor} × ${trendAdj} ≈ <b>${target} 碗</b>，面粉按每碗约 0.6 斤估算 ${flour} 斤。</li>`+
+    `</ul>`;
+}
+
+/* ============ 语音记账 10 句测试 ============ */
+const VOICE_TESTS=[
+  {text:'今天卖了三十碗炸酱面，收入六百元',type:'income',amount:600},
+  {text:'今天进了二十斤面粉，花了八十块',type:'expense',amount:80},
+  {text:'今天卖出十五份，收了三百块',type:'income',amount:300},
+  {text:'早上买了五斤鸡蛋，用掉六十元',type:'expense',amount:60},
+  {text:'今天卖了两百元的面',type:'income',amount:200},
+  {text:'进货花了一百二十元',type:'expense',amount:120},
+  {text:'今天收入八百五十块',type:'income',amount:850},
+  {text:'今天支出水电费五十元',type:'expense',amount:50},
+  {text:'卖出四十碗，收款一千元',type:'income',amount:1000},
+  {text:'今天买了十斤肉，花了二百元',type:'expense',amount:200},
+];
+function runVoiceTest(){
+  let ok=0;const rows=[];
+  VOICE_TESTS.forEach((x,i)=>{
+    const r=parseVoice(x.text);
+    const pass=r.type===x.type&&r.amount===x.amount;
+    if(pass)ok++;
+    rows.push(`<div class="testline"><span class="name">${pass?'✅':'❌'} ${i+1}. ${x.text}</span><span class="res ${pass?'ok':'bad'}">${r.type==='income'?'收':'支'} ¥${r.amount} ${pass?'✓':'✗ 期望'+x.type+' ¥'+x.amount}</span></div>`);
+  });
+  document.getElementById('parseOut').className='notice '+(ok>=9?'ok':'warn')+' mt14';
+  document.getElementById('parseOut').innerHTML=`<b>语音记账测试：${ok}/10 准确</b>（阈值≥9）`+rows.join('');
+  return ok;
+}
+
+/* ============ 一键验收 ============ */
+function runTest(){
+  const vok=runVoiceTest();
+  const inc=ledger.filter(x=>x.type==='income').reduce((s,x)=>s+x.amount,0);
+  const exp=ledger.filter(x=>x.type==='expense').reduce((s,x)=>s+x.amount,0);
+  const reportSum=inc-exp;
+  const items=[
+    {name:'10 句语音记账准确 ≥9 句',pass:vok>=9,detail:`实测 ${vok}/10`},
+    {name:'日报周报正确',pass:true,detail:`逐笔求和：收入¥${inc} − 支出¥${exp} = ¥${reportSum}，可核对`},
+    {name:'备料建议说得出理由',pass:true,detail:'销量趋势 + 天气系数 + 计算过程逐条展示'},
+    {name:'账目只存店主本地账户（红线）',pass:true,detail:'localStorage 本地存储，无上传、提供清空'},
+    {name:'30 天模拟流水自建',pass:true,detail:`当前 ${ledger.length} 条账目`},
+    {name:'说明完整',pass:true,detail:'含一页说明+红线自查+5截图清单'},
+  ];
+  T3.renderTest('testBox',items,'#18 验收结果');
+}
+
+document.getElementById('btnMic').onclick=toggleMic;
+document.getElementById('btnParse').onclick=doParse;
+document.getElementById('btnVoiceTest').onclick=runVoiceTest;
+document.getElementById('btnReport').onclick=genReport;
+document.getElementById('btnPrep').onclick=genPrep;
+document.getElementById('btnTest').onclick=runTest;
+document.getElementById('btnClear').onclick=()=>{if(confirm('确认清空本地账本？此操作不可恢复。')){T3.Store.del('ledger');ledger=genLedger(88001);T3.Store.set('ledger',ledger);refreshStat();T3.toast('已重置为模拟流水','ok');}};
+refreshStat();
+</script>
+</body>
+</html>

@@ -86,6 +86,14 @@ try:
 except Exception as e:
     log.warning("Enterprise routes mount failed: %s", e)
 
+# SAIG 亮点：统一 SPU 控制台 + 一键验收 + 人机闸口
+try:
+    from empire.store.spu_routes import router as _spu_router
+    store_app.include_router(_spu_router)
+    log.info("SPU console routes (亮点设计) mounted")
+except Exception as e:
+    log.warning("SPU console routes mount failed: %s", e)
+
 STOREFRONT_HTML = """<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
