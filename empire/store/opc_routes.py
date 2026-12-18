@@ -187,6 +187,12 @@ async def generate_store(req: GenerateRequest):
             "product_count": len(products),
             "generated_in_seconds": round(elapsed, 1),
         },
+        "slug": slug,
+        "shop_name": raw_name,
+        "owner_name": owner_name,
+        "tagline": result.get("tagline", ""),
+        "product_count": len(products),
+        "products": products,
         "frontend_url": f"/opc/{slug}",
     }
 
@@ -467,6 +473,274 @@ async def store_qrcode(slug: str):
     img.save(buf, format="PNG")
     buf.seek(0)
     return StreamingResponse(buf, media_type="image/png")
+
+
+# =========================================================================
+# GET /opc — 对话框式开店（全量重写，胜比赛用）
+# =========================================================================
+OPC_GEN = """<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>🏮 OPC 市集摊主一句话开店</title>
+<style>
+* { box-sizing: border-box; }
+body { margin:0; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+       background: linear-gradient(135deg, #1a1a2e, #16213e, #0f3460); min-height:100vh;
+       display:flex; flex-direction:column; align-items:center; padding: 20px 12px; color:#e8ecf1; }
+h1 { margin: 10px 0 2px; font-size: 22px; }
+.sub { color: #9ab0c5; font-size: 13px; margin-bottom: 18px; }
+
+/* ===== 对话框 ===== */
+.chat-wrap { width: 100%; max-width: 720px; height: 520px;
+             background: #0f1923; border-radius: 18px;
+             border: 1px solid #1f3040; overflow: hidden;
+             display: flex; flex-direction: column; box-shadow: 0 10px 40px rgba(0,0,0,.4); }
+.chat-head { padding: 14px 18px; background: linear-gradient(135deg, #c0392b, #e74c3c);
+             display:flex; align-items:center; gap:10px; }
+.chat-head .avatar { width:36px; height:36px; background:white; border-radius:50%;
+                     display:flex; align-items:center; justify-content:center; font-size:20px; }
+.chat-head h3 { margin:0; font-size:15px; color:white; }
+.chat-head .status { font-size:11px; color:#ffe; opacity:.9; }
+
+.chat-log { flex:1; overflow-y:auto; padding: 16px; display:flex; flex-direction:column; gap:12px; }
+.msg { max-width: 78%; padding: 10px 14px; border-radius: 14px; font-size:14px; line-height:1.5; animation: fade .3s ease; }
+@keyframes fade { from{opacity:0;transform:translateY(6px);} to{opacity:1;transform:none;} }
+.msg.ai { background:#1a2a38; border-top-left-radius: 4px; align-self:flex-start; color:#e8ecf1; }
+.msg.you { background:linear-gradient(135deg, #c0392b, #e74c3c); color:white;
+           border-top-right-radius: 4px; align-self:flex-end; }
+.msg .typing { display:flex; gap:4px; }
+.msg .typing span { width:7px; height:7px; background:#7a8fa3; border-radius:50%;
+                    animation: blink 1.2s infinite; }
+.msg .typing span:nth-child(2) { animation-delay:.2s; }
+.msg .typing span:nth-child(3) { animation-delay:.4s; }
+@keyframes blink { 0%,60%,100%{opacity:.3;} 30%{opacity:1;} }
+
+.quick { display:flex; flex-wrap:wrap; gap:8px; align-self:flex-start; margin-top:-4px; }
+.quick button { padding: 7px 14px; background:#1f3040; border:1px solid #3498db55;
+                color:#9ab0c5; border-radius:20px; font-size:13px; cursor:pointer;
+                transition: all .2s; }
+.quick button:hover { background:#3498db20; color:white; border-color:#3498db; }
+
+.chat-input { padding: 12px; border-top:1px solid #1f3040; display:flex; gap:8px; }
+.chat-input input { flex:1; padding: 11px 14px; background:#1a2a38; border:1px solid #3498db33;
+                    border-radius: 10px; color:white; font-size:14px; outline:none; }
+.chat-input input:focus { border-color:#c0392b; }
+.chat-input button { padding: 11px 22px; background:#c0392b; color:white; border:none;
+                     border-radius:10px; font-weight:bold; cursor:pointer; font-size:14px; }
+.chat-input button:disabled { opacity:.5; cursor:not-allowed; }
+
+/* ===== 生成结果卡片 ===== */
+.result-card { margin-top: 22px; width: 100%; max-width: 720px;
+               background: linear-gradient(135deg, #1a2a38, #16213e);
+               border-radius: 16px; padding: 22px; border: 1px solid #00d4aa55;
+               box-shadow: 0 6px 30px rgba(0,212,170,.15); display:none;
+               animation: pop .5s cubic-bezier(.2,1.4,.4,1); }
+.result-card.show { display:block; }
+@keyframes pop { from {opacity:0; transform:scale(.92);} to {opacity:1; transform:none;} }
+.result-card h2 { margin:0; font-size:20px; color:#00d4aa; }
+.result-card .sub { color:#9ab0c5; font-size:13px; margin-top:4px; }
+.result-card .btn-row { margin-top: 16px; display:flex; gap:10px; flex-wrap:wrap; }
+.result-card .btn { padding: 10px 18px; border-radius: 10px; font-size: 14px; font-weight:bold;
+                    text-decoration:none; display:inline-block; cursor:pointer; border:none; }
+.result-card .btn-primary { background:#c0392b; color:white; }
+.result-card .btn-alt { background:#1f3040; color:#e8ecf1; }
+
+.product-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-top:14px; }
+@media(max-width:560px){ .product-grid{ grid-template-columns:1fr;} }
+.p-item { background:#0f1923; border:1px solid #1f3040; border-radius:10px; padding:10px 12px; }
+.p-item .pname { font-weight:bold; font-size:14px; }
+.p-item .pprice { color:#c0392b; font-weight:bold; font-size:13px; margin-top:2px; }
+.p-item .pdesc { color:#7a8fa3; font-size:12px; margin-top:2px; }
+
+/* ===== 样例店铺 ===== */
+.demos { margin-top: 30px; width:100%; max-width:720px; }
+.demos h2 { font-size:15px; color:#9ab0c5; margin-bottom:12px; }
+.demo-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; }
+@media(max-width:560px){ .demo-grid{ grid-template-columns:1fr;} }
+.demo-card { background:#1a2a38; border:1px solid #1f3040; border-radius:10px;
+              padding:12px; text-decoration:none; color:inherit; transition: all .2s; }
+.demo-card:hover { border-color:#c0392b; transform: translateY(-2px); }
+.demo-card h3 { margin:0 0 4px; font-size:15px; color:#e8ecf1; }
+.demo-card p { margin:0; color:#7a8fa3; font-size:12px; }
+
+/* 打字机光标 */
+.typing-cursor::after { content:'▋'; animation: blink-cur 1s infinite; }
+@keyframes blink-cur { 50% { opacity:0; } }
+</style>
+</head>
+<body>
+<h1>🏮 OPC 市集摊主一句话开店</h1>
+<p class="sub">跟 AI 聊三句话，店铺+商品+客服+二维码，10 分钟内全上线。</p>
+
+<div class="chat-wrap">
+  <div class="chat-head">
+    <div class="avatar">🤖</div>
+    <div>
+      <h3>开店小助手</h3>
+      <div class="status">● AI 在线 · DeepSeek</div>
+    </div>
+  </div>
+  <div class="chat-log" id="log"></div>
+  <div class="chat-input">
+    <input id="input" placeholder="你好，我是..." autofocus>
+    <button id="send">发送</button>
+  </div>
+</div>
+
+<div class="result-card" id="result">
+  <h2 id="r-title"></h2>
+  <p class="sub" id="r-sub"></p>
+  <div class="product-grid" id="r-products"></div>
+  <div class="btn-row">
+    <a class="btn btn-primary" id="r-main" target="_blank">✨ 打开我的店铺</a>
+    <a class="btn btn-alt" id="r-qr" target="_blank">📱 扫码分享</a>
+  </div>
+</div>
+
+<div class="demos">
+  <h2>🎯 已上线 5 家样例店铺（点进去看效果）</h2>
+  <div class="demo-grid" id="demo"></div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const log = $('log'), input = $('input'), sendBtn = $('send');
+
+// ===== 对话框流程 =====
+const STEPS = [
+  { ask: "👋 你好！我是开店小助手 🤖\\n\\n告诉我 **你是谁**，在 **哪儿** 做什么生意？", quick: ["我叫阿兰，在黎黄陂路做手工", "我是老武汉味道的摊主", "我做花艺，在户部巷"] },
+  { ask: "太棒了！那你 **主要卖什么** 呢？给我 2-4 样代表商品就行。", quick: ["珍珠手链和耳饰", "热干面、豆皮、糊粉", "鲜切花、花束、花篮"] },
+  { ask: "好的！最后一句 — 你的店 **风格/特点** 是什么？面向谁？", quick: ["复古精致、年轻女性", "地道老武汉、街坊邻居", "文艺小清新、情侣游客"] },
+];
+let step = 0, conv = [];
+
+async function typeText(text, el, speed=20) {
+  // text 里 \\n 转换行
+  el.innerHTML = '';
+  const realText = text.replace(/\\\\n/g, '<br>');
+  for (let i=0; i<realText.length; i++) {
+    el.innerHTML += realText[i];
+    await new Promise(r=>setTimeout(r, speed));
+  }
+}
+
+async function addAI(text, withTyping=true) {
+  const div = document.createElement('div');
+  div.className = 'msg ai';
+  log.appendChild(div);
+  log.scrollTop = log.scrollHeight;
+  if (withTyping) {
+    div.innerHTML = '<div class="typing"><span></span><span></span><span></span></div>';
+    await new Promise(r=>setTimeout(r, 900));
+    div.innerHTML = '';
+    await typeText(text, div, 14);
+  } else {
+    div.innerHTML = text.replace(/\\\\n/g, '<br>');
+  }
+  log.scrollTop = log.scrollHeight;
+}
+
+function addYou(text) {
+  const div = document.createElement('div');
+  div.className = 'msg you';
+  div.textContent = text;
+  log.appendChild(div);
+  log.scrollTop = log.scrollHeight;
+}
+
+function addQuickBtns(options) {
+  const div = document.createElement('div');
+  div.className = 'quick';
+  options.forEach(opt => {
+    const b = document.createElement('button');
+    b.textContent = opt;
+    b.onclick = () => { input.value = opt; doSend(); };
+    div.appendChild(b);
+  });
+  log.appendChild(div);
+  log.scrollTop = log.scrollHeight;
+}
+
+async function start() {
+  await addAI(STEPS[0].ask);
+  addQuickBtns(STEPS[0].quick);
+}
+
+async function doSend() {
+  const text = input.value.trim();
+  if (!text || step >= STEPS.length + 1) return;
+  addYou(text); input.value = ''; sendBtn.disabled = true;
+
+  if (step < STEPS.length) {
+    conv.push(text);
+    step++;
+    if (step < STEPS.length) {
+      await addAI(STEPS[step].ask);
+      addQuickBtns(STEPS[step].quick);
+      sendBtn.disabled = false; input.focus();
+    } else {
+      // 开始生成
+      await addAI("收到三句话 ✨\\n\\n🪄 正在召唤 AI 帮你生成店铺...（约 10 秒）");
+      await generate();
+    }
+  }
+}
+
+async function generate() {
+  try {
+    const t0 = Date.now();
+    const r = await fetch('/api/opc/generate', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({sentences: conv}),
+    });
+    const data = await r.json();
+    const secs = ((Date.now()-t0)/1000).toFixed(1);
+    const slug = data.slug;
+
+    await addAI(`🎉 店铺已上线！耗时 **${secs}秒**\\n\\n🏪 ${data.shop_name}\\n📦 ${data.product_count} 件商品已上架\\n💬 AI 客服已待命\\n📱 二维码已生成`);
+
+    // 结果卡片
+    const card = $('result');
+    card.classList.add('show');
+    $('r-title').textContent = `🏪 ${data.shop_name}`;
+    $('r-sub').textContent = `${data.tagline} · ${data.product_count} 件商品 · 耗时 ${secs}s`;
+    $('r-main').href = data.frontend_url;
+    $('r-qr').href = `/api/opc/stores/${encodeURIComponent(slug)}/qrcode`;
+    const grid = $('r-products');
+    grid.innerHTML = data.products.map(p => `
+      <div class="p-item"><div class="pname">${p.name}</div>
+      <div class="pprice">${p.price} · ${p.category}</div>
+      <div class="pdesc">${p.description}</div></div>`).join('');
+
+    sendBtn.disabled = true;
+  } catch (err) {
+    await addAI('❌ 生成失败：' + err.message);
+    sendBtn.disabled = false;
+  }
+}
+
+input.addEventListener('keydown', e => { if (e.key === 'Enter') doSend(); });
+sendBtn.onclick = doSend;
+start();
+
+// ===== 样例店铺 =====
+async function loadDemo() {
+  try {
+    const r = await fetch('/api/opc/stores');
+    const stores = await r.json();
+    const demo = $('demo');
+    demo.innerHTML = stores.map(s => `
+      <a class="demo-card" href="/opc/${encodeURIComponent(s.slug)}" target="_blank">
+        <h3>${s.shop_name}</h3><p>${s.tagline || ''}</p></a>`).join('');
+  } catch(e) {}
+}
+loadDemo();
+</script>
+</body>
+</html>
+"""
 
 
 # ---------------------------------------------------------------------------
@@ -845,7 +1119,7 @@ async function submitOrder() {{
 
 @router.get("/opc", response_class=HTMLResponse)
 async def opc_generate_page():
-    return HTMLResponse(GENERATE_HTML)
+    return HTMLResponse(OPC_GEN)
 
 
 @router.get("/opc/{slug:path}", response_class=HTMLResponse)
