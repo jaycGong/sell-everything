@@ -71,6 +71,21 @@ store_app.mount("/static/cover_images", StaticFiles(directory=str(_COVER_DIR)), 
 _FRONTEND_DIR = Path(__file__).parent.parent / "frontend"
 store_app.mount("/static", StaticFiles(directory=str(_FRONTEND_DIR)), name="frontend")
 
+# SAIG #30 OPC 市集开店
+try:
+    from empire.store.opc_routes import router as _opc_router
+    store_app.include_router(_opc_router)
+    log.info("OPC routes (#30) mounted")
+except Exception as e:
+    log.warning("OPC routes mount failed: %s", e)
+
+try:
+    from empire.store.enterprise_routes import router as _ent_router
+    store_app.include_router(_ent_router)
+    log.info("Enterprise routes (#31) mounted")
+except Exception as e:
+    log.warning("Enterprise routes mount failed: %s", e)
+
 STOREFRONT_HTML = """<!DOCTYPE html>
 <html lang="zh-CN">
 <head>

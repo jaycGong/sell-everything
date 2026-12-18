@@ -1224,3 +1224,85 @@ def make_sku(name: str) -> str:
 async def fetch_one(session: AsyncSession, stmt):
     res = await session.execute(stmt)
     return res.scalars().first()
+
+
+# ======================================================================
+# SAIG 比赛 #30 — OPC 市集摊主一句话开店
+# ======================================================================
+class OPCStore(Base):
+    """一句话生成的 OPC 店铺（#30）。"""
+    __tablename__ = "opc_stores"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    slug: Mapped[str] = mapped_column(String(40), unique=True, index=True)  # URL 路径标识
+    shop_name: Mapped[str] = mapped_column(String(200))                     # 店铺名
+    owner_name: Mapped[str] = mapped_column(String(100), default="")       # 摊主名
+    tagline: Mapped[str] = mapped_column(String(300), default="")          # 一句话定位
+    description: Mapped[str] = mapped_column(Text, default="")             # 品牌介绍
+    style_keywords: Mapped[list] = mapped_column(JSON, default=list)        # 风格关键词
+    raw_input: Mapped[list] = mapped_column(JSON, default=list)            # 原始三句话
+    knowledge_base: Mapped[dict] = mapped_column(JSON, default=dict)       # 店铺知识库（客服用）
+    accent_color: Mapped[str] = mapped_column(String(20), default="#c0392b")  # 主题色
+    status: Mapped[str] = mapped_column(String(20), default="live", index=True)  # live|draft
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=_utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=_utcnow, onupdate=_utcnow)
+
+
+class OPCStoreProduct(Base):
+    """OPC 店铺下的商品卡（#30）。"""
+    __tablename__ = "opc_store_products"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    store_id: Mapped[int] = mapped_column(ForeignKey("opc_stores.id"), index=True)
+    name: Mapped[str] = mapped_column(String(300))
+    category: Mapped[str] = mapped_column(String(100), default="")
+    description: Mapped[str] = mapped_column(Text, default="")
+    price: Mapped[str] = mapped_column(String(50), default="待确认")  # 字符串，避免 AI 编造
+    stock: Mapped[str] = mapped_column(String(50), default="待确认")
+    highlights: Mapped[list] = mapped_column(JSON, default=list)       # 商品亮点
+    image_prompt: Mapped[str] = mapped_column(Text, default="")        # 图生图 prompt
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=_utcnow)
+
+
+# ======================================================================
+# SAIG 比赛 #31 — 企业 AI 转型快速诊断
+# ======================================================================
+class EnterpriseDiagnosis(Base):
+    """企业 AI 诊断会话与报告（#31）。"""
+    __tablename__ = "enterprise_diagnoses"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    session_id: Mapped[str] = mapped_column(String(40), unique=True, index=True)
+
+    # 企业基础信息
+    company_name: Mapped[str] = mapped_column(String(200), default="")
+    industry: Mapped[str] = mapped_column(String(100), default="")
+    company_size: Mapped[str] = mapped_column(String(50), default="")   # 1-10/11-50/51-200/200+
+    main_business: Mapped[str] = mapped_column(Text, default="")
+
+    # 诊断问答（最多 10 问）
+    answers: Mapped[list] = mapped_column(JSON, default=list)
+    # [{"q": "...", "a": "..."}]
+
+    # AI 分析结果（JSON）
+    current_situation: Mapped[dict] = mapped_column(JSON, default=dict)
+    business_pain_points: Mapped[list] = mapped_column(JSON, default=list)
+
+    # 三个智能体建议
+    agent_suggestions: Mapped[list] = mapped_column(JSON, default=list)
+    # [{"name": "...", "solve_what": "...", "implementation_steps": [...],
+    #   "estimated_duration": "5-7天", "cost_estimate": {...}}]
+
+    # 总报价
+    total_cost_range: Mapped[dict] = mapped_column(JSON, default=dict)
+    # {"low": 38000, "high": 68000, "currency": "CNY", "breakdown": {...}, "assumptions": [...]}
+
+    # 状态
+    status: Mapped[str] = mapped_column(String(20), default="draft", index=True)
+    pdf_path: Mapped[str] = mapped_column(String(500), default="")
+
+    # 时间
+    started_at: Mapped[datetime] = mapped_column(DateTime, default=_utcnow)
+    completed_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=_utcnow)
