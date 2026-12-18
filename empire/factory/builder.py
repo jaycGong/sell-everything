@@ -149,16 +149,31 @@ def _validated_build_argv(cmd: str) -> list[str]:
 async def run_with_healing(
     cmd: str, cwd: Path, env: dict | None = None, max_retries: int | None = None
 ) -> tuple[bool, str]:
-    """Execute a narrowly allowlisted build operation without a shell.
+    """Execute only explicitly supported build operations, without a shell.
 
-    LLM-generated repair commands are disabled; model output is never executed
+    LLM-generated repair commands are disabled. Never execute model output
     as an operating-system command.
     """
+    import shlex
+    import re
+    from urllib.parse import urlsplit
+
     try:
-        argv = _validated_build_argv(cmd)
+        parts = shlex.split(cmd)
     except ValueError as exc:
-        log.error("Rejected build command: %s", exc)
-        return False, str(exc)
+        return False, f"Malformed build command: {exc}"
+
+    if len(parts) == 6 and parts[:4] == ["git", "clone", "--depth", "1"] and parts[5] == "repo":
+        parsed = urlsplit(parts[4])
+        if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
+            return False, "Only credential-free HTTPS repository URLs are allowed"
+        if any(ch in parts[4] for ch in (";", "|", "&", "$", "`", "\n", "\r")):
+            return False, "Unsafe repository URL"
+        argv = ["git", "clone", "--depth", "1", parts[4], "repo"]
+    elif len(parts) == 5 and parts[:2] == ["docker", "build"] and parts[2] == "-t" and re.fullmatch(r"empire-[0-9]+", parts[3]) and parts[4] == ".":
+        argv = ["docker", "build", "-t", parts[3], "."]
+    else:
+        return False, "Build command rejected: operation is not on the allowlist"
 
     full_env = {**os.environ, **env} if env else None
     proc = None
