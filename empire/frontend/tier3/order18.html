@@ -173,18 +173,18 @@ function genLedger(seed){
     const ds=date.toISOString().slice(0,10);
     const bowls=18+Math.floor(rnd()*22);          // 18-39 碗
     const income=bowls*(14+Math.floor(rnd()*4));  // 单价14-17
-    out.push({date,type:'income',item:'炸酱面',qty:bowls,qtyUnit:'碗',amount:income});
+    out.push({date:ds,type:'income',item:'炸酱面',qty:bowls,qtyUnit:'碗',amount:income});
     if(d%3===0){
       const flour=10+Math.floor(rnd()*15);
-      out.push({date,type:'expense',item:'面粉',qty:flour,qtyUnit:'斤',amount:flour*4});
+      out.push({date:ds,type:'expense',item:'面粉',qty:flour,qtyUnit:'斤',amount:flour*4});
     }
-    if(d%5===0){out.push({date,type:'expense',item:'鸡蛋',qty:5,qtyUnit:'斤',amount:60});}
-    out.push({date,type:'expense',item:'水电杂费',qty:null,qtyUnit:'',amount:20+Math.floor(rnd()*15)});
+    if(d%5===0){out.push({date:ds,type:'expense',item:'鸡蛋',qty:5,qtyUnit:'斤',amount:60});}
+    out.push({date:ds,type:'expense',item:'水电杂费',qty:null,qtyUnit:'',amount:20+Math.floor(rnd()*15)});
   }
   return out;
 }
 let ledger=T3.Store.get('ledger',null);
-if(!ledger||!ledger.length){ledger=genLedger(88001);T3.Store.set('ledger',ledger);}
+if(!Array.isArray(ledger)||!ledger.length){ledger=genLedger(88001);T3.Store.set('ledger',ledger);}
 
 function refreshStat(){
   const inc=ledger.filter(x=>x.type==='income').reduce((s,x)=>s+x.amount,0);
@@ -192,7 +192,8 @@ function refreshStat(){
   document.getElementById('sCount').textContent=ledger.length;
   document.getElementById('sIncome').textContent='¥'+inc;
   document.getElementById('sExpense').textContent='¥'+exp;
-  // 报表日期下拉
+  // 报表日期下拉（兼容历史 localStorage 中可能存在的 Date 对象）
+  ledger.forEach(x=>{ if(x.date instanceof Date) x.date=x.date.toISOString().slice(0,10); });
   const dates=[...new Set(ledger.map(x=>x.date))].sort().reverse();
   const sel=document.getElementById('reportDate');
   sel.innerHTML=dates.map((d,i)=>`<option value="${d}">${d}${i===0?'（今天）':''}</option>`).join('');
@@ -336,6 +337,19 @@ document.getElementById('btnPrep').onclick=genPrep;
 document.getElementById('btnTest').onclick=runTest;
 document.getElementById('btnClear').onclick=()=>{if(confirm('确认清空本地账本？此操作不可恢复。')){T3.Store.del('ledger');ledger=genLedger(88001);T3.Store.set('ledger',ledger);refreshStat();T3.toast('已重置为模拟流水','ok');}};
 refreshStat();
+</script>
+
+<!-- DEMO_PRELOAD: 打开即满载演示态，保留人工闸口 -->
+<script>
+window.addEventListener("load",function(){
+
+setTimeout(function(){
+  if(typeof refreshStat==='function'){refreshStat();}
+  if(typeof genReport==='function'){genReport();}
+  if(typeof genPrep==='function'){genPrep();}
+  if(typeof runTest==='function'){runTest();}
+},300);
+});
 </script>
 </body>
 </html>

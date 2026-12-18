@@ -317,5 +317,20 @@ document.getElementById('btnDraft').onclick=doDraft;
 document.getElementById('btnSendAll').onclick=confirmAll;
 document.getElementById('btnTest').onclick=runTest;
 </script>
+
+<!-- DEMO_PRELOAD: 打开即满载演示态，保留人工闸口 -->
+<script>
+window.addEventListener("load",function(){
+
+// 演示态预载：导入→分类→生成草稿(保持待确认)→出分
+setTimeout(function(){
+  if(typeof loadReviews==='function' && !state.length){loadReviews();}
+  if(typeof doClassify==='function' && state[0] && !state[0].pred){doClassify();}
+  if(typeof doDraft==='function' && state[0] && !state[0].reply){doDraft();}
+  if(typeof runTest==='function'){runTest();}
+  var tb=document.getElementById('_demoFlag');if(tb)tb.textContent='已预载演示数据（草稿待店主确认，未发出）';
+},300);
+});
+</script>
 </body>
 </html>

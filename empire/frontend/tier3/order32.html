@@ -303,5 +303,26 @@ document.getElementById('catStat').innerHTML=Object.entries(
 ).map(([c,n])=>`<div class="row" style="justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--line)"><span class="f13">${c}</span><span class="badge">${n} 组</span></div>`).join('');
 setLang('zh');
 </script>
+
+<!-- DEMO_PRELOAD: 打开即满载演示态，保留人工闸口 -->
+<script>
+window.addEventListener("load",function(){
+
+setTimeout(function(){
+  // 演示一组中文 + 一组英文问答，让对话区不空
+  if(typeof ask==='function'){
+    var qi=document.getElementById('qInput');
+    if(qi){qi.value='巴公房子是什么时候建的？';ask();}
+    setTimeout(function(){
+      var le=document.getElementById('langEn');
+      if(le && le.click) le.click();
+      var qi2=document.getElementById('qInput');
+      if(qi2){qi2.value='What time is check-in?';ask();}
+    },250);
+  }
+  if(typeof runTest==='function'){runTest();}
+},300);
+});
+</script>
 </body>
 </html>

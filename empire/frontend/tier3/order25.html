@@ -347,5 +347,18 @@ document.getElementById('fileInput').onchange=e=>{
 document.getElementById('metaFile').onchange=e=>{if(e.target.files[0])writeMetaToFile(e.target.files[0]);e.target.value='';};
 document.getElementById('readFile').onchange=e=>{if(e.target.files[0])readMetaFromFile(e.target.files[0]);e.target.value='';};
 </script>
+
+<!-- DEMO_PRELOAD: 打开即满载演示态，保留人工闸口 -->
+<script>
+window.addEventListener("load",function(){
+
+setTimeout(function(){
+  if(typeof loadSamples==='function' && !detState.length){loadSamples();}
+  if(typeof doDetect==='function' && detState[0] && !detState[0].pred){doDetect();}
+  if(typeof addDetected==='function' && typeof registry!=='undefined' && !registry.length){addDetected();}
+  if(typeof runTest==='function'){runTest();}
+},300);
+});
+</script>
 </body>
 </html>

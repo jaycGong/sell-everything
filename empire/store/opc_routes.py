@@ -37,6 +37,19 @@ class ChatRequest(BaseModel):
     visitor_name: str = "顾客"
 
 
+class OrderItem(BaseModel):
+    name: str
+    qty: int = 1
+    price: str = "待确认"
+
+
+class OrderRequest(BaseModel):
+    customer_name: str = "匿名顾客"
+    phone: str = ""
+    note: str = ""
+    items: list[OrderItem]
+
+
 # ---------------------------------------------------------------------------
 # LLM prompt — 三句话 → 完整店铺
 # ---------------------------------------------------------------------------
@@ -320,6 +333,61 @@ async def store_chat(slug: str, req: ChatRequest):
 
 
 # ---------------------------------------------------------------------------
+# POST /api/opc/stores/{slug}/order — 模拟下单（存日志，返回订单号）
+# ---------------------------------------------------------------------------
+@router.post("/api/opc/stores/{slug}/order")
+async def store_order(slug: str, req: OrderRequest):
+    """接收顾客下单请求，生成订单号。纯 MVP：不扣库存、不在线支付。"""
+    async with SessionLocal() as session:
+        r = await session.execute(select(OPCStore).where(OPCStore.slug == slug))
+        store = r.scalars().first()
+        if not store:
+            raise HTTPException(404, "店铺不存在")
+
+    # 生成订单号：OPC + 时间戳 + 4位随机
+    import random
+    ts = datetime.now().strftime("%Y%m%d%H%M%S")
+    rand = "".join(str(random.randint(0, 9)) for _ in range(4))
+    order_id = f"OPC{ts}{rand}"
+
+    # 计算总价（纯字符串解析，价格=待确认就不算）
+    total_qty = sum(i.qty for i in req.items)
+    nums = []
+    for i in req.items:
+        if i.price and i.price != "待确认":
+            m = re.search(r"[0-9]+(?:\.[0-9]+)?", str(i.price))
+            if m:
+                nums.append(float(m.group()) * i.qty)
+    total = sum(nums) if nums else None
+
+    line_items = ", ".join(f"{i.name}×{i.qty}" for i in req.items)
+    msg_parts = [f"✅ 订单 {order_id} 已提交！"]
+    msg_parts.append(f"顾客 {req.customer_name or '匿名'}")
+    if req.phone:
+        msg_parts.append(f"电话 {req.phone}")
+    msg_parts.append(f"商品：{line_items}（共 {total_qty} 件）")
+    if total is not None:
+        msg_parts.append(f"合计 ¥{total:.0f}")
+    else:
+        msg_parts.append("价格待店主确认")
+    if req.note:
+        msg_parts.append(f"备注：{req.note}")
+    msg_parts.append(f"—— {store.shop_name} · {store.owner_name or '店主'} 会尽快联系您～")
+
+    log.info("OPC order %s for %s (%s): %s", order_id, req.customer_name, slug, line_items)
+
+    return {
+        "order_id": order_id,
+        "store": store.shop_name,
+        "customer_name": req.customer_name,
+        "total_items": total_qty,
+        "total_price": f"¥{total:.0f}" if total is not None else "待确认",
+        "items": [{"name": i.name, "qty": i.qty, "price": i.price} for i in req.items],
+        "message": "\n".join(msg_parts),
+    }
+
+
+# ---------------------------------------------------------------------------
 # GET /api/opc/stores/{slug}/qrcode — 二维码 PNG
 # ---------------------------------------------------------------------------
 @router.get("/api/opc/stores/{slug}/qrcode")
@@ -442,6 +510,7 @@ def _STORE_HTML(slug: str, shop_name: str, tagline: str, owner: str,
         f'<p>{p["description"]}</p>'
         f'<div class="price">{p["price"]}</div>'
         f'<div class="hl">{" · ".join(p["highlights"])}</div>'
+        f'<button class="buy" onclick="addToCart(\'{p["name"]}\', \'{p["price"]}\', this)">🛒 立即购买</button>'
         f'</div>' for p in products
     )
 
@@ -472,6 +541,47 @@ def _STORE_HTML(slug: str, shop_name: str, tagline: str, owner: str,
   .product p {{ margin: 6px 0; font-size: 14px; color: #444; }}
   .product .price {{ font-size: 18px; font-weight: bold; color: {accent}; }}
   .product .hl {{ font-size: 12px; color: #888; margin-top: 4px; }}
+  .product .buy {{ display: block; width: 100%; margin-top: 10px; padding: 9px;
+                    border: none; border-radius: 8px; background: {accent}; color: white;
+                    font-size: 13px; cursor: pointer; font-weight: bold; }}
+  .product .buy:hover {{ opacity: .88; }}
+  .cart-bar {{ position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+               background: {accent}; color: white; padding: 10px 20px;
+               border-radius: 30px; cursor: pointer; box-shadow: 0 2px 16px rgba(0,0,0,.25);
+               display: none; z-index: 95; font-size: 14px; }}
+  .cart-bar.show {{ display: flex; align-items: center; gap: 8px; }}
+  .cart-drawer {{ position: fixed; top: 0; right: 0; width: 380px; max-width: 92vw; height: 100vh;
+                  background: white; z-index: 200; transform: translateX(100%);
+                  transition: transform .25s; display: flex; flex-direction: column;
+                  box-shadow: -4px 0 24px rgba(0,0,0,.15); }}
+  .cart-drawer.open {{ transform: translateX(0); }}
+  .cart-head {{ padding: 16px; background: {accent}; color: white; display: flex; justify-content: space-between; align-items: center; }}
+  .cart-head h3 {{ margin: 0; font-size: 16px; }}
+  .cart-head button {{ background: none; border: none; color: white; font-size: 20px; cursor: pointer; }}
+  .cart-items {{ flex: 1; overflow-y: auto; padding: 12px 16px; }}
+  .cart-item {{ display: flex; justify-content: space-between; align-items: center;
+                padding: 10px 0; border-bottom: 1px solid #f0f0f0; font-size: 14px; }}
+  .cart-item .qty {{ color: #888; font-size: 12px; margin-left: 6px; }}
+  .cart-item button {{ background: #fee; color: #e74c3c; border: none; border-radius: 4px; padding: 4px 8px; cursor: pointer; font-size: 12px; }}
+  .cart-foot {{ padding: 16px; border-top: 1px solid #eee; }}
+  .cart-foot .total {{ font-size: 18px; font-weight: bold; margin-bottom: 10px; }}
+  .cart-foot .total span {{ color: {accent}; }}
+  .cart-foot .checkout {{ width: 100%; padding: 12px; background: {accent}; color: white;
+                           border: none; border-radius: 10px; font-size: 15px; cursor: pointer; font-weight: bold; }}
+  .order-modal {{ position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 300;
+                  display: none; align-items: center; justify-content: center; }}
+  .order-modal.show {{ display: flex; }}
+  .order-box {{ background: white; border-radius: 14px; padding: 24px; width: 340px; max-width: 92vw; }}
+  .order-box h3 {{ margin: 0 0 12px; font-size: 18px; }}
+  .order-box label {{ display: block; font-size: 12px; color: #666; margin: 10px 0 4px; }}
+  .order-box input {{ width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; font-size: 14px; }}
+  .order-box .btns {{ display: flex; gap: 10px; margin-top: 16px; }}
+  .order-box button {{ flex: 1; padding: 10px; border-radius: 8px; cursor: pointer; font-size: 14px; border: none; }}
+  .order-box .ok {{ background: {accent}; color: white; font-weight: bold; }}
+  .order-box .cancel {{ background: #eee; color: #555; }}
+  .success-icon {{ font-size: 48px; text-align: center; margin: 16px 0; }}
+  .success-text {{ text-align: center; font-size: 14px; color: #555; }}
+</style>
   .section-title {{ font-size: 16px; margin: 28px 0 12px; color: #333; }}
   .faq {{ background: white; padding: 14px 16px; border-radius: 10px; margin-bottom: 8px; font-size: 14px; }}
   .chat {{ position: fixed; right: 16px; bottom: 16px; width: 340px; height: 460px;
@@ -530,6 +640,39 @@ def _STORE_HTML(slug: str, shop_name: str, tagline: str, owner: str,
   </div>
 </div>
 
+<!-- 购物车悬浮条 -->
+<div class="cart-bar" id="cartBar" onclick="openCart()">🛒 <span id="cartInfo">0 件商品</span></div>
+
+<!-- 购物车抽屉 -->
+<div class="cart-drawer" id="cartDrawer">
+  <div class="cart-head">
+    <h3>🛒 我的购物车</h3>
+    <button onclick="openCart()">✕</button>
+  </div>
+  <div class="cart-items" id="cartItems"></div>
+  <div class="cart-foot">
+    <div class="total">合计：<span id="cartTotal">¥0</span></div>
+    <button class="checkout" onclick="openOrder()">去结算</button>
+  </div>
+</div>
+
+<!-- 下单弹窗 -->
+<div class="order-modal" id="orderModal">
+  <div class="order-box" id="orderBox">
+    <h3>📝 确认订单</h3>
+    <label>您的称呼</label>
+    <input id="o-name" placeholder="例：小明">
+    <label>联系电话</label>
+    <input id="o-phone" placeholder="例：138****1234">
+    <label>备注（可选）</label>
+    <input id="o-note" placeholder="例：下周五自取">
+    <div class="btns">
+      <button class="cancel" onclick="closeOrder()">取消</button>
+      <button class="ok" onclick="submitOrder()">确认下单</button>
+    </div>
+  </div>
+</div>
+
 <script>
 const chatBox = document.getElementById('chat');
 const toggleBtn = document.getElementById('toggle');
@@ -550,6 +693,84 @@ async function send() {{
   log.scrollTop = log.scrollHeight;
 }}
 document.getElementById('msg').focus();
+
+// ===== 购物车 =====
+const cart = [];
+
+function _priceNum(s) {{
+  if (!s || s === '待确认') return null;
+  const m = String(s).match(/[0-9]+(?:\\.[0-9]+)?/);
+  return m ? parseFloat(m[0]) : null;
+}}
+
+function addToCart(name, price, btn) {{
+  const existing = cart.find(x => x.name === name);
+  if (existing) existing.qty += 1;
+  else cart.push({{ name, price, qty: 1 }});
+  updateCart();
+  if (btn) {{ btn.textContent = '✅ 已加'; setTimeout(() => btn.textContent = '🛒 立即购买', 800); }}
+}}
+
+function removeFromCart(name) {{
+  const i = cart.findIndex(x => x.name === name);
+  if (i >= 0) cart.splice(i, 1);
+  updateCart();
+}}
+
+function updateCart() {{
+  const bar = document.getElementById('cartBar');
+  const info = document.getElementById('cartInfo');
+  const items = document.getElementById('cartItems');
+  const total = document.getElementById('cartTotal');
+  const totalQty = cart.reduce((a, b) => a + b.qty, 0);
+  if (totalQty === 0) {{
+    bar.classList.remove('show');
+    items.innerHTML = '<p style="color:#888;font-size:13px;text-align:center;margin-top:40px;">还没有选商品哦～</p>';
+    total.textContent = '¥0';
+    return;
+  }}
+  bar.classList.add('show');
+  info.textContent = `${{totalQty}} 件商品 · ¥${{cart.reduce((a,b) => a + b.qty * (_priceNum(b.price) || 0), 0)}}`;
+  items.innerHTML = cart.map(x =>
+    `<div class="cart-item"><div><b>${{x.name}}</b><span class="qty">×${{x.qty}} · ${{x.price}}</span></div>
+     <button onclick="removeFromCart('${{x.name}}')">删除</button></div>`).join('');
+  const sum = cart.reduce((a, b) => a + b.qty * (_priceNum(b.price) || 0), 0);
+  total.textContent = sum === 0 ? '待确认' : `¥${{sum}}`;
+}}
+
+function openCart() {{ document.getElementById('cartDrawer').classList.toggle('open'); }}
+function closeCart() {{ document.getElementById('cartDrawer').classList.remove('open'); }}
+
+function openOrder() {{
+  if (cart.length === 0) {{ alert('购物车是空的'); return; }}
+  closeCart();
+  document.getElementById('orderModal').classList.add('show');
+}}
+function closeOrder() {{
+  document.getElementById('orderModal').classList.remove('show');
+}}
+
+async function submitOrder() {{
+  const name = document.getElementById('o-name').value.trim() || '匿名顾客';
+  const phone = document.getElementById('o-phone').value.trim();
+  const note = document.getElementById('o-note').value.trim();
+  const items = cart.map(x => ({{ name: x.name, qty: x.qty, price: x.price }}));
+  try {{
+    const r = await fetch('/api/opc/stores/{slug}/order', {{
+      method: 'POST', headers: {{'Content-Type':'application/json'}},
+      body: JSON.stringify({{ customer_name: name, phone, note, items }}),
+    }});
+    const data = await r.json();
+    document.getElementById('orderBox').innerHTML = `
+      <h3 style="color:#27ae60;text-align:center;">🎉 下单成功</h3>
+      <div class="success-icon">✅</div>
+      <div class="success-text">订单号 <b>${{data.order_id}}</b><br>共 ${{data.total_items}} 件，合计 ${{data.total_price}}<br>${{data.message || '店主会尽快联系您～'}}</div>
+      <div class="btns"><button class="ok" onclick="location.reload()">继续逛逛</button></div>`;
+    cart.length = 0; updateCart();
+  }} catch (e) {{
+    alert('下单失败：' + e.message);
+  }}
+}}
 </script>
 </body>
 </html>

@@ -239,5 +239,19 @@ startChat();
 // 绘制初始占位
 (function(){const c=document.getElementById('capCanvas'),x=c.getContext('2d');x.fillStyle='#1a1f2e';x.fillRect(0,0,320,200);x.fillStyle='#6f7a93';x.font='14px sans-serif';x.textAlign='center';x.fillText('完成对话后生成配图',160,105);})();
 </script>
+
+<!-- DEMO_PRELOAD: 打开即满载演示态，保留人工闸口 -->
+<script>
+window.addEventListener("load",function(){
+
+setTimeout(function(){
+  if(typeof runTest==='function'){runTest();}
+  // runTest 内部已自动跑对话并生成信件；补配图
+  setTimeout(function(){
+    if(typeof drawCover==='function'){drawCover('时间胶囊 · 写给十年后的我');}
+  },350);
+},300);
+});
+</script>
 </body>
 </html>

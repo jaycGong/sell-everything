@@ -117,7 +117,7 @@ function genMembers(){
   }));
 }
 let members=T3.Store.get('members',null);
-if(!members||!members.length){members=genMembers();T3.Store.set('members',members);}
+if(!Array.isArray(members)||!members.length){members=genMembers();T3.Store.set('members',members);}
 function save(){T3.Store.set('members',members);}
 
 function refresh(){
@@ -223,6 +223,17 @@ document.getElementById('btnRedeem').onclick=redeem;
 document.getElementById('btnNotify').onclick=notify;
 document.getElementById('btnTest').onclick=runTest;
 refresh();
+</script>
+
+<!-- DEMO_PRELOAD: 打开即满载演示态，保留人工闸口 -->
+<script>
+window.addEventListener("load",function(){
+
+setTimeout(function(){
+  if(typeof refresh==='function'){refresh();}
+  if(typeof runTest==='function'){runTest();}
+},300);
+});
 </script>
 </body>
 </html>
