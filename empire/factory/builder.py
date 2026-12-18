@@ -21,6 +21,9 @@ import logging
 import os
 import shutil
 import subprocess
+import shlex
+import re
+from urllib.parse import urlsplit
 import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
@@ -33,7 +36,6 @@ from empire.common.db import (
     BuildStatus, OrderStatus, Product, ProductType, SessionLocal, WorkOrder, make_sku,
 )
 from empire.common.monitor import monitor
-from empire.factory.healer import suggest_fix
 from empire.factory.launcher import generate_launcher
 
 log = logging.getLogger("empire.factory.builder")
@@ -123,51 +125,59 @@ def _fallback_dockerfile(plan: dict, repo_files: dict) -> str:
 
 
 # ------------------------------------------------------------------ self-healing build
+def _validated_build_argv(cmd: str) -> list[str]:
+    """Allow only the known git clone and Docker build operations."""
+    try:
+        parts = shlex.split(cmd)
+    except ValueError as exc:
+        raise ValueError("Malformed build command") from exc
+
+    if len(parts) == 6 and parts[:4] == ["git", "clone", "--depth", "1"] and parts[5] == "repo":
+        parsed = urlsplit(parts[4])
+        if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
+            raise ValueError("Only credential-free HTTPS repository URLs are allowed")
+        if any(ch in parts[4] for ch in (";", "|", "&", "$", "\`", "\n", "\r")):
+            raise ValueError("Unsafe repository URL")
+        return ["git", "clone", "--depth", "1", parts[4], "repo"]
+
+    if len(parts) == 5 and parts[:2] == ["docker", "build"] and parts[2] == "-t" and re.fullmatch(r"empire-[0-9]+", parts[3]) and parts[4] == ".":
+        return ["docker", "build", "-t", parts[3], "."]
+
+    raise ValueError("Build command rejected: operation is not on the allowlist")
+
+
 async def run_with_healing(
     cmd: str, cwd: Path, env: dict | None = None, max_retries: int | None = None
 ) -> tuple[bool, str]:
-    """Run a shell command with the self-healing loop. Returns (success, output)."""
-    max_retries = max_retries or settings.max_heal_retries
-    full_env = None
-    if env:
-        full_env = {**os.environ, **env}
+    """Execute a narrowly allowlisted build operation without a shell.
 
-    for attempt in range(max_retries + 1):
-        log.info("  [build] attempt %d: %s", attempt + 1, cmd[:80])
-        proc = await asyncio.create_subprocess_shell(
-            cmd,
-            cwd=str(cwd),
-            stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.PIPE,
-            env=full_env,
+    LLM-generated repair commands are disabled; model output is never executed
+    as an operating-system command.
+    """
+    try:
+        argv = _validated_build_argv(cmd)
+    except ValueError as exc:
+        log.error("Rejected build command: %s", exc)
+        return False, str(exc)
+
+    full_env = {**os.environ, **env} if env else None
+    proc = None
+    try:
+        proc = await asyncio.create_subprocess_exec(
+            *argv, cwd=str(cwd), stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE, env=full_env,
         )
         stdout, stderr = await asyncio.wait_for(
             proc.communicate(), timeout=settings.build_timeout
         )
-        output = (stdout + stderr).decode("utf-8", errors="replace")
+    except asyncio.TimeoutError:
+        if proc is not None:
+            proc.kill()
+            await proc.wait()
+        return False, f"Build operation timed out after {settings.build_timeout}s"
 
-        if proc.returncode == 0:
-            return True, output
-
-        # Self-healing: ask the LLM for a fix
-        if attempt < max_retries:
-            log.warning("  [build] step failed (attempt %d), invoking healer...", attempt + 1)
-            fix = await suggest_fix(cmd, stderr.decode("utf-8", errors="replace"), str(cwd))
-            if fix and fix.upper() != "GIVEUP":
-                log.info("  [healer] applying fix: %s", fix[:100])
-                # Apply the fix
-                fix_proc = await asyncio.create_subprocess_shell(
-                    fix, cwd=str(cwd), env=full_env,
-                    stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
-                )
-                await asyncio.wait_for(fix_proc.communicate(), timeout=settings.build_timeout)
-                continue  # retry the original command
-            else:
-                log.warning("  [healer] gave up")
-                break
-
-    return False, output
-
+    output = (stdout + stderr).decode("utf-8", errors="replace")
+    return proc.returncode == 0, output
 
 # ------------------------------------------------------------------ build orchestration
 async def build_launcher_pack(wo: WorkOrder, plan: dict) -> tuple[bool, Path, str]:
