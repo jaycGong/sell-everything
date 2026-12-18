@@ -47,9 +47,9 @@ class Settings(BaseSettings):
     reddit_user_agent: str = "digital-empire/0.1"
 
     # --- AgentKey (MCP数据接入层) ---
-    agentkey_api_key: str = "ak_95bcdb5b8e02e35b527812aaed0422c65af831a44a3ba1b198e888339fdd5daf"
+    agentkey_api_key: str = ""  # Set AGENTKEY_API_KEY in the environment; never commit credentials.
     agentkey_base_url: str = "https://api.agentkey.app/v1/mcp"
-    agentkey_enabled: bool = True
+    agentkey_enabled: bool = False  # Explicitly opt in after configuring a rotated key.
 
     # --- Embeddings ---
     embedding_model: str = "text-embedding-3-small"
