@@ -1,0 +1,46 @@
+services:
+  # ───────── PostgreSQL 数据库 ─────────
+  postgres:
+    image: postgres:15
+    container_name: ta-postgres
+    environment:
+      POSTGRES_DB: ${DB_NAME:-trading_actions}
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres123}
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./src/migrations/001_init.sql:/docker-entrypoint-initdb.d/001_init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # ───────── 交易动作库后端服务 ─────────
+  api:
+    build: .
+    container_name: ta-api
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PORT: 3100
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-trading_actions}
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres123}
+      AI_API_KEY: ${AI_API_KEY:-sk-placeholder}
+      AI_BASE_URL: ${AI_BASE_URL:-https://api.openai.com/v1}
+      AI_MODEL: ${AI_MODEL:-gpt-4o-mini}
+      ALERT_EMAIL_TO: ${ALERT_EMAIL_TO:-operator@example.com}
+      ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    ports:
+      - "3100:3100"
+    restart: unless-stopped
+
+volumes:
+  pgdata:

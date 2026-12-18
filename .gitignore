@@ -1,0 +1,72 @@
+# ===== Python =====
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.eggs/
+.venv/
+venv/
+
+# ===== Env & Secrets =====
+.env
+config/secrets.py
+*.db
+*.sqlite
+*.db-wal
+*.db-shm
+*.log
+
+# ===== Runtime / Logs =====
+logs/
+server_err.txt
+server_log.txt
+
+# ===== Storage & Generated Data =====
+storage/
+products/
+launchers/
+videos/
+.uploads/
+data/social_profiles/
+data/xianyu_profiles/
+data/screenshots/
+data/reports/
+data/cover_images/
+data/daily_post_log.json
+data/task_status.json
+data/placeholder.png
+data/cover_placeholder.png
+
+# ===== Node =====
+node_modules/
+
+# ===== IDE / Agent Workspace =====
+.vscode/
+.idea/
+*.swp
+.clawhub/
+.trae-html-share-packages/
+.workbuddy/
+.trae/
+
+# ===== OS =====
+.DS_Store
+Thumbs.db
+
+# ===== Debug / Temp scripts =====
+_debug_*.py
+_get_products.py
+_inspect_*.py
+_login_platform.py
+_copy_covers.py
+_test_*.py
+_list_tables.py
+setup_autostart.ps1
+server_health_check.ps1
+start_server_watchdog.bat
+task_manager.ps1
+run_server_silent.vbs
+一键关闭所有任务.bat
+一键启动所有任务.bat
+查看任务状态.bat

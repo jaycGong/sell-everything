@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>用户反馈 — Digital Empire</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+  min-height: 100vh;
+  color: #e2e8f0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1rem;
+}
+
+.card {
+  background: rgba(30, 41, 59, 0.8);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(148, 163, 184, 0.1);
+  border-radius: 16px;
+  padding: 2.5rem;
+  max-width: 520px;
+  width: 100%;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+}
+
+.logo {
+  text-align: center;
+  margin-bottom: 2rem;
+}
+.logo h1 {
+  font-size: 1.5rem;
+  background: linear-gradient(90deg, #38bdf8, #a78bfa);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.logo p {
+  color: #94a3b8;
+  font-size: 0.9rem;
+  margin-top: 0.3rem;
+}
+
+.product-info {
+  background: rgba(15, 23, 42, 0.6);
+  border-radius: 10px;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1.5rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.product-info .icon {
+  font-size: 2rem;
+}
+.product-info .info h3 {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #f1f5f9;
+}
+.product-info .info p {
+  font-size: 0.85rem;
+  color: #94a3b8;
+  margin-top: 0.2rem;
+}
+
+.form-group {
+  margin-bottom: 1.5rem;
+}
+.form-label {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: #cbd5e1;
+  margin-bottom: 0.6rem;
+}
+.form-label .required {
+  color: #f87171;
+  margin-left: 2px;
+}
+
+/* Star Rating */
+.star-rating {
+  display: flex;
+  gap: 0.5rem;
+}
+.star {
+  font-size: 2rem;
+  cursor: pointer;
+  color: #475569;
+  transition: all 0.2s;
+  user-select: none;
+}
+.star:hover, .star.active {
+  color: #fbbf24;
+  transform: scale(1.1);
+}
+
+/* NPS */
+.nps-scale {
+  display: flex;
+  gap: 0.3rem;
+  flex-wrap: wrap;
+}
+.nps-btn {
+  flex: 1;
+  min-width: 36px;
+  height: 40px;
+  border: 1px solid #334155;
+  background: rgba(30, 41, 59, 0.5);
+  color: #94a3b8;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.9rem;
+  transition: all 0.2s;
+}
+.nps-btn:hover {
+  border-color: #38bdf8;
+  color: #e2e8f0;
+}
+.nps-btn.active {
+  background: linear-gradient(135deg, #0ea5e9, #8b5cf6);
+  border-color: transparent;
+  color: white;
+}
+
+textarea, input[type="text"] {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  background: rgba(15, 23, 42, 0.8);
+  border: 1px solid #334155;
+  border-radius: 8px;
+  color: #e2e8f0;
+  font-size: 0.9rem;
+  font-family: inherit;
+  resize: vertical;
+  transition: border-color 0.2s;
+}
+textarea:focus, input[type="text"]:focus {
+  outline: none;
+  border-color: #38bdf8;
+}
+textarea { min-height: 80px; }
+
+.checkbox-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  background: rgba(15, 23, 42, 0.5);
+  border-radius: 8px;
+  border: 1px solid #334155;
+}
+.checkbox-row input[type="checkbox"] {
+  margin-top: 0.2rem;
+  width: 18px;
+  height: 18px;
+  cursor: pointer;
+  accent-color: #38bdf8;
+}
+.checkbox-row label {
+  font-size: 0.85rem;
+  color: #94a3b8;
+  cursor: pointer;
+  line-height: 1.5;
+}
+.checkbox-row strong {
+  color: #cbd5e1;
+}
+
+.submit-btn {
+  width: 100%;
+  padding: 0.9rem;
+  background: linear-gradient(135deg, #0ea5e9, #8b5cf6);
+  color: white;
+  border: none;
+  border-radius: 10px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  margin-top: 0.5rem;
+}
+.submit-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 20px rgba(14, 165, 233, 0.3);
+}
+.submit-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+/* Success state */
+.success-state {
+  text-align: center;
+  padding: 1rem 0;
+}
+.success-state .check-icon {
+  width: 80px;
+  height: 80px;
+  margin: 0 auto 1.5rem;
+  background: linear-gradient(135deg, #10b981, #059669);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.5rem;
+  animation: pop 0.5s ease;
+}
+@keyframes pop {
+  0% { transform: scale(0); }
+  70% { transform: scale(1.15); }
+  100% { transform: scale(1); }
+}
+.success-state h2 {
+  font-size: 1.5rem;
+  margin-bottom: 0.5rem;
+  color: #f1f5f9;
+}
+.success-state p {
+  color: #94a3b8;
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+.error {
+  color: #f87171;
+  font-size: 0.85rem;
+  margin-top: 0.5rem;
+  text-align: center;
+}
+
+.footer {
+  text-align: center;
+  margin-top: 2rem;
+  color: #64748b;
+  font-size: 0.75rem;
+}
+</style>
+</head>
+<body>
+
+<div class="card">
+  <div class="logo">
+    <h1>🏰 Digital Empire</h1>
+    <p>您的反馈对我们非常重要</p>
+  </div>
+
+  <div id="feedbackForm">
+    <div class="product-info">
+      <div class="icon">📦</div>
+      <div class="info">
+        <h3 id="productName">加载中...</h3>
+        <p id="productDesc">感谢您的购买，请花 1 分钟分享您的使用体验</p>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">
+        整体评分 <span class="required">*</span>
+      </label>
+      <div class="star-rating" id="starRating">
+        <span class="star" data-value="1">★</span>
+        <span class="star" data-value="2">★</span>
+        <span class="star" data-value="3">★</span>
+        <span class="star" data-value="4">★</span>
+        <span class="star" data-value="5">★</span>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">
+        您有多大可能向朋友推荐这款产品？（0-10分）
+      </label>
+      <div class="nps-scale" id="npsScale">
+        <!-- generated by JS -->
+      </div>
+      <p style="font-size: 0.75rem; color: #64748b; margin-top: 0.4rem;">
+        0 = 完全不可能，10 = 非常可能
+      </p>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">您觉得产品哪些地方做得好？</label>
+      <textarea id="positivePoints" placeholder="比如：安装简单、界面清爽、功能实用..."></textarea>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">您觉得哪些地方需要改进？</label>
+      <textarea id="negativePoints" placeholder="比如：文档不够详细、某些功能不好用..."></textarea>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">您有什么建议或想说的话？</label>
+      <textarea id="suggestions" placeholder="任何建议都欢迎，我们会认真阅读每一条反馈"></textarea>
+    </div>
+
+    <div class="form-group">
+      <div class="checkbox-row">
+        <input type="checkbox" id="consentPublic">
+        <label for="consentPublic">
+          <strong>我同意将我的评价用于产品宣传</strong><br>
+          我们可能会将您的评价展示在商品详情页或营销内容中（不会公开您的个人信息）
+        </label>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">
+        如果您愿意分享一句推荐语（可选）
+      </label>
+      <textarea id="testimonialText" placeholder="一句话推荐，比如："用了这个工具，效率提升了3倍！""></textarea>
+    </div>
+
+    <button class="submit-btn" id="submitBtn" onclick="submitFeedback()">提交反馈</button>
+    <div class="error" id="errorMsg"></div>
+  </div>
+
+  <div id="successState" style="display: none;">
+    <div class="success-state">
+      <div class="check-icon">✓</div>
+      <h2>感谢您的反馈！</h2>
+      <p>您的每一条建议都是我们改进的动力。<br>如果您在使用过程中有任何问题，随时联系我们。</p>
+    </div>
+  </div>
+
+  <div class="footer">
+    Digital Empire · 让好产品自己说话
+  </div>
+</div>
+
+<script>
+  let rating = 0;
+  let npsScore = 0;
+  let feedbackId = null;
+  let productData = null;
+
+  // --- Init ---
+  document.addEventListener('DOMContentLoaded', function() {
+    // 获取 URL 中的 feedback_id
+    const pathParts = window.location.pathname.split('/');
+    feedbackId = pathParts[pathParts.length - 1];
+
+    if (!feedbackId || isNaN(feedbackId)) {
+      showError('无效的反馈链接');
+      return;
+    }
+
+    initNPS();
+    initStars();
+    loadProductInfo();
+  });
+
+  function initStars() {
+    const stars = document.querySelectorAll('.star');
+    stars.forEach(star => {
+      star.addEventListener('click', () => {
+        rating = parseInt(star.dataset.value);
+        updateStars();
+      });
+      star.addEventListener('mouseenter', () => {
+        highlightStars(parseInt(star.dataset.value));
+      });
+    });
+    document.getElementById('starRating').addEventListener('mouseleave', () => {
+      updateStars();
+    });
+  }
+
+  function highlightStars(value) {
+    document.querySelectorAll('.star').forEach((s, i) => {
+      s.classList.toggle('active', i < value);
+    });
+  }
+
+  function updateStars() {
+    document.querySelectorAll('.star').forEach((s, i) => {
+      s.classList.toggle('active', i < rating);
+    });
+  }
+
+  function initNPS() {
+    const container = document.getElementById('npsScale');
+    for (let i = 0; i <= 10; i++) {
+      const btn = document.createElement('button');
+      btn.className = 'nps-btn';
+      btn.textContent = i;
+      btn.onclick = () => {
+        npsScore = i;
+        document.querySelectorAll('.nps-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+      };
+      container.appendChild(btn);
+    }
+  }
+
+  async function loadProductInfo() {
+    try {
+      // 简单地加载反馈信息来获取产品名
+      const resp = await fetch(`/api/v5/feedback?limit=1&status=`);
+      // 先显示默认文案
+      document.getElementById('productName').textContent = '您购买的数字产品';
+    } catch (e) {
+      document.getElementById('productName').textContent = '您购买的数字产品';
+    }
+  }
+
+  function showError(msg) {
+    document.getElementById('errorMsg').textContent = msg;
+  }
+
+  async function submitFeedback() {
+    if (rating === 0) {
+      showError('请选择评分');
+      return;
+    }
+
+    const btn = document.getElementById('submitBtn');
+    btn.disabled = true;
+    btn.textContent = '提交中...';
+    showError('');
+
+    try {
+      const resp = await fetch('/api/v5/feedback/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          feedback_id: feedbackId,
+          rating: rating,
+          nps_score: npsScore,
+          positive_points: document.getElementById('positivePoints').value,
+          negative_points: document.getElementById('negativePoints').value,
+          suggestions: document.getElementById('suggestions').value,
+          testimonial_text: document.getElementById('testimonialText').value,
+          consent_public: document.getElementById('consentPublic').checked,
+        })
+      });
+
+      const data = await resp.json();
+      if (data.success) {
+        document.getElementById('feedbackForm').style.display = 'none';
+        document.getElementById('successState').style.display = 'block';
+      } else {
+        showError(data.error || '提交失败，请重试');
+        btn.disabled = false;
+        btn.textContent = '提交反馈';
+      }
+    } catch (err) {
+      showError('网络错误，请稍后重试');
+      btn.disabled = false;
+      btn.textContent = '提交反馈';
+    }
+  }
+</script>
+
+</body>
+</html>

@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>行业研报工厂 · Digital Empire</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #0f172a;
+    color: #e2e8f0;
+    min-height: 100vh;
+  }
+
+  .header {
+    background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+    border-bottom: 1px solid #334155;
+    padding: 20px 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .header h1 {
+    font-size: 20px;
+    font-weight: 600;
+    background: linear-gradient(135deg, #60a5fa, #a78bfa);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .header .nav a {
+    color: #94a3b8;
+    text-decoration: none;
+    margin-left: 24px;
+    font-size: 14px;
+    transition: color .2s;
+  }
+  .header .nav a:hover { color: #fff; }
+
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 30px 40px;
+  }
+
+  .page-title {
+    font-size: 28px;
+    font-weight: 700;
+    margin-bottom: 8px;
+    color: #f8fafc;
+  }
+  .page-subtitle {
+    color: #94a3b8;
+    font-size: 14px;
+    margin-bottom: 30px;
+  }
+
+  .card {
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 24px;
+  }
+  .card-title {
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 16px;
+    color: #f1f5f9;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-title .icon {
+    width: 20px;
+    height: 20px;
+    color: #60a5fa;
+  }
+
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 16px;
+    align-items: end;
+  }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group label {
+    font-size: 13px;
+    color: #94a3b8;
+    font-weight: 500;
+  }
+  .form-group input, .form-group select {
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 10px 14px;
+    color: #e2e8f0;
+    font-size: 14px;
+    font-family: inherit;
+    transition: border-color .2s;
+  }
+  .form-group input:focus, .form-group select:focus {
+    outline: none;
+    border-color: #60a5fa;
+  }
+
+  .btn {
+    background: linear-gradient(135deg, #3b82f6, #6366f1);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 20px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    font-family: inherit;
+    transition: transform .15s, box-shadow .2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(59,130,246,.3); }
+  .btn:active { transform: translateY(0); }
+  .btn:disabled { opacity: .5; cursor: not-allowed; transform: none; box-shadow: none; }
+  .btn-secondary {
+    background: #334155;
+  }
+  .btn-secondary:hover { box-shadow: 0 4px 12px rgba(0,0,0,.2); }
+  .btn-sm { padding: 6px 12px; font-size: 12px; }
+
+  .task-list, .product-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .task-item, .product-item {
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: border-color .2s;
+  }
+  .task-item:hover, .product-item:hover { border-color: #475569; }
+
+  .task-info, .product-info { flex: 1; }
+  .task-topic, .product-name {
+    font-weight: 600;
+    font-size: 14px;
+    color: #f1f5f9;
+    margin-bottom: 4px;
+  }
+  .task-meta, .product-meta {
+    font-size: 12px;
+    color: #64748b;
+  }
+
+  .status-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .status-running { background: #fef3c7; color: #92400e; }
+  .status-completed { background: #d1fae5; color: #065f46; }
+  .status-failed { background: #fee2e2; color: #991b1b; }
+  .status-published { background: #dbeafe; color: #1e40af; }
+  .status-draft { background: #e2e8f0; color: #334155; }
+
+  .progress-bar {
+    width: 200px;
+    height: 6px;
+    background: #334155;
+    border-radius: 3px;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #3b82f6, #8b5cf6);
+    border-radius: 3px;
+    transition: width .3s;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: #64748b;
+    font-size: 14px;
+  }
+  .empty-state .big-icon {
+    font-size: 48px;
+    margin-bottom: 12px;
+    opacity: .5;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .stat-card {
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 12px;
+    padding: 20px;
+  }
+  .stat-value {
+    font-size: 28px;
+    font-weight: 700;
+    background: linear-gradient(135deg, #60a5fa, #a78bfa);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .stat-label {
+    font-size: 13px;
+    color: #94a3b8;
+    margin-top: 4px;
+  }
+
+  .price-tag {
+    font-size: 18px;
+    font-weight: 700;
+    color: #34d399;
+  }
+
+  .tab-bar {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 20px;
+    background: #1e293b;
+    border-radius: 10px;
+    padding: 4px;
+    border: 1px solid #334155;
+  }
+  .tab-item {
+    flex: 1;
+    padding: 10px 16px;
+    text-align: center;
+    font-size: 14px;
+    font-weight: 500;
+    color: #94a3b8;
+    cursor: pointer;
+    border-radius: 8px;
+    transition: all .2s;
+  }
+  .tab-item.active {
+    background: #334155;
+    color: #f1f5f9;
+  }
+  .tab-item:hover:not(.active) { color: #cbd5e1; }
+
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  @media (max-width: 768px) {
+    .container { padding: 20px; }
+    .form-row { grid-template-columns: 1fr; }
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    .header { padding: 16px 20px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>📊 行业研报工厂</h1>
+  <div class="nav">
+    <a href="/">控制台</a>
+    <a href="/products">商品页</a>
+    <a href="/reports">研报工厂</a>
+  </div>
+</div>
+
+<div class="container">
+  <h2 class="page-title">行业研报自动生成</h2>
+  <p class="page-subtitle">基于 AgentKey 全网数据 + DeepSeek 大模型，一键生成专业行业研究报告</p>
+
+  <!-- 统计卡片 -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-value" id="stat-total">0</div>
+      <div class="stat-label">生成任务总数</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" id="stat-completed">0</div>
+      <div class="stat-label">已完成</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" id="stat-running">0</div>
+      <div class="stat-label">生成中</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" id="stat-products">0</div>
+      <div class="stat-label">已上架研报</div>
+    </div>
+  </div>
+
+  <!-- 生成表单 -->
+  <div class="card">
+    <div class="card-title">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+      生成新研报
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>研报主题</label>
+        <input type="text" id="input-topic" placeholder="如：AI Agent 行业发展、新能源汽车市场分析">
+      </div>
+      <div class="form-group">
+        <label>行业分类</label>
+        <select id="input-industry">
+          <option value="人工智能">人工智能</option>
+          <option value="新能源汽车">新能源汽车</option>
+          <option value="半导体芯片">半导体芯片</option>
+          <option value="电商消费">电商消费</option>
+          <option value="企业服务SaaS">企业服务SaaS</option>
+          <option value="生物医药">生物医药</option>
+          <option value="机器人">机器人</option>
+          <option value="元宇宙VR">元宇宙VR</option>
+          <option value="">自定义</option>
+        </select>
+      </div>
+      <button class="btn" id="btn-generate" onclick="generateReport()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        开始生成
+      </button>
+    </div>
+  </div>
+
+  <!-- Tab 切换 -->
+  <div class="tab-bar">
+    <div class="tab-item active" onclick="switchTab('tasks')">生成任务</div>
+    <div class="tab-item" onclick="switchTab('products')">研报产品</div>
+  </div>
+
+  <!-- 任务列表 -->
+  <div class="tab-content active" id="tab-tasks">
+    <div class="card">
+      <div class="card-title">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        生成任务
+        <button class="btn btn-secondary btn-sm" style="margin-left:auto" onclick="loadTasks()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+          刷新
+        </button>
+      </div>
+      <div id="task-list" class="task-list">
+        <div class="empty-state">
+          <div class="big-icon">📋</div>
+          暂无生成任务，输入主题开始生成第一份研报
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 研报产品 -->
+  <div class="tab-content" id="tab-products">
+    <div class="card">
+      <div class="card-title">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+        研报产品库
+      </div>
+      <div id="product-list" class="product-list">
+        <div class="empty-state">
+          <div class="big-icon">📦</div>
+          暂无研报产品
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const API_BASE = '';
+let refreshTimer = null;
+
+// Tab 切换
+function switchTab(tab) {
+  document.querySelectorAll('.tab-item').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('tab-' + tab).classList.add('active');
+  if (tab === 'products') loadProducts();
+}
+
+// 生成研报
+async function generateReport() {
+  const topic = document.getElementById('input-topic').value.trim();
+  const industry = document.getElementById('input-industry').value;
+
+  if (!topic) {
+    alert('请输入研报主题');
+    return;
+  }
+
+  const btn = document.getElementById('btn-generate');
+  btn.disabled = true;
+  btn.textContent = '生成中...';
+
+  try {
+    const resp = await fetch(API_BASE + '/api/reports/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ topic, industry }),
+    });
+    const data = await resp.json();
+
+    if (data.success) {
+      document.getElementById('input-topic').value = '';
+      loadTasks();
+      startAutoRefresh();
+    } else {
+      alert('生成失败: ' + (data.error || '未知错误'));
+    }
+  } catch (e) {
+    alert('请求失败: ' + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> 开始生成';
+  }
+}
+
+// 加载任务列表
+async function loadTasks() {
+  try {
+    const resp = await fetch(API_BASE + '/api/reports/tasks?limit=20');
+    const data = await resp.json();
+    if (data.success) {
+      renderTasks(data.tasks);
+      updateStats(data.tasks, null);
+    }
+  } catch (e) {
+    console.error('Load tasks failed:', e);
+  }
+}
+
+// 渲染任务列表
+function renderTasks(tasks) {
+  const el = document.getElementById('task-list');
+  if (!tasks.length) {
+    el.innerHTML = '<div class="empty-state"><div class="big-icon">📋</div>暂无生成任务，输入主题开始生成第一份研报</div>';
+    return;
+  }
+
+  el.innerHTML = tasks.map(t => {
+    const statusClass = t.status === 'running' ? 'status-running' :
+                       t.status === 'completed' ? 'status-completed' : 'status-failed';
+    const statusText = t.status === 'running' ? '生成中' :
+                      t.status === 'completed' ? '已完成' : '失败';
+
+    let progressHtml = '';
+    if (t.status === 'running') {
+      progressHtml = `<div class="progress-bar"><div class="progress-fill" style="width:${t.progress || 0}%"></div></div>`;
+    }
+
+    let actions = '';
+    if (t.status === 'completed' && t.result && t.result.pdf_path) {
+      actions = `<button class="btn btn-secondary btn-sm" onclick="alert('PDF路径: ' + '${t.result.pdf_path}')">查看PDF</button>`;
+    }
+
+    return `
+      <div class="task-item">
+        <div class="task-info">
+          <div class="task-topic">${escapeHtml(t.topic)}</div>
+          <div class="task-meta">
+            行业: ${escapeHtml(t.industry || '-')} · ${formatTime(t.created_at)} · ${t.message || ''}
+            ${progressHtml}
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;">
+          <span class="status-badge ${statusClass}">${statusText}</span>
+          ${actions}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+// 加载研报产品
+async function loadProducts() {
+  try {
+    const resp = await fetch(API_BASE + '/api/reports/products');
+    const data = await resp.json();
+    if (data.success) {
+      renderProducts(data.products);
+      // 更新统计
+      const tasksResp = await fetch(API_BASE + '/api/reports/tasks?limit=20');
+      const tasksData = await tasksResp.json();
+      if (tasksData.success) {
+        updateStats(tasksData.tasks, data.products.length);
+      }
+    }
+  } catch (e) {
+    console.error('Load products failed:', e);
+  }
+}
+
+// 渲染产品列表
+function renderProducts(products) {
+  const el = document.getElementById('product-list');
+  if (!products.length) {
+    el.innerHTML = '<div class="empty-state"><div class="big-icon">📦</div>暂无研报产品，生成完成后可自动上架</div>';
+    return;
+  }
+
+  el.innerHTML = products.map(p => {
+    const statusClass = p.is_published ? 'status-published' : 'status-draft';
+    const statusText = p.is_published ? '已上架' : '未上架';
+    const publishBtn = p.is_published ? '' :
+      `<button class="btn btn-sm" onclick="publishProduct(${p.id})">上架</button>`;
+
+    return `
+      <div class="product-item">
+        <div class="product-info">
+          <div class="product-name">${escapeHtml(p.name)}</div>
+          <div class="product-meta">
+            ${escapeHtml((p.description || '').substring(0, 80))}...
+            <br>创建时间: ${formatTime(p.created_at)}
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:16px;">
+          <span class="price-tag">¥${p.price}</span>
+          <span class="status-badge ${statusClass}">${statusText}</span>
+          ${publishBtn}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+// 上架产品
+async function publishProduct(id) {
+  if (!confirm('确定要上架这份研报吗？')) return;
+  try {
+    const resp = await fetch(API_BASE + '/api/reports/products/' + id + '/publish', { method: 'POST' });
+    const data = await resp.json();
+    if (data.success) {
+      loadProducts();
+    } else {
+      alert('上架失败: ' + (data.error || '未知错误'));
+    }
+  } catch (e) {
+    alert('请求失败: ' + e.message);
+  }
+}
+
+// 更新统计
+function updateStats(tasks, productCount) {
+  document.getElementById('stat-total').textContent = tasks.length;
+  document.getElementById('stat-completed').textContent = tasks.filter(t => t.status === 'completed').length;
+  document.getElementById('stat-running').textContent = tasks.filter(t => t.status === 'running').length;
+  if (productCount !== null) {
+    document.getElementById('stat-products').textContent = productCount;
+  }
+}
+
+// 自动刷新
+function startAutoRefresh() {
+  if (refreshTimer) return;
+  refreshTimer = setInterval(() => {
+    loadTasks();
+    // 如果所有任务都完成了，停止自动刷新
+    fetch(API_BASE + '/api/reports/tasks?limit=20')
+      .then(r => r.json())
+      .then(data => {
+        if (data.success && !data.tasks.some(t => t.status === 'running')) {
+          clearInterval(refreshTimer);
+          refreshTimer = null;
+        }
+      });
+  }, 3000);
+}
+
+// 工具函数
+function escapeHtml(s) {
+  const div = document.createElement('div');
+  div.textContent = s;
+  return div.innerHTML;
+}
+
+function formatTime(iso) {
+  if (!iso) return '-';
+  const d = new Date(iso);
+  return d.toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+}
+
+// 初始化
+loadTasks();
+loadProducts();
+</script>
+
+</body>
+</html>

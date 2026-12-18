@@ -1,0 +1,52 @@
+[project]
+name = "digital-empire"
+version = "0.1.0"
+description = "Digital Goods Empire: automated pain-point-to-product pipeline"
+requires-python = ">=3.11"
+dependencies = [
+    # --- Core async / web ---
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "httpx[http2]>=0.27",
+    "pydantic>=2.7",
+    "pydantic-settings>=2.3",
+    # --- DB ---
+    "sqlalchemy>=2.0",
+    "aiosqlite>=0.20",
+    "alembic>=1.13",
+    # --- Scheduling / queues ---
+    "apscheduler>=3.10",
+    # --- LLM ---
+    "openai>=1.35",
+    "anthropic>=0.30",
+    # --- Embeddings / vector ---
+    "numpy>=1.26",
+    "scikit-learn>=1.5",
+    # --- Scraping ---
+    "selectolax>=0.3",
+    # --- Packaging / build ---
+    "jinja2>=3.1",
+    # --- Utils ---
+    "python-dotenv>=1.0",
+    "tenacity>=8.4",
+    "rich>=13.7",
+    "click>=8.1",
+    "pyyaml>=6.0",
+    "python-multipart>=0.0.9",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.2", "pytest-asyncio>=0.23", "ruff>=0.5"]
+
+[project.scripts]
+empire = "empire.cli:main"
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"

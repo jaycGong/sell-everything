@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moat · 护城河监控中心 — Digital Empire V5.0</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/styles.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  body { overflow: auto; height: auto; min-height: 100vh; }
+  .moat-header {
+    background: linear-gradient(135deg, rgba(0,240,255,0.05), rgba(168,85,247,0.05));
+    border-bottom: 1px solid var(--border-default);
+    padding: 2rem 2rem 1.5rem;
+  }
+  .moat-header h1 {
+    font-size: 1.75rem;
+    font-weight: 700;
+    margin-bottom: 0.25rem;
+    background: linear-gradient(90deg, var(--accent), var(--purple));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .moat-header .subtitle {
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+  }
+  .moat-header .version-badge {
+    display: inline-block;
+    padding: 0.2rem 0.6rem;
+    background: var(--purple-bg);
+    color: var(--purple);
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    margin-left: 0.75rem;
+    vertical-align: middle;
+  }
+
+  .moat-body { padding: 2rem; max-width: 1400px; margin: 0 auto; }
+
+  /* KPI Cards */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+  .kpi-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-default);
+    border-radius: 8px;
+    padding: 1.25rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .kpi-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 3px; height: 100%;
+    background: var(--accent);
+  }
+  .kpi-card.purple::before { background: var(--purple); }
+  .kpi-card.success::before { background: var(--success); }
+  .kpi-card.warning::before { background: var(--warning); }
+  .kpi-card.danger::before { background: var(--danger); }
+  .kpi-label {
+    color: var(--text-secondary);
+    font-size: 0.8rem;
+    margin-bottom: 0.5rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .kpi-value {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .kpi-sub {
+    color: var(--text-tertiary);
+    font-size: 0.8rem;
+    margin-top: 0.25rem;
+  }
+
+  /* Section */
+  .section {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-default);
+    border-radius: 8px;
+    margin-bottom: 1.5rem;
+    overflow: hidden;
+  }
+  .section-header {
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--border-default);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .section-title {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+  .section-title .icon {
+    margin-right: 0.5rem;
+  }
+  .section-body { padding: 1.25rem; }
+
+  /* Stage timing bars */
+  .stage-row {
+    display: flex;
+    align-items: center;
+    margin-bottom: 0.75rem;
+    gap: 1rem;
+  }
+  .stage-name {
+    width: 180px;
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    flex-shrink: 0;
+  }
+  .stage-bar-container {
+    flex: 1;
+    height: 28px;
+    background: var(--bg-elevated);
+    border-radius: 4px;
+    position: relative;
+    overflow: hidden;
+  }
+  .stage-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent-dim), var(--accent));
+    border-radius: 4px;
+    transition: width 0.5s ease;
+    position: relative;
+  }
+  .stage-bar.warning {
+    background: linear-gradient(90deg, #d97706, var(--warning));
+  }
+  .stage-bar.danger {
+    background: linear-gradient(90deg, #dc2626, var(--danger));
+  }
+  .stage-duration {
+    position: absolute;
+    right: 0.75rem;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #fff;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .stage-pct {
+    width: 60px;
+    text-align: right;
+    font-size: 0.8rem;
+    color: var(--text-tertiary);
+    font-family: 'JetBrains Mono', monospace;
+    flex-shrink: 0;
+  }
+
+  /* Status distribution */
+  .status-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 0.6rem;
+  }
+  .status-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .status-name {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    width: 80px;
+    flex-shrink: 0;
+  }
+  .status-bar-wrap {
+    flex: 1;
+    height: 8px;
+    background: var(--bg-elevated);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .status-bar {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.5s ease;
+  }
+  .status-count {
+    width: 40px;
+    text-align: right;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    font-family: 'JetBrains Mono', monospace;
+    flex-shrink: 0;
+  }
+
+  /* Knowledge Base & Trust Assets */
+  .kb-grid, .trust-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+    margin-bottom: 1rem;
+  }
+  .trust-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .kb-stat, .trust-stat {
+    text-align: center;
+    padding: 1rem 0.5rem;
+    background: var(--bg-elevated);
+    border-radius: 6px;
+  }
+  .kb-stat-value {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--accent);
+    font-family: 'JetBrains Mono', monospace;
+    margin-bottom: 0.25rem;
+  }
+  .trust-stat-value {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    font-family: 'JetBrains Mono', monospace;
+    margin-bottom: 0.25rem;
+  }
+  .trust-stat.success .trust-stat-value { color: var(--success); }
+  .trust-stat.purple .trust-stat-value { color: var(--purple); }
+  .kb-stat-label, .trust-stat-label {
+    font-size: 0.75rem;
+    color: var(--text-tertiary);
+  }
+  .kb-desc, .trust-desc {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    line-height: 1.6;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--border-default);
+  }
+
+  /* Bottleneck cards */
+  .bottleneck-list { display: flex; flex-direction: column; gap: 0.75rem; }
+  .bottleneck-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+    padding: 1rem;
+    background: var(--bg-elevated);
+    border-radius: 6px;
+    border-left: 3px solid var(--warning);
+  }
+  .bottleneck-item.rank-1 { border-left-color: var(--danger); }
+  .bottleneck-rank {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--warning-bg);
+    color: var(--warning);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.85rem;
+    flex-shrink: 0;
+  }
+  .bottleneck-item.rank-1 .bottleneck-rank {
+    background: var(--danger-bg);
+    color: var(--danger);
+  }
+  .bottleneck-content { flex: 1; }
+  .bottleneck-title {
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 0.25rem;
+  }
+  .bottleneck-meta {
+    font-size: 0.8rem;
+    color: var(--text-tertiary);
+    margin-bottom: 0.5rem;
+  }
+  .bottleneck-suggestion {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    line-height: 1.5;
+  }
+
+  /* Loop list */
+  .loop-table { width: 100%; font-size: 0.85rem; }
+  .loop-table th {
+    text-align: left;
+    padding: 0.5rem 0.75rem;
+    color: var(--text-tertiary);
+    font-weight: 500;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border-bottom: 1px solid var(--border-default);
+  }
+  .loop-table td {
+    padding: 0.75rem;
+    border-bottom: 1px solid var(--border-subtle);
+    color: var(--text-secondary);
+  }
+  .loop-id {
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--accent);
+    font-size: 0.8rem;
+  }
+  .status-badge {
+    display: inline-block;
+    padding: 0.2rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+  }
+  .status-signal_detected { background: var(--info-bg); color: var(--info); }
+  .status-approved { background: var(--success-bg); color: var(--success); }
+  .status-building { background: var(--warning-bg); color: var(--warning); }
+  .status-listed { background: var(--purple-bg); color: var(--purple); }
+  .status-completed { background: var(--success-bg); color: var(--success); }
+  .status-failed { background: var(--danger-bg); color: var(--danger); }
+
+  /* Chart containers */
+  .chart-container {
+    height: 280px;
+    position: relative;
+  }
+
+  /* Grid layout for sections */
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+
+  /* Loading */
+  .loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    color: var(--text-tertiary);
+    font-size: 0.9rem;
+  }
+  .loading::before {
+    content: '';
+    width: 20px;
+    height: 20px;
+    border: 2px solid var(--border-strong);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin-right: 0.75rem;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Empty state */
+  .empty-state {
+    text-align: center;
+    padding: 2rem;
+    color: var(--text-tertiary);
+  }
+  .empty-state .icon { font-size: 2rem; margin-bottom: 0.5rem; opacity: 0.5; }
+  .empty-state p { font-size: 0.9rem; }
+
+  /* Back link */
+  .back-link {
+    display: inline-flex;
+    align-items: center;
+    color: var(--text-secondary);
+    font-size: 0.85rem;
+    margin-bottom: 1rem;
+    transition: color 0.2s;
+  }
+  .back-link:hover { color: var(--accent); }
+  .back-link .arrow { margin-right: 0.4rem; }
+
+  @media (max-width: 1200px) {
+    .kpi-grid { grid-template-columns: repeat(3, 1fr); }
+  }
+  @media (max-width: 700px) {
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    .two-col { grid-template-columns: 1fr; }
+    .stage-name { width: 120px; font-size: 0.75rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="moat-header">
+  <h1>
+    🏰 护城河监控中心
+    <span class="version-badge">V5.0 · Phase 1</span>
+  </h1>
+  <div class="subtitle">闭环速度监控 · 商业决策知识库 · 信任资产管理 · 决策日志</div>
+</div>
+
+<div class="moat-body">
+  <a href="/dashboard" class="back-link"><span class="arrow">←</span> 返回主控制台</a>
+
+  <!-- KPI Cards -->
+  <div class="kpi-grid" id="kpiGrid">
+    <div class="kpi-card">
+      <div class="kpi-label">决策闭环</div>
+      <div class="kpi-value" id="kpiLoops">--</div>
+      <div class="kpi-sub">总追踪数量</div>
+    </div>
+    <div class="kpi-card purple">
+      <div class="kpi-label">进行中</div>
+      <div class="kpi-value" id="kpiActive">--</div>
+      <div class="kpi-sub">活跃闭环数</div>
+    </div>
+    <div class="kpi-card success">
+      <div class="kpi-label">累计收入</div>
+      <div class="kpi-value" id="kpiRevenue" style="font-size: 1.4rem;">--</div>
+      <div class="kpi-sub">所有闭环合计</div>
+    </div>
+    <div class="kpi-card warning">
+      <div class="kpi-label">平均闭环时间</div>
+      <div class="kpi-value" id="kpiCycleTime">--</div>
+      <div class="kpi-sub">近30天均值</div>
+    </div>
+    <div class="kpi-card" style="--accent: #8b5cf6;">
+      <div class="kpi-label">客户反馈</div>
+      <div class="kpi-value" id="kpiFeedback">--</div>
+      <div class="kpi-sub" id="kpiFeedbackSub">平均评分 --</div>
+    </div>
+    <div class="kpi-card danger">
+      <div class="kpi-label">当前瓶颈</div>
+      <div class="kpi-value" id="kpiBottleneck" style="font-size: 0.95rem; line-height: 1.3;">--</div>
+      <div class="kpi-sub">最耗时环节</div>
+    </div>
+  </div>
+
+  <!-- Status distribution + Revenue trend -->
+  <div class="two-col" style="margin-bottom: 2rem;">
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title"><span class="icon">📊</span>闭环状态分布</div>
+      </div>
+      <div class="section-body" id="statusDistribution">
+        <div class="loading">加载中...</div>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title"><span class="icon">💰</span>近7天收入趋势</div>
+      </div>
+      <div class="section-body">
+        <div class="chart-container" style="height: 200px;">
+          <canvas id="revenueChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Two column: Stage timing + Bottlenecks -->
+  <div class="two-col">
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title"><span class="icon">⏱️</span>各阶段平均耗时</div>
+        <span style="font-size: 0.8rem; color: var(--text-tertiary);">近14天</span>
+      </div>
+      <div class="section-body" id="stageTiming">
+        <div class="loading">加载中...</div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title"><span class="icon">🎯</span>Top 3 瓶颈分析</div>
+      </div>
+      <div class="section-body" id="bottleneckList">
+        <div class="loading">加载中...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cycle time chart -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-title"><span class="icon">📈</span>闭环速度趋势</div>
+    </div>
+    <div class="section-body">
+      <div class="chart-container">
+        <canvas id="trendChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent loops -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-title"><span class="icon">🔄</span>最近决策闭环</div>
+      <a href="#" style="font-size: 0.8rem; color: var(--accent);">查看全部 →</a>
+    </div>
+    <div class="section-body" id="loopList" style="padding: 0;">
+      <div class="loading">加载中...</div>
+    </div>
+  </div>
+
+  <!-- Knowledge Base + Trust Assets -->
+  <div class="two-col" style="margin-top: 2rem;">
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title"><span class="icon">🧠</span>决策知识库</div>
+        <span style="font-size: 0.8rem; color: var(--text-tertiary);">历史经验沉淀</span>
+      </div>
+      <div class="section-body">
+        <div class="kb-grid">
+          <div class="kb-stat">
+            <div class="kb-stat-value" id="kbTotal">--</div>
+            <div class="kb-stat-label">知识案例总数</div>
+          </div>
+          <div class="kb-stat">
+            <div class="kb-stat-value" id="kbVerified">--</div>
+            <div class="kb-stat-label">已验证案例</div>
+          </div>
+          <div class="kb-stat">
+            <div class="kb-stat-value" id="kbQuality">--</div>
+            <div class="kb-stat-label">平均质量分</div>
+          </div>
+        </div>
+        <div class="kb-desc">
+          每个成功或失败的闭环都会沉淀为知识案例，新决策时自动检索相似案例作为参考，决策越准确，护城河越深。
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title"><span class="icon">🛡️</span>信任资产库</div>
+        <span style="font-size: 0.8rem; color: var(--text-tertiary);">转化加速器</span>
+      </div>
+      <div class="section-body">
+        <div class="trust-grid">
+          <div class="trust-stat">
+            <div class="trust-stat-value" id="taTotal">--</div>
+            <div class="trust-stat-label">资产总数</div>
+          </div>
+          <div class="trust-stat success">
+            <div class="trust-stat-value" id="taApproved">--</div>
+            <div class="trust-stat-label">已批准</div>
+          </div>
+          <div class="trust-stat purple">
+            <div class="trust-stat-value" id="taTestimonial">--</div>
+            <div class="trust-stat-label">客户证言</div>
+          </div>
+          <div class="trust-stat">
+            <div class="trust-stat-value" id="taSocial">--</div>
+            <div class="trust-stat-label">社交证明</div>
+          </div>
+        </div>
+        <div class="trust-desc">
+          客户好评自动生成证言，订单数据自动生成社交证明，让每个客户都成为信任的建造者。
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // ================================================================
+  // Moat Dashboard — V5.0 Phase 1
+  // ================================================================
+
+  const API_BASE = '/api/v5';
+
+  // --- Utility ---
+  function getStatusBadgeClass(status) {
+    const map = {
+      'signal_detected': 'status-signal_detected',
+      'analyzing': 'status-signal_detected',
+      'decision_pending': 'status-signal_detected',
+      'approved': 'status-approved',
+      'building': 'status-building',
+      'listed': 'status-listed',
+      'marketing': 'status-listed',
+      'first_order': 'status-approved',
+      'completed': 'status-completed',
+      'failed': 'status-failed',
+      'skipped': 'status-failed',
+    };
+    return map[status] || 'status-signal_detected';
+  }
+
+  function getStatusLabel(status) {
+    const map = {
+      'signal_detected': '信号检测',
+      'analyzing': '分析中',
+      'decision_pending': '待决策',
+      'approved': '已批准',
+      'building': '构建中',
+      'listed': '已上架',
+      'marketing': '营销中',
+      'first_order': '首单达成',
+      'completed': '已完成',
+      'failed': '失败',
+      'skipped': '已跳过',
+    };
+    return map[status] || status;
+  }
+
+  function formatDate(isoStr) {
+    if (!isoStr) return '--';
+    const d = new Date(isoStr);
+    return d.toLocaleDateString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+  }
+
+  // --- Load Dashboard Data ---
+  async function loadDashboard() {
+    try {
+      const resp = await fetch(API_BASE + '/dashboard');
+      const data = await resp.json();
+      if (!data.success) throw new Error(data.error);
+
+      renderKPI(data.overview);
+      renderStageTiming(data.speed_stats);
+      renderBottlenecks(data.bottleneck);
+      renderLoopList(data.recent_loops);
+      renderKnowledgeStats(data.knowledge_stats);
+      renderTrustStats(data.trust_stats);
+      loadTrendChart();
+    } catch (err) {
+      console.error('加载仪表盘失败:', err);
+    }
+  }
+
+  function renderKPI(overview) {
+    document.getElementById('kpiLoops').textContent = overview.total_loops || 0;
+    document.getElementById('kpiActive').textContent = overview.active_loops || 0;
+    document.getElementById('kpiRevenue').textContent = overview.total_revenue_human || '¥0.00';
+    document.getElementById('kpiCycleTime').textContent = overview.avg_cycle_time || '--';
+    document.getElementById('kpiFeedback').textContent = overview.received_feedback || 0;
+    document.getElementById('kpiFeedbackSub').textContent = '平均评分 ' + (overview.avg_rating || '--');
+    document.getElementById('kpiBottleneck').textContent = overview.bottleneck_stage || '暂无数据';
+
+    // 渲染状态分布
+    renderStatusDistribution(overview.status_distribution || []);
+    // 渲染收入趋势图
+    renderRevenueChart(overview.revenue_trend || []);
+  }
+
+  // 状态中文映射
+  const STATUS_LABELS = {
+    'signal_detected': '信号检测',
+    'analyzing': '分析中',
+    'decision_pending': '待决策',
+    'approved': '已确认',
+    'skipped': '已跳过',
+    'building': '构建中',
+    'listed': '已上架',
+    'marketing': '运营中',
+    'first_order': '首单达成',
+    'completed': '已完成',
+    'failed': '已失败',
+  };
+  const STATUS_COLORS = {
+    'signal_detected': '#6366f1',
+    'analyzing': '#3b82f6',
+    'decision_pending': '#f59e0b',
+    'approved': '#8b5cf6',
+    'skipped': '#6b7280',
+    'building': '#a855f7',
+    'listed': '#10b981',
+    'marketing': '#06b6d4',
+    'first_order': '#ec4899',
+    'completed': '#22c55e',
+    'failed': '#ef4444',
+  };
+
+  function renderStatusDistribution(distribution) {
+    const container = document.getElementById('statusDistribution');
+    if (!distribution || distribution.length === 0) {
+      container.innerHTML = '<div class="empty-state"><div class="icon">📊</div><p>暂无数据</p></div>';
+      return;
+    }
+    const total = distribution.reduce((sum, d) => sum + d.count, 0);
+    let html = '';
+    for (const item of distribution) {
+      const label = STATUS_LABELS[item.status] || item.status;
+      const color = STATUS_COLORS[item.status] || '#6b7280';
+      const pct = total > 0 ? (item.count / total * 100).toFixed(1) : 0;
+      html += `
+        <div class="status-row">
+          <div class="status-dot" style="background: ${color};"></div>
+          <div class="status-name">${label}</div>
+          <div class="status-bar-wrap">
+            <div class="status-bar" style="width: ${pct}%; background: ${color};"></div>
+          </div>
+          <div class="status-count">${item.count}</div>
+        </div>`;
+    }
+    container.innerHTML = html;
+  }
+
+  let revenueChart = null;
+  function renderRevenueChart(trend) {
+    const ctx = document.getElementById('revenueChart');
+    if (!ctx) return;
+    if (revenueChart) revenueChart.destroy();
+
+    const labels = trend.map(t => t.day ? t.day.slice(5) : '');
+    const data = trend.map(t => t.revenue / 100);
+
+    revenueChart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: labels,
+        datasets: [{
+          label: '收入 (¥)',
+          data: data,
+          borderColor: '#10b981',
+          backgroundColor: 'rgba(16, 185, 129, 0.1)',
+          fill: true,
+          tension: 0.3,
+          pointRadius: 4,
+          pointBackgroundColor: '#10b981',
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#9ca3af', font: { size: 11 } } },
+          y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#9ca3af', font: { size: 11 }, callback: v => '¥' + v } }
+        }
+      }
+    });
+  }
+
+  function renderKnowledgeStats(stats) {
+    if (!stats) return;
+    document.getElementById('kbTotal').textContent = stats.total_cases || 0;
+    document.getElementById('kbVerified').textContent = stats.verified_cases || 0;
+    document.getElementById('kbQuality').textContent = stats.avg_quality_score || 0;
+  }
+
+  function renderTrustStats(stats) {
+    if (!stats) return;
+    document.getElementById('taTotal').textContent = stats.total_assets || 0;
+    document.getElementById('taApproved').textContent = stats.approved_assets || 0;
+    document.getElementById('taTestimonial').textContent = stats.testimonial_count || 0;
+    document.getElementById('taSocial').textContent = stats.social_proof_count || 0;
+  }
+
+  function renderStageTiming(speedStats) {
+    const container = document.getElementById('stageTiming');
+    const stages = speedStats.stage_averages || {};
+    const stageList = Object.entries(stages)
+      .filter(([_, s]) => s.avg_seconds > 0)
+      .sort((a, b) => b[1].avg_seconds - a[1].avg_seconds);
+
+    if (stageList.length === 0) {
+      container.innerHTML = `
+        <div class="empty-state">
+          <div class="icon">📊</div>
+          <p>暂无数据 — 系统正在积累闭环数据</p>
+          <p style="font-size: 0.8rem; margin-top: 0.5rem;">完成几个完整的产品闭环后，这里会显示各阶段耗时</p>
+        </div>`;
+      return;
+    }
+
+    const maxSeconds = stageList[0][1].avg_seconds;
+    const totalSeconds = Object.values(stages).reduce((sum, s) => sum + s.avg_seconds, 0);
+
+    let html = '';
+    for (const [key, stage] of stageList) {
+      const pct = maxSeconds > 0 ? (stage.avg_seconds / maxSeconds * 100) : 0;
+      const totalPct = totalSeconds > 0 ? (stage.avg_seconds / totalSeconds * 100) : 0;
+      const barClass = pct > 80 ? 'danger' : pct > 50 ? 'warning' : '';
+
+      html += `
+        <div class="stage-row">
+          <div class="stage-name">${stage.name}</div>
+          <div class="stage-bar-container">
+            <div class="stage-bar ${barClass}" style="width: ${pct.toFixed(1)}%">
+              <span class="stage-duration">${stage.avg_human}</span>
+            </div>
+          </div>
+          <div class="stage-pct">${totalPct.toFixed(0)}%</div>
+        </div>`;
+    }
+    container.innerHTML = html;
+  }
+
+  function renderBottlenecks(bottleneck) {
+    const container = document.getElementById('bottleneckList');
+    const items = (bottleneck && bottleneck.top_3_bottlenecks) || [];
+
+    if (items.length === 0) {
+      container.innerHTML = `
+        <div class="empty-state">
+          <div class="icon">🎯</div>
+          <p>暂无瓶颈数据</p>
+          <p style="font-size: 0.8rem; margin-top: 0.5rem;">积累更多闭环数据后自动分析</p>
+        </div>`;
+      return;
+    }
+
+    let html = '<div class="bottleneck-list">';
+    for (const item of items) {
+      const rankClass = item.rank === 1 ? 'rank-1' : '';
+      html += `
+        <div class="bottleneck-item ${rankClass}">
+          <div class="bottleneck-rank">#${item.rank}</div>
+          <div class="bottleneck-content">
+            <div class="bottleneck-title">${item.stage_name}</div>
+            <div class="bottleneck-meta">平均耗时 ${item.avg_duration} · ${item.impact}</div>
+            <div class="bottleneck-suggestion">💡 ${item.suggestion}</div>
+          </div>
+        </div>`;
+    }
+    html += '</div>';
+    container.innerHTML = html;
+  }
+
+  function renderLoopList(loops) {
+    const container = document.getElementById('loopList');
+
+    if (!loops || loops.length === 0) {
+      container.innerHTML = `
+        <div class="empty-state" style="padding: 2rem;">
+          <div class="icon">🔄</div>
+          <p>暂无决策闭环记录</p>
+          <p style="font-size: 0.8rem; margin-top: 0.5rem;">当系统检测到新的痛点并启动研发时，会自动创建闭环记录</p>
+        </div>`;
+      return;
+    }
+
+    let html = '<table class="loop-table"><thead><tr>';
+    html += '<th>闭环ID</th><th>状态</th><th>痛点摘要</th><th>收入</th><th>创建时间</th>';
+    html += '</tr></thead><tbody>';
+
+    for (const loop of loops) {
+      const revenue = loop.revenue || 0;
+      const revenueText = revenue > 0 ? '¥' + (revenue / 100).toFixed(2) : '--';
+      html += `
+        <tr>
+          <td><span class="loop-id">${loop.loop_id}</span></td>
+          <td><span class="status-badge ${getStatusBadgeClass(loop.status)}">${getStatusLabel(loop.status)}</span></td>
+          <td>${loop.pain_summary || '--'}</td>
+          <td style="font-family: 'JetBrains Mono', monospace; color: var(--success); font-weight: 500;">${revenueText}</td>
+          <td>${formatDate(loop.created_at)}</td>
+        </tr>`;
+    }
+
+    html += '</tbody></table>';
+    container.innerHTML = html;
+  }
+
+  // --- Trend Chart ---
+  let trendChartInstance = null;
+
+  async function loadTrendChart() {
+    try {
+      const resp = await fetch(API_BASE + '/cycle-time/trend?days=30');
+      const data = await resp.json();
+      if (!data.success) throw new Error(data.error);
+
+      const dailyData = (data.trend && data.trend.daily_activity) || [];
+      const labels = dailyData.map(d => d.date.slice(5)); // MM-DD
+      const values = dailyData.map(d => d.event_count);
+
+      const ctx = document.getElementById('trendChart').getContext('2d');
+
+      if (trendChartInstance) {
+        trendChartInstance.destroy();
+      }
+
+      const gradient = ctx.createLinearGradient(0, 0, 0, 280);
+      gradient.addColorStop(0, 'rgba(0, 240, 255, 0.2)');
+      gradient.addColorStop(1, 'rgba(0, 240, 255, 0)');
+
+      trendChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: labels,
+          datasets: [{
+            label: '事件活跃度',
+            data: values,
+            borderColor: '#00f0ff',
+            backgroundColor: gradient,
+            borderWidth: 2,
+            fill: true,
+            tension: 0.4,
+            pointRadius: 0,
+            pointHoverRadius: 4,
+            pointHoverBackgroundColor: '#00f0ff',
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#161c28',
+              titleColor: '#e8eaf0',
+              bodyColor: '#9ba3b5',
+              borderColor: '#222a3d',
+              borderWidth: 1,
+              padding: 10,
+              displayColors: false,
+            }
+          },
+          scales: {
+            x: {
+              grid: { color: 'rgba(34, 42, 61, 0.5)' },
+              ticks: { color: '#5c6478', maxTicksLimit: 10 }
+            },
+            y: {
+              grid: { color: 'rgba(34, 42, 61, 0.5)' },
+              ticks: { color: '#5c6478' }
+            }
+          }
+        }
+      });
+    } catch (err) {
+      console.error('加载趋势图失败:', err);
+    }
+  }
+
+  // --- Init ---
+  document.addEventListener('DOMContentLoaded', loadDashboard);
+</script>
+
+</body>
+</html>
