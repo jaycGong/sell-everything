@@ -14,6 +14,7 @@
   <div class="title">#33 · Mark印时间胶囊 · 写给十年后的自己</div>
   <div class="spacer"></div>
   <div class="badge-grp">
+    <span id="engineBadge"><span class="badge">🔄 检测引擎…</span></span>
     <a href="index.html" class="badge">← 批次控制台</a>
     <span class="badge b">B · 60 分</span>
     <span class="badge info">T06 数命SPU社区</span>
@@ -136,13 +137,21 @@ function answer(){
   }
 }
 /* 只使用用户原话 + 简单连接，不编造 */
-function finishChat(){
-  const letter=
+async function finishChat(){
+  const localLetter=
     `致十年后的我：\n\n`+
     `现在的我：${answers[0]||'（未填写）'}\n\n`+
     `我最想对你说：${answers[1]||'（未填写）'}\n\n`+
     `十年后，我希望：${answers[2]||'（未填写）'}\n\n`+
     `—— 这封信由我亲口讲述，封存于时间胶囊。`;
+  // 真实底座AI双轨：优先 DeepSeek 整合（只用用户原话），失败降级本地拼接
+  const res=await T3.AI.dual(
+    sig=>T3.AI.post('/api/tier3/capsule/compose',{answers:answers},sig),
+    ()=>({letter:localLetter,source:'rule'}),
+    (mode,eng)=>{const b=document.getElementById('engineBadge');
+      if(b&&mode==='real')b.innerHTML='<span class="badge ok">🟢 真实AI · '+(eng?eng.model:'deepseek')+'</span>';}
+  );
+  const letter=res.letter||localLetter;
   document.getElementById('letterPreview').textContent=letter;
   document.getElementById('letterPreview').className='f13 mt8';
   ['btnEditLetter','btnMakeImg','btnGenPage'].forEach(id=>document.getElementById(id).disabled=false);

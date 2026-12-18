@@ -14,6 +14,7 @@
   <div class="title">#25 · AIGC 作品标识和版权自查工具</div>
   <div class="spacer"></div>
   <div class="badge-grp">
+    <span id="engineBadge"><span class="badge">🔄 检测引擎…</span></span>
     <a href="index.html" class="badge">← 批次控制台</a>
     <span class="badge c">C · 40 分</span>
     <span class="badge info">T04 墨以文化</span>
@@ -41,8 +42,10 @@
     <button class="btn" id="btnDetect">② 一键检测 20 张</button>
     <button class="btn" onclick="document.getElementById('fileInput').click()">③ 上传真实图片检测</button>
     <input type="file" id="fileInput" accept="image/*" multiple class="hidden">
+    <button class="btn primary" id="btnAdvise">🌐 AI合规建议（DeepSeek）</button>
     <button class="btn" id="btnTest">🔍 一键验收</button>
   </div>
+  <div id="adviseOut"></div>
 
   <div class="sec-title">检测队列</div>
   <div class="card" style="padding:0">
@@ -330,6 +333,22 @@ function runTest(){
 }
 
 document.getElementById('btnSample').onclick=loadSamples;
+document.getElementById('btnAdvise').onclick=async function(){
+  this.disabled=true; this.textContent='🌐 生成中…';
+  const marked=detState.filter(d=>d.pred==='有AI标识').length;
+  const unmarked=detState.length-marked;
+  const res=await T3.AI.dual(
+    sig=>T3.AI.post('/api/tier3/aigc/advise',{marked,unmarked},sig),
+    ()=>({source:'rule',advice:['为AI生成内容同时添加显式与隐式标识','登记所有素材来源便于追溯','不得去除他人的AI标识']}),
+    (mode,eng)=>{const b=document.getElementById('engineBadge');
+      if(b&&mode==='real')b.innerHTML='<span class="badge ok">🟢 真实AI · '+(eng?eng.model:'deepseek')+'</span>';}
+  );
+  document.getElementById('adviseOut').innerHTML=
+    '<div class="notice ok mt14"><b>🌐 AIGC 合规建议（'+(res.source==='llm'?'DeepSeek 真实生成':'本地规则')+'）</b><ul style="padding-left:18px;margin-top:6px;line-height:1.9">'+
+    (res.advice||[]).map(a=>'<li>'+a+'</li>').join('')+'</ul></div>';
+  T3.AI.audit('#25','生成合规建议','DeepSeek AIGC合规建议','用户');
+  this.disabled=false; this.textContent='🌐 AI合规建议（DeepSeek）';
+};
 document.getElementById('btnDetect').onclick=doDetect;
 document.getElementById('btnTest').onclick=runTest;
 document.getElementById('btnAddReg').onclick=addDetected;

@@ -236,11 +236,74 @@
        </div>`;
   }
 
+  // ---------- 真实底座 AI 双轨（亮点②-3三级降级：云端API→本地规则→静态包） ----------
+  // 优先调用 sell-everything 后端的真实 LLM；任何失败自动降级到本地规则函数。
+  const API_BASE = (location.protocol === 'file:')
+    ? 'http://127.0.0.1:8000'   // 双击打开时也指向本地服务；服务未开则超时降级
+    : '';
+  const AI = {
+    enabled: Store.get('ai_real', true),   // 默认开启真实AI，可一键切回规则演示
+    async probe() {
+      try {
+        const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 2500);
+        const r = await fetch(API_BASE + '/api/tier3/engine', { signal: ctl.signal });
+        clearTimeout(t);
+        if (!r.ok) return { ok: false };
+        const d = await r.json();
+        return { ok: !!(d.llm_live), engine: d.engine, capabilities: d.capabilities };
+      } catch (e) { return { ok: false }; }
+    },
+    // 通用双轨调用：realPath=()=>Promise, fallback=()=>any
+    async dual(realPath, fallback, onMode) {
+      if (!this.enabled) { onMode && onMode('rule'); return fallback(); }
+      try {
+        const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 15000);
+        const r = await realPath(ctl.signal); clearTimeout(t);
+        if (!r.ok) throw new Error(r.note || 'api returned not ok');
+        onMode && onMode('real', r.engine);
+        return r;
+      } catch (e) {
+        onMode && onMode('rule');
+        toast('真实AI未响应，已自动降级本地规则（不影响演示）', 'warn');
+        return fallback();
+      }
+    },
+    async post(path, body, signal) {
+      const r = await fetch(API_BASE + path, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body), signal
+      });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return await r.json();
+    },
+    async audit(order, action, detail, operator) {
+      try {
+        await fetch(API_BASE + '/api/tier3/audit/log', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ order, action, detail, operator }),
+          keepalive: true
+        });
+      } catch (e) { /* 离线时忽略，localStorage 已记录 */ }
+    }
+  };
+
   global.T3 = {
     Store, toast, renderTest, exportCSV, cn2num, extractNum,
     today, fmtDate, mulberry32, classifySentiment, maskPII,
-    Audit, renderCommercial, mountAuditAuto, CONFIG: window.T3_CONFIG || null
+    Audit, renderCommercial, mountAuditAuto, AI, CONFIG: window.T3_CONFIG || null
   };
+  // 自动渲染"引擎状态"徽章（证明真实底座在线/降级）
+  function renderEngineBadge() {
+    const host = document.getElementById('engineBadge'); if (!host) return;
+    AI.probe().then(p => {
+      if (p.ok) {
+        host.innerHTML = '<span class="badge ok" title="真实底座在线">🟢 真实AI在线 · ' +
+          (p.engine ? p.engine.model : 'deepseek') + '</span>';
+      } else {
+        host.innerHTML = '<span class="badge warn" title="自动降级本地规则">🟡 离线兜底 · 本地规则</span>';
+      }
+    });
+  }
   // 注入统一 CSS
   if (!document.getElementById('_t3_css')) {
     const link = document.createElement('link'); link.id = '_t3_css';
@@ -251,5 +314,6 @@
     renderCommercial();
     if (document.getElementById('auditHost')) Audit.render('auditHost');
     mountAuditAuto();
+    renderEngineBadge();
   });
 })(window);

@@ -14,6 +14,7 @@
   <div class="title">#19 · 外卖评价回复助手</div>
   <div class="spacer"></div>
   <div class="badge-grp">
+    <span id="engineBadge"><span class="badge">🔄 检测引擎…</span></span>
     <a href="index.html" class="badge">← 批次控制台</a>
     <span class="badge c">C · 40 分</span>
     <span class="badge info">T03 陶仙居</span>
@@ -45,6 +46,7 @@
     <button class="btn" id="btnClassify">② 自动分类</button>
     <button class="btn" id="btnDraft">③ 生成回复草稿</button>
     <button class="btn ok" id="btnSendAll">④ 确认后批量发出</button>
+    <button class="btn primary" id="btnAI">🌐 真实AI生成（DeepSeek）</button>
     <button class="btn" id="btnTest">🔍 一键验收</button>
   </div>
 
@@ -278,6 +280,44 @@ function doDraft(){
   T3.toast('已生成 '+state.length+' 条个性化回复草稿（均待店主确认）','ok');
 }
 
+/* ===== 真实底座 AI 增强（优先 DeepSeek，失败自动降级本地规则） ===== */
+function updateAcc(){
+  const ok=state.filter(s=>s.pred===s.label).length;
+  const acc=Math.round(ok/state.length*100);
+  document.getElementById('sAcc').textContent=acc+'%';
+  const badN=state.filter(s=>s.pred==='bad').length;
+  document.getElementById('sBad').textContent=badN;
+  const alert=document.getElementById('badAlert');
+  alert.style.display=badN?'block':'none';
+  document.getElementById('badCount').textContent=badN;
+}
+async function doClassifyAI(){
+  if(!state.length){T3.toast('请先导入评价','warn');return;}
+  const texts=state.map(s=>s.text);
+  const res=await T3.AI.dual(
+    sig=>T3.AI.post('/api/tier3/review/classify',{reviews:texts},sig),
+    ()=>{ state.forEach(s=>s.pred=classify(s.text)); return {source:'rule'}; },
+    (mode,eng)=>{ const b=document.getElementById('engineBadge');
+      if(b&&mode==='real')b.innerHTML='<span class="badge ok">🟢 真实AI · '+(eng?eng.model:'deepseek')+'</span>'; }
+  );
+  if(res.results){ res.results.forEach(r=>{ if(state[r.id]) state[r.id].pred=r.label; }); }
+  updateAcc(); renderTable();
+  if(res.source==='llm')T3.toast('DeepSeek 真实分类完成 · 准确率 '+document.getElementById('sAcc').textContent,'ok');
+}
+async function doDraftAI(){
+  if(!state.length){T3.toast('请先导入评价','warn');return;}
+  if(!state[0].pred)await doClassifyAI();
+  const items=state.map(s=>({id:s.id,text:s.text,label:s.pred}));
+  const res=await T3.AI.dual(
+    sig=>T3.AI.post('/api/tier3/review/reply',{items},sig),
+    ()=>{ state.forEach(s=>{if(!s.reply){s.reply=makeReply(s.text,s.pred);s.status='待确认';}}); return {source:'rule'}; },
+    (mode,eng)=>{}
+  );
+  if(res.replies){ res.replies.forEach(r=>{ const s=state.find(x=>x.id===r.id); if(s&&!s.reply){s.reply=T3.maskPII(r.text);s.status='待确认';} }); }
+  renderTable();
+  if(res.source==='llm')T3.toast('DeepSeek 已生成 '+state.length+' 条个性化回复（待店主确认）','ok');
+}
+
 function confirmSend(id){
   const s=state.find(x=>x.id===id); if(!s)return;
   s.status='已发出'; renderTable(); T3.toast('第 '+id+' 条回复已发出','ok');
@@ -316,17 +356,27 @@ document.getElementById('btnClassify').onclick=doClassify;
 document.getElementById('btnDraft').onclick=doDraft;
 document.getElementById('btnSendAll').onclick=confirmAll;
 document.getElementById('btnTest').onclick=runTest;
+document.getElementById('btnAI').onclick=async function(){
+  this.disabled=true; this.textContent='🌐 DeepSeek 生成中…';
+  try{ await doClassifyAI(); await doDraftAI();
+    T3.AI.audit('#19','真实AI生成','DeepSeek 分类+个性化回复，草稿待店主确认','店主');
+  } finally { this.disabled=false; this.textContent='🌐 真实AI生成（DeepSeek）'; }
+};
 </script>
 
 <!-- DEMO_PRELOAD: 打开即满载演示态，保留人工闸口 -->
 <script>
 window.addEventListener("load",function(){
 
-// 演示态预载：导入→分类→生成草稿(保持待确认)→出分
-setTimeout(function(){
+// 演示态预载：优先真实底座AI（失败自动降级本地规则）→出分
+setTimeout(async function(){
   if(typeof loadReviews==='function' && !state.length){loadReviews();}
-  if(typeof doClassify==='function' && state[0] && !state[0].pred){doClassify();}
-  if(typeof doDraft==='function' && state[0] && !state[0].reply){doDraft();}
+  if(typeof doClassifyAI==='function' && state.length){
+    await doClassifyAI(); await doDraftAI();   // 内部已双轨：真实LLM优先，失败降级
+  } else {
+    if(typeof doClassify==='function' && state[0] && !state[0].pred)doClassify();
+    if(typeof doDraft==='function' && state[0] && !state[0].reply)doDraft();
+  }
   if(typeof runTest==='function'){runTest();}
   var tb=document.getElementById('_demoFlag');if(tb)tb.textContent='已预载演示数据（草稿待店主确认，未发出）';
 },300);

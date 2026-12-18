@@ -18,7 +18,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
-from empire.common.db import OPCStore, OPCStoreProduct, SessionLocal
+from empire.common.db import OPCStore, OPCStoreProduct, SessionLocal, EventLog
 from empire.common.llm import chat, chat_json
 
 log = logging.getLogger("empire.opc")
@@ -156,6 +156,26 @@ async def generate_store(req: GenerateRequest):
                 sort_order=i,
             ))
 
+        await session.commit()
+
+        # ===== 写 EventLog 审计（底座事件总线）=====
+        import uuid as _u
+        ev = EventLog(
+            event_id=_u.uuid4().hex,
+            event_type="com.empire.opc.store.generated",
+            short_type="store.generated",
+            source="opc_routes",
+            subject=slug,
+            severity="success",
+            module="opc",
+            label="store-generated",
+            data_json=json.dumps({
+                "shop_name": raw_name, "owner": owner_name,
+                "product_count": len(products), "elapsed_s": round(elapsed, 1),
+                "sentences_preview": sentences[0][:30] if sentences else "",
+            }, ensure_ascii=False),
+        )
+        session.add(ev)
         await session.commit()
 
     return {
@@ -376,6 +396,27 @@ async def store_order(slug: str, req: OrderRequest):
 
     log.info("OPC order %s for %s (%s): %s", order_id, req.customer_name, slug, line_items)
 
+    # ===== 写 EventLog 审计 =====
+    import uuid as _u2
+    async with SessionLocal() as s2:
+        s2.add(EventLog(
+            event_id=_u2.uuid4().hex,
+            event_type="com.empire.opc.order.created",
+            short_type="order.created",
+            source="opc_routes",
+            subject=order_id,
+            severity="success",
+            module="opc",
+            label="order-placed",
+            data_json=json.dumps({
+                "store_slug": slug, "customer": req.customer_name,
+                "items": line_items, "total_qty": total_qty,
+                "total_price": f"¥{total:.0f}" if total is not None else "待确认",
+                "phone": bool(req.phone), "has_note": bool(req.note),
+            }, ensure_ascii=False),
+        ))
+        await s2.commit()
+
     return {
         "order_id": order_id,
         "store": store.shop_name,
@@ -384,6 +425,31 @@ async def store_order(slug: str, req: OrderRequest):
         "total_price": f"¥{total:.0f}" if total is not None else "待确认",
         "items": [{"name": i.name, "qty": i.qty, "price": i.price} for i in req.items],
         "message": "\n".join(msg_parts),
+    }
+
+
+# ---------------------------------------------------------------------------
+# GET /api/opc/engine — LLM 实时引擎探针（底座级能力）
+# ---------------------------------------------------------------------------
+@router.get("/api/opc/engine")
+async def opc_engine_probe():
+    """探针：测 LLM 通不通。控制台显示 🟢/🟡 徽章。"""
+    try:
+        import time as _t
+        t0 = _t.time()
+        r = await chat([{"role": "user", "content": "只回复 ok"}])
+        dt = _t.time() - t0
+        live = bool(r and "ok" in r.lower())
+    except Exception:
+        live = False
+        dt = 0.0
+    return {
+        "module": "opc",
+        "order": "#30",
+        "engine_live": live,
+        "engine_type": "deepseek-chat" if live else "fallback",
+        "latency_s": round(dt, 2),
+        "icon": "🟢" if live else "🟡",
     }
 
 

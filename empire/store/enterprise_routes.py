@@ -20,8 +20,8 @@ from fastapi.responses import HTMLResponse, JSONResponse, FileResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
-from empire.common.db import EnterpriseDiagnosis, SessionLocal, init_db
-from empire.common.llm import chat_json
+from empire.common.db import EnterpriseDiagnosis, SessionLocal, init_db, EventLog
+from empire.common.llm import chat, chat_json
 
 log = logging.getLogger("empire.enterprise")
 router = APIRouter(tags=["enterprise"])
@@ -239,6 +239,27 @@ async def analyze(session_id: str):
             d2.status = "analyzed"
             d2.completed_at = datetime.utcnow()
 
+            # ===== 写 EventLog 审计 =====
+            import uuid as _u
+            ev = EventLog(
+                event_id=_u.uuid4().hex,
+                event_type="com.empire.enterprise.diagnosed",
+                short_type="enterprise.diagnosed",
+                source="enterprise_routes",
+                subject=session_id,
+                severity="success",
+                module="enterprise",
+                label="diagnosis-analyzed",
+                data_json=json.dumps({
+                    "company_name": d.company_name,
+                    "industry": d.industry,
+                    "total_agents": len(result.get("agent_suggestions", [])),
+                    "answers_count": len(answers),
+                    "has_pdf": True,
+                }, ensure_ascii=False),
+            )
+            session.add(ev)
+
     return {
         "session_id": session_id,
         "current_situation": result.get("current_situation", ""),
@@ -287,8 +308,30 @@ def _template_diagnosis(company_name: str, industry: str) -> dict:
 
 
 # =========================================================================
-# 查询 + 样例报告
+# 引擎探针 + 查询 + 样例报告
 # =========================================================================
+@router.get("/api/enterprise/engine")
+async def enterprise_engine_probe():
+    """探针：测 LLM 通不通。控制台显示 🟢/🟡 徽章。"""
+    try:
+        import time as _t
+        t0 = _t.time()
+        r = await chat([{"role": "user", "content": "只回复 ok"}])
+        dt = _t.time() - t0
+        live = bool(r and "ok" in r.lower())
+    except Exception:
+        live = False
+        dt = 0.0
+    return {
+        "module": "enterprise",
+        "order": "#31",
+        "engine_live": live,
+        "engine_type": "deepseek-chat" if live else "fallback",
+        "latency_s": round(dt, 2),
+        "icon": "🟢" if live else "🟡",
+    }
+
+
 @router.get("/api/enterprise/samples")
 async def list_samples():
     """3 份样例报告的 session_id 列表。"""

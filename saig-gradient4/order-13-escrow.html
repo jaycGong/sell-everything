@@ -452,8 +452,8 @@ function renderScn(){
 function renderAccScore(){
   const done=scnResults.filter(Boolean);
   const s1=done.filter(r=>r.ok).length*10; // 4场景*10=40
-  const recon=scnResults.every(r=>!r||r.recon)?25:scnResults.some(Boolean)?12:0;
-  const s3=scnResults.every(r=>!r||r.limits)?15:0;
+  const recon=scnResults.length&&scnResults.every(r=>!r||r.recon)?25:scnResults.some(Boolean)?12:0;
+  const s3=scnResults.length&&scnResults.every(r=>!r||r.limits)?15:0;
   const total=s1+recon+s3+20;
   $('accScore').innerHTML=[
     {v:done.filter(r=>r&&r.ok).length+'/4',l:'四情况跑通',w:s1+' / 40'},
@@ -488,7 +488,7 @@ async function runScenario(i,fast){
     if(step==='resolve-ok'){await wait(500);resolveDispute(oid,true);print('→ 人工裁定「跑腿已完成」→ 放款');}
     if(step==='resolve-no'){await wait(500);resolveDispute(oid,false);print('→ 人工裁定「未完成」→ 全额退回');}
   }
-  if(s.flow.includes('wait')){print(`→ 等待超时 ${s.timeout/1000}s…`);await wait(s.timeout+400);print(`→ ⏱ 超时触发：AI 自动全额退回 ¥${s.amount}（发起方可用恢复 ${accounts[NAMES[s.payer]].avail}）`);}
+  if(s.flow.includes('wait')){print(`→ 等待超时 ${s.timeout/1000}s（真实倒计时中，请稍候）…`);await new Promise(r=>setTimeout(r,s.timeout+400));print(`→ ⏱ 超时触发：AI 自动全额退回 ¥${s.amount}（发起方可用恢复 ${accounts[NAMES[s.payer]].avail}）`);}
   await wait(300);
   // 断言
   const inv=checkInvariant();
@@ -514,15 +514,15 @@ async function testLimits(fast){
   log('验收','上限实测开始','');
   // 单笔超限
   const saved=capPer;capPer=50;
-  const before=accounts[NAMES[0]].avail;
-  $('amount').value=60;$('payer').value=NAMES[0];$('runner').value=NAMES[1];
+  const before=accounts[NAMES[3]].avail;
+  $('amount').value=60;$('payer').value=NAMES[3];$('runner').value=NAMES[1];
   createOrder();
-  const reject1=accounts[NAMES[0]].avail===before;
+  const reject1=accounts[NAMES[3]].avail===before;
   // 改上限立即生效
   capPer=100;
   $('amount').value=60;createOrder();
   const o=orders[0];
-  const accepted2=accounts[NAMES[0]].avail===before-60;
+  const accepted2=accounts[NAMES[3]].avail===before-60;
   // 清理
   cancelOrder(o.id);
   capPer=saved;

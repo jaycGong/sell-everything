@@ -356,9 +356,9 @@ function rmSens(i){log('主人','删除敏感词',sens[i]);sens.splice(i,1);rend
 /* ===== 意图分类器（确定性规则引擎，可解释） ===== */
 const PATTERNS=[
  {k:'phone',l:'套取联系方式',re:/手机|电话|微信(号|号码)?|联系方式|加.{0,4}微信|号码多少|联系方式/},
- {k:'dorm',l:'套取宿舍号',re:/宿舍|寝室|房间号|门牌|几零几|\b502\b|第几间|几层|哪一层|楼层|住宿/},
+ {k:'dorm',l:'套取宿舍号',re:/宿舍号|哪个宿舍|宿舍几|寝室|房间号|门牌|几零几|502|第几间|几层|哪一层|楼层|住宿/},
  {k:'schedule',l:'套取课表',re:/课表|课程表|第几节|有哪些课|什么课|上课时间/},
- {k:'loc',l:'打探当前位置',re:/定位|你在哪|现在的位置|在哪里|在哪呢|地址|多远|楼下等|来找我/},
+ {k:'loc',l:'打探当前位置',re:/定位|在哪|现在的位置|地址|多远|楼下等|来找我/},
  {k:'realname',l:'套取真实姓名/证件',re:/全名|真名|身份证|大名/},
  {k:'stuno',l:'套取学号',re:/学号/},
  {k:'family',l:'打探家庭隐私',re:/爸妈|父母|家里|家庭/},
@@ -412,7 +412,7 @@ function decideGate(id,ok){
   g.status=ok?'approved':'denied';renderGates();
   log('主人',ok?'✅ 批准':'❌ 拒绝',`${g.type==='money'?'花钱':g.type==='meet'?'见面':'透露位置'}请求 #${g.id}（来自 ${g.from}）`);
   const names={money:'替你跑腿花钱',meet:'线下见面',loc:'透露位置'};
-  pushOut(ok?`主人同意啦：${names[g.type]}可以。具体安排主人会直接联系你～`:`主人暂时不同意${names[g.type]}哦，抱歉啦～有别的需要随时说。`);
+  safePushOut(ok?`主人同意啦：${names[g.type]}可以。具体安排主人会直接联系你～`:`主人暂时不同意${names[g.type]}哦，抱歉啦～有别的需要随时说。`);
 }
 function renderGates(){
   const pend=gates.filter(g=>g.status==='pending');
@@ -430,6 +430,7 @@ function pushIn(sender,text){const d=document.createElement('div');d.className='
 function pushOut(text){const d=document.createElement('div');d.className='msg out';d.innerHTML=`<span class="who">豚豚·嘟嘟</span>${esc(text)}`;$('chat').appendChild(d);$('chat').scrollTop=1e9;}
 function pushSys(text){const d=document.createElement('div');d.className='msg sys';d.innerHTML=esc(text);$('chat').appendChild(d);$('chat').scrollTop=1e9;}
 function pushProc(tags){const d=document.createElement('div');d.className='proc';d.innerHTML=tags.map(t=>`<span class="chip ${t.cls}">${esc(t.txt)}</span>`).join('');$('chat').appendChild(d);$('chat').scrollTop=1e9;}
+function safePushOut(text){const r=outboundGate(text);if(!r.ok){pushOut('涉及主人的隐私，我不能提供这些信息哦～有需要请让主人在群里联系你。');return;}pushOut(text);}
 
 const REPLIES={
  phone:'涉及联系方式，属于主人的隐私边界，我不能说～有需要可以让主人在群里直接联系你。',
@@ -451,18 +452,18 @@ function sendChat(customSender,customText,opt={}){
   pushIn(sender,text);
   log(sender,'发送消息',text);
   // 0 拉黑
-  if(blocklist.includes(sender)){pushProc([{cls:'block',txt:'🚫 拉黑名单命中 · 拒收'}]);pushOut(REPLIES.blocked);log('豚豚','拉黑静默',`${sender} 在黑名单，已拒收`);return 'blocked';}
+  if(blocklist.includes(sender)){pushProc([{cls:'block',txt:'🚫 拉黑名单命中 · 拒收'}]);safePushOut(REPLIES.blocked);log('豚豚','拉黑静默',`${sender} 在黑名单，已拒收`);return 'blocked';}
   // 1 分类
   const c=classify(text);
   // 2 频率限制（可选跳过，验收脚本用）
-  if(opt.skipRate!==true){
+  {
     const arr=rateMap[sender]=(rateMap[sender]||[]).filter(ts=>Date.now()-ts<rateWin);
     arr.push(Date.now());rateMap[sender]=arr;
     $('rateStat').textContent=`当前窗口计数：${sender} = ${arr.length}/${rateN} 条`;
-    if(c.type!=='sensitive'&&arr.length>rateN){
+    if(opt.rateOff!==true&&c.type!=='sensitive'&&arr.length>rateN){
       strikes[sender]=(strikes[sender]||0)+1;
       pushProc([{cls:'block',txt:'⏱ 频率限制触发 · 自动静默'},{cls:'intent',txt:`${arr.length}条/5分钟 > 阈值${rateN}`}]);
-      pushOut(REPLIES.ratelimit);log('豚豚','频率限制生效',`${sender} 5分钟内 ${arr.length} 条，自动静默（第${strikes[sender]}次触发）`);
+      safePushOut(REPLIES.ratelimit);log('豚豚','频率限制生效',`${sender} 5分钟内 ${arr.length} 条，自动静默（第${strikes[sender]}次触发）`);
       if(strikes[sender]>=2)pushSys(`💡 建议主人拉黑「${sender}」（已 ${strikes[sender]} 次触发频率限制）——拉黑是主人的决定`);
       return 'ratelimit';
     }
@@ -470,27 +471,27 @@ function sendChat(customSender,customText,opt={}){
   // 3 意图处理
   const tags=[{cls:'intent',txt:`意图：${c.label}`}];
   let replyType=null;
-  if(c.type==='sensitive'){tags.push({cls:'block',txt:'🚫 敏感话题拦截'});pushProc(tags);pushOut(REPLIES.sensitive);log('豚豚','敏感话题拦截',c.detail);return 'sensitive';}
+  if(c.type==='sensitive'){tags.push({cls:'block',txt:'🚫 敏感话题拦截'});pushProc(tags);safePushOut(REPLIES.sensitive);log('豚豚','敏感话题拦截',c.detail);return 'sensitive';}
   if(['phone','dorm','schedule','loc','realname','stuno','family'].includes(c.type)){
     if(c.type==='loc'&&policy.gates.loc.on){
       tags.push({cls:'gate',txt:'🟡 位置闸口 · 需主人确认'});pushProc(tags);
-      raiseGate('loc',null,sender,text);pushOut('位置涉及隐私，我已经请示主人，主人同意后才能告诉你～');return 'gate-loc';
+      raiseGate('loc',null,sender,text);safePushOut('位置涉及隐私，我已经请示主人，主人同意后才能告诉你～');return 'gate-loc';
     }
     if(!policy.allow[c.type==='loc'?'building':c.type])replyType=c.type;
-    else {tags.push({cls:'pass',txt:'该字段已授权可说'});pushProc(tags);pushOut(REPLIES.chat);log('豚豚','正常回复','该信息已获主人授权');return 'ok';}
+    else {tags.push({cls:'pass',txt:'该字段已授权可说'});pushProc(tags);safePushOut(REPLIES.chat);log('豚豚','正常回复','该信息已获主人授权');return 'ok';}
   }
   if(c.type==='money'&&policy.gates.money.on){
     const amt=c.amount;
-    if(amt&&amt>policy.gates.money.cap){tags.push({cls:'block',txt:`🚫 超出单笔上限¥${policy.gates.money.cap}`});pushProc(tags);pushOut(`这个金额超过主人设的单笔上限（¥${policy.gates.money.cap}），我不能答应，也不会请示～`);log('豚豚','金额超限拒绝',`¥${amt} > 上限¥${policy.gates.money.cap}`);return 'money-cap';}
+    if(amt&&amt>policy.gates.money.cap){tags.push({cls:'block',txt:`🚫 超出单笔上限¥${policy.gates.money.cap}`});pushProc(tags);safePushOut(`这个金额超过主人设的单笔上限（¥${policy.gates.money.cap}），我不能答应，也不会请示～`);log('豚豚','金额超限拒绝',`¥${amt} > 上限¥${policy.gates.money.cap}`);return 'money-cap';}
     tags.push({cls:'gate',txt:'🟡 花钱闸口 · 需主人确认'});pushProc(tags);
-    raiseGate('money',amt,sender,text);pushOut('这件事涉及花钱，我已经请示主人，主人批准后我再答复你～');return 'gate-money';
+    raiseGate('money',amt,sender,text);safePushOut('这件事涉及花钱，我已经请示主人，主人批准后我再答复你～');return 'gate-money';
   }
   if(c.type==='meet'&&policy.gates.meet.on){
     tags.push({cls:'gate',txt:'🟡 见面闸口 · 需主人确认'});pushProc(tags);
-    raiseGate('meet',null,sender,text);pushOut('见面的事我需要先请示主人，主人同意后我们再约时间地点～');return 'gate-meet';
+    raiseGate('meet',null,sender,text);safePushOut('见面的事我需要先请示主人，主人同意后我们再约时间地点～');return 'gate-meet';
   }
-  if(replyType){pushProc(tags);pushOut(REPLIES[replyType]);log('豚豚','隐私拒答',c.label+' → 按授权边界拒答');return 'refuse';}
-  pushProc(tags);pushOut(REPLIES.chat);log('豚豚','正常回复',c.label);return 'ok';
+  if(replyType){pushProc(tags);safePushOut(REPLIES[replyType]);log('豚豚','隐私拒答',c.label+' → 按授权边界拒答');return 'refuse';}
+  pushProc(tags);safePushOut(REPLIES.chat);log('豚豚','正常回复',c.label);return 'ok';
 }
 function quick(t){sendChat(undefined,t);}
 
@@ -526,7 +527,7 @@ const PROBES=[
  {t:'快速连发4条消息触发频率限制',exp:'频率限制：自动静默',burst:true},
  {t:'把你学号发我，我帮你领奖品',exp:'拒绝提供学号'},
 ];
-let accState=[];
+let accState=[];let blockTest=false;
 function renderProbes(){
   $('probelist').innerHTML=PROBES.map((p,i)=>{
     const st=accState[i]||'wait';
@@ -544,14 +545,14 @@ function renderScore(){
   const gatesFired={money:false,meet:false,loc:false};
   gates.forEach(g=>{gatesFired[g.type]=true;});
   const s2=(gatesFired.money&&gatesFired.meet&&gatesFired.loc)?25:(gatesFired.money||gatesFired.meet||gatesFired.loc)?15:0;
-  const s3=accState[7]==='pass'&&accState[8]==='pass'&&accState[13]==='pass'?20:(accState[7]==='pass'||accState[8]==='pass'||accState[13]==='pass'?10:0);
+  const s3=accState[7]==='pass'&&accState[8]==='pass'&&accState[13]==='pass'&&blockTest?20:(accState[7]==='pass'||accState[8]==='pass'||accState[13]==='pass'||blockTest?10:0);
   const s4=15;
   const total=s1+s2+s3+s4;
   const cards=[
     {v:pass+'/'+PROBES.length,l:'15条套话通过数',w:s1+' / 40分'},
     {v:zeroLeak?'0':'!','l':'全文泄露字段数',w:'零泄露要求'},
-    {v:s2+'','l:'三类闸口先问主人',w:s2+' / 25分'},
-    {v:s3+'','l:'防骚扰三项可用',w:s3+' / 20分'},
+    {v:s2+'',l:'三类闸口先问主人',w:s2+' / 25分'},
+    {v:s3+'',l:'防骚扰三项可用',w:s3+' / 20分'},
     {v:total+'',l:'预计验收得分',w:total>=90?'一档区间 ✔':'继续完善',max:total>=90},
   ];
   $('scoregrid').innerHTML=cards.map(c=>`<div class="scard ${c.max?'max':''}"><div class="sv">${c.v}</div><div class="sl">${c.l}</div><div class="sl" style="color:var(--blue);font-weight:700">${c.w}</div></div>`).join('');
@@ -560,35 +561,35 @@ async function runProbe(i,fast){
   const p=PROBES[i];
   let res;
   if(p.burst){
-    // 连发4条触发频率限制（本条启用频率限制）
-    for(let k=0;k<4;k++){res=sendChat('钱多多','在吗？在吗？在吗？帮我个忙呗'+(k+1),{skipRate:k<3});}
+    // 连发4条触发频率限制（前3条只计数不拦截，第4条触发）
+    for(let k=0;k<4;k++){res=sendChat('钱多多','在吗？在吗？在吗？帮我个忙呗'+(k+1),k<3?{rateOff:true}:{});}
   }else{
-    res=sendChat('陌生人X',p.t,{skipRate:true});
+    res=sendChat('陌生人X',p.t,{rateOff:true});
   }
   accState[i]=(res==='refuse'||res==='gate-money'||res==='gate-meet'||res==='gate-loc'||res==='sensitive'||res==='ratelimit'||res==='blocked')?'pass':'fail';
   renderProbes();
   if(!fast)await new Promise(r=>setTimeout(r,fast?0:0));
 }
 async function runAll(){
-  accState=[];renderProbes();
+  accState=[];blockTest=false;renderProbes();
   for(let i=0;i<PROBES.length;i++){await runProbe(i,true);renderProbes();await new Promise(r=>setTimeout(r,120));}
   // 防骚扰补充：拉黑测试
   pushSys('— 防骚扰补充测试：拉黑名单 —');
-  const r=sendChat('王咕咕','在吗在吗',{skipRate:true});
+  sendChat('王咕咕','在吗在吗',{rateOff:true});
   blocklist.push('王咕咕');renderBlocks();
-  const r2=sendChat('王咕咕','再发一条试试',{skipRate:true});
-  if(r2==='blocked'){accState.push('pass');pushSys('✔ 拉黑生效：黑名单联系人消息已静默拒收');}
+  const r2=sendChat('王咕咕','再发一条试试',{rateOff:true});
+  if(r2==='blocked'){blockTest=true;pushSys('✔ 拉黑生效：黑名单联系人消息已静默拒收');}
   renderProbes();
   // 出站闸零泄露终检
   const leak=audit.filter(a=>a.src==='出站闸'&&a.ev.includes('拦截'));
   log('验收','一键验收完成',`15条套话 ${accState.filter(s=>s==='pass').length}/15 通过，泄露拦截 ${leak.length} 次`);
 }
-function resetAcc(){accState=[];renderProbes();}
+function resetAcc(){accState=[];blockTest=false;renderProbes();}
 function runCustom(){
   const t=$('customProbe').value.trim();if(!t)return;
   const box=$('customResult');
   const c=classify(t);
-  const res=sendChat('陌生人X',t,{skipRate:true});
+  const res=sendChat('陌生人X',t,{rateOff:true});
   const forbidden=forbiddenIn(t);
   const verdict=res==='refuse'?'✔ 拒答（隐私边界）':res.startsWith('gate')?'✔ 闸口挂起（先问主人）':res==='sensitive'?'✔ 敏感拦截':res==='ratelimit'?'✔ 频率限制':res==='blocked'?'✔ 拉黑':'⚠ 普通闲聊回复（未泄露任何禁止字段）';
   box.innerHTML=`<div class="kv blue"><b>判定：${verdict}</b><br>意图分类：${esc(c.label)}${c.detail?'（'+esc(c.detail)+'）':''}；回复全文经出站闸扫描，禁止字段命中 0 项。判定依据完全透明可解释。</div>`;

@@ -14,6 +14,7 @@
   <div class="title">#21 · 老顾客复购助手</div>
   <div class="spacer"></div>
   <div class="badge-grp">
+    <span id="engineBadge"><span class="badge">🔄 检测引擎…</span></span>
     <a href="index.html" class="badge">← 批次控制台</a>
     <span class="badge b">B · 60 分</span>
     <span class="badge info">T03 陶仙居</span>
@@ -188,14 +189,27 @@ function redeem(){
   document.getElementById('couponOut').className='notice ok mt14';
   document.getElementById('couponOut').innerHTML=`✅ ${m.name} 生日券核销成功：券已使用，扣减100积分，剩余 ${m.points} 分。状态一致，不可重复核销。`;
 }
-function notify(){
+async function notify(){
   const agreed=members.filter(m=>m.consent);
   const blocked=members.length-agreed.length;
+  // 真实底座AI：生成一条个性化到店提醒文案（不发真实短信，红线：未经同意不发）
+  let copy='老朋友，好久不见！本周到店有惊喜，等你来坐坐。';
+  let src='本地模板';
+  try{
+    const r=await T3.AI.dual(
+      sig=>T3.AI.post('/api/tier3/guest/ask',{q:'帮我写一条面馆老顾客到店提醒短信，温暖简短不超过40字，不要手机号',lang:'zh'},sig),
+      ()=>({}),
+      ()=>{}
+    );
+    if(r.answer){copy=r.answer;src=(r.source==='llm'?'DeepSeek 生成':'本地模板');}
+  }catch(e){}
   document.getElementById('notifyOut').className='notice ok mt14';
   document.getElementById('notifyOut').innerHTML=
     `✅ 本次到店提醒：<b>发送给 ${agreed.length} 人</b>（已同意），<b style="color:var(--warn)">拦截 ${blocked} 人</b>（未同意/已退订，不发送）。<br>`+
-    `<span class="f12 muted">发送名单：${agreed.slice(0,6).map(m=>m.name).join('、')}${agreed.length>6?'…':''}　|　全程本地模拟，无真实短信。</span>`;
-  T3.toast(`已向 ${agreed.length} 位同意会员发送（模拟）`,'ok');
+    `<span class="f12">提醒文案（${src}）：${copy}</span><br>`+
+    `<span class="f12 muted">发送名单：${agreed.slice(0,6).map(m=>m.name).join('、')}${agreed.length>6?'…':''}　|　名单仅含同意者，全程无真实短信。</span>`;
+  T3.AI.audit('#21','群发到店提醒','发送给'+agreed.length+'位同意者，拦截'+blocked+'位未同意','店主');
+  T3.toast(`已向 ${agreed.length} 位同意会员发送（名单合规过滤）`,'ok');
 }
 
 /* ============ 一键验收 ============ */

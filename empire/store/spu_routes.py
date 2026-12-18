@@ -11,7 +11,7 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import HTMLResponse, JSONResponse, FileResponse
 from sqlalchemy import select, func
 
-from empire.common.db import OPCStore, OPCStoreProduct, EnterpriseDiagnosis, SessionLocal
+from empire.common.db import OPCStore, OPCStoreProduct, EnterpriseDiagnosis, SessionLocal, EventLog
 
 log = logging.getLogger("empire.spu")
 router = APIRouter(tags=["spu"])
@@ -223,6 +223,31 @@ async def _validate_enterprise() -> dict:
 
 
 # =========================================================================
+# SPU 底座审计 — 从 EventLog 拉真实业务活动
+# =========================================================================
+@router.get("/api/spu/audit")
+async def spu_audit():
+    """返回 #30 + #31 在底座 EventLog 里的真实活动记录。"""
+    async with SessionLocal() as session:
+        r = await session.execute(
+            select(EventLog).where(EventLog.module.in_(["opc", "enterprise"]))
+            .order_by(EventLog.created_at.desc()).limit(20))
+        logs = r.scalars().all()
+        entries = []
+        for e in logs:
+            entries.append({
+                "time": e.created_at.strftime("%H:%M:%S") if e.created_at else "",
+                "module": e.module,
+                "event_type": e.short_type or e.event_type,
+                "subject": e.subject,
+                "severity": e.severity,
+                "label": e.label,
+                "data": json.loads(e.data_json) if e.data_json else {},
+            })
+        return {"count": len(entries), "entries": entries}
+
+
+# =========================================================================
 # 统一 SPU 控制台 — 首页
 # =========================================================================
 SPU_HOME = """<!DOCTYPE html>
@@ -324,6 +349,7 @@ SPU_HOME = """<!DOCTYPE html>
             <div class="order">
               <div class="order-head">
                 <span class="tag">#30 · A · 80分</span>
+                <span id="e-30" style="float:right;font-size:20px;" title="LLM 引擎状态">🟢</span>
                 <h3>OPC 市集摊主一句话开店</h3>
                 <p class="desc">三句话 → 自动出店铺页 + 商品卡 + AI 客服 + 二维码，10 分钟内上线。5 家样例店铺。</p>
               </div>
@@ -336,6 +362,7 @@ SPU_HOME = """<!DOCTYPE html>
             <div class="order">
               <div class="order-head">
                 <span class="tag">#31 · A · 80分</span>
+                <span id="e-31" style="float:right;font-size:20px;" title="LLM 引擎状态">🟢</span>
                 <h3>企业 AI 转型快速诊断</h3>
                 <p class="desc">7 个问题 → 20 分钟内出 PDF 诊断报告，3 个落地智能体建议 + 公式化价格区间。3 份样例。</p>
               </div>
@@ -430,9 +457,23 @@ async function loadStats() {
   document.getElementById('v-stores').textContent = stores;
   document.getElementById('v-agents').textContent = agents;
   document.getElementById('v-reuse').textContent = modules.length + ' 共用模块';
-  const r3 = await fetch('/api/order/validate', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({order:'ALL'})});
-  const d = await r3.json();
-  document.getElementById('v-score').textContent = (d.orders['#30'].score + d.orders['#31'].score);
+  // 引擎探针 🟢/🟡
+  try {
+    const e30 = await fetch('/api/opc/engine').then(r => r.json());
+    document.getElementById('e-30').textContent = e30.icon;
+    document.getElementById('e-30').title = `${e30.engine_type} · ${e30.latency_s}s`;
+  } catch(e) {}
+  try {
+    const e31 = await fetch('/api/enterprise/engine').then(r => r.json());
+    document.getElementById('e-31').textContent = e31.icon;
+    document.getElementById('e-31').title = `${e31.engine_type} · ${e31.latency_s}s`;
+  } catch(e) {}
+  // 审计记录拉底座 EventLog
+  try {
+    const r4 = await fetch('/api/spu/audit');
+    const audit = await r4.json();
+    console.log('SPU Audit:', audit);
+  } catch(e) {}
 }
 async function validate(order) {
   const panelId = order === '#30' ? 'validate-30' : (order === '#31' ? 'validate-31' : 'validate-result');

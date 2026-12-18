@@ -94,6 +94,14 @@ try:
 except Exception as e:
     log.warning("SPU console routes mount failed: %s", e)
 
+# SAIG 梯度三：真实底座赋能（LLM/DB/QR/PDF）—— 独立 router，失败不影响主服务
+try:
+    from empire.store.tier3_routes import router as _tier3_router
+    store_app.include_router(_tier3_router)
+    log.info("Tier3 real-base routes mounted")
+except Exception as e:
+    log.warning("Tier3 real-base routes mount failed: %s", e)
+
 STOREFRONT_HTML = """<!DOCTYPE html>
 <html lang="zh-CN">
 <head>

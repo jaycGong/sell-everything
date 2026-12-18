@@ -14,6 +14,7 @@
   <div class="title">#18 · 店主语音记账和备料建议</div>
   <div class="spacer"></div>
   <div class="badge-grp">
+    <span id="engineBadge"><span class="badge">🔄 检测引擎…</span></span>
     <a href="index.html" class="badge">← 批次控制台</a>
     <span class="badge b">B · 60 分</span>
     <span class="badge info">T03 陶仙居</span>
@@ -222,16 +223,26 @@ function toggleMic(){
   rec.onend=()=>{if(rec){document.getElementById('micStatus').textContent='未开始';rec=null;}};
   rec.start();document.getElementById('micStatus').textContent='🎤 聆听中…';
 }
-function doParse(){
+async function doParse(){
   const text=document.getElementById('voiceText').value.trim();
   if(!text){T3.toast('请先输入或说出内容','warn');return;}
-  const r=parseVoice(text);
+  // 真实底座AI双轨：优先 DeepSeek 解析口语，失败降级本地解析
+  const local=()=>{ const x=parseVoice(text); return {parsed:{type:x.type,item:x.item,qty:x.qty,qtyUnit:x.qtyUnit,amount:x.amount},source:'rule'}; };
+  const res=await T3.AI.dual(
+    sig=>T3.AI.post('/api/tier3/ledger/parse',{text:text},sig),
+    local,
+    (mode,eng)=>{const b=document.getElementById('engineBadge');
+      if(b&&mode==='real')b.innerHTML='<span class="badge ok">🟢 真实AI · '+(eng?eng.model:'deepseek')+'</span>';}
+  );
+  const r=res.parsed||res;
   const todayStr=T3.today();
   ledger.push({date:todayStr,type:r.type,item:r.item,qty:r.qty,qtyUnit:r.qtyUnit,amount:r.amount||0});
   T3.Store.set('ledger',ledger);
   const box=document.getElementById('parseOut');
   box.className='notice ok mt14';
-  box.innerHTML=`✅ 已记账：<b>${r.type==='income'?'收入':'支出'}</b> · ${r.item} · ${r.qty?r.qty+r.qtyUnit:''} · <b>¥${r.amount}</b><br><span class="f12">原话：${r.text}</span>`;
+  box.innerHTML=`✅ 已记账：<b>${r.type==='income'?'收入':'支出'}</b> · ${r.item} · ${r.qty?r.qty+r.qtyUnit:''} · <b>¥${r.amount}</b>`+
+    `<br><span class="f12">原话：${text}</span>`+
+    (res.source==='llm'?'<br><span class="badge ok">DeepSeek 真实解析</span>':'');
   refreshStat();
 }
 

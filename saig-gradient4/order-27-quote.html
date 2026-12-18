@@ -100,6 +100,11 @@ table.qt input:focus,table.qt select:focus{outline:2px solid #93c5fd;background:
 <main>
 <section id="tab-main">
   <div class="statbar" id="statbar"></div>
+  <div class="card noprint" style="margin-bottom:12px"><div class="body" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+    <b style="font-size:13px;flex-shrink:0">大写核对模式：</b>
+    <input type="text" id="checkUpper" style="flex:1;min-width:260px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px" placeholder="粘贴外部报价单的大写金额，自动与含税合计比对（导师可粘贴任意大小写测试）" oninput="onCheckUpper(this.value)">
+    <span id="checkUpperRes" style="font-size:13px;font-weight:700;color:var(--sub)">未输入</span>
+  </div></div>
   <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap" class="noprint">
     <button class="btn blue" onclick="runChecks(true)">🔍 一键质检</button>
     <button class="btn warn" onclick="injectErrors()">⚡ 注入 5 处错漏（导师现场质检剧本）</button>
@@ -381,10 +386,10 @@ function renderTable(){
     <td><select onchange="updRow(${i},'item',this.value)">${['',...Object.keys(PRICE)].map(k=>`<option ${k===r.item?'selected':''}>${k}</option>`).join('')}</select></td>
     <td>${meta&&meta.area?`<input type="number" value="${r.len??''}" oninput="updRow(${i},'len',this.value)">`:'—'}</td>
     <td>${meta&&meta.area?`<input type="number" value="${r.wid??''}" oninput="updRow(${i},'wid',this.value)">`:'—'}</td>
-    <td><input type="number" value="${r.qty}" oninput="updRow(${i},'qty',this.value)"></td>
+    <td><input type="number" value="${r.qty??''}" oninput="updRow(${i},'qty',this.value)"></td>
     <td>${unit}</td>
-    <td><input type="number" value="${r.price}" oninput="updRow(${i},'price',this.value)" style="${badPrice?'color:var(--red);font-weight:700':''}"></td>
-    <td><input type="number" value="${r.subtotal}" oninput="updRow(${i},'subtotal',this.value)" style="${badSub?'color:var(--red);font-weight:700':''}"></td>
+    <td><input type="number" value="${r.price??''}" oninput="updRow(${i},'price',this.value)" style="${badPrice?'color:var(--red);font-weight:700':''}"></td>
+    <td><input type="number" value="${r.subtotal??''}" oninput="updRow(${i},'subtotal',this.value)" style="${badSub?'color:var(--red);font-weight:700':''}"></td>
     <td>${st}</td>
     <td><button class="btn gray" style="font-size:10px;padding:2px 6px" onclick="delRow(${i})">删</button></td></tr>`;
   }).join('')+
@@ -402,23 +407,30 @@ function updRow(i,f,v){
 }
 function delRow(i){rows.splice(i,1);renderTable();renderChecklist();runChecks();saveLocal();log('主人','删除行',`第${i+1}行已删除（质检已重新运行）`);}
 function setTax(v){taxRate=+v;renderStat();renderTable();runChecks();saveLocal();log('主人','切换税点',`税点 ${v}%，合计/税额/大写已重算`);}
+function onCheckUpper(v){
+  checkUpperOn=v.trim().length>0;runChecks();const t=totals();const el=$('checkUpperRes');
+  if(!checkUpperOn){el.textContent='未输入';el.style.color='var(--sub)';}
+  else if(v.trim()===t.upper){el.textContent='✔ 与含税合计一致（'+t.upper+'）';el.style.color='var(--ok)';}
+  else{el.textContent='✘ 与含税合计「'+t.upper+'」不一致 → 已计入质检发现';el.style.color='var(--red)';}
+}
 function loadClean(manual){
   rows=JSON.parse(JSON.stringify(CLEAN));checkUpperOn=false;
+  $('checkUpper').value='';$('checkUpperRes').textContent='未输入';
   renderTable();renderChecklist();runChecks();renderStat();saveLocal();
   if(manual)log('系统','恢复标准稿','11 行标准报价单已载入（黄金值：未税16560 税额496.80 含税17056.80）');
 }
 /* 注入 5 处错漏 */
-function injectErrors(){
+function injectErrors(silent){
   loadClean(false);
   rows[0].qty=2;                      // E1 数量改 2，小计没跟着改
   rows[4].price=1800;                 // E2 单价偏离价格表（小计也没改）
   rows.splice(2,1);                   // E3 删掉灯光设备 → 漏项
   rows[7].subtotal=210;               // E4 小计抄错（120→210）
-  checkUpperOn=true;
+  $('checkUpper').value='壹万柒仟伍佰元整'; // E5 大写写错（核对模式自动开启）
+  onCheckUpper($('checkUpper').value);
   renderTable();renderChecklist();runChecks();renderStat();
-  $('checkUpperWrap')&&0;
-  log('剧本','⚡ 注入 5 处错漏','①第1行数量改2小计未改 ②第5行单价800→1800偏离价格表 ③删除灯光设备行(漏项) ④迎宾地毯小计抄错 ⑤开启大写核对等待不一致输入');
-  alert('已注入 5 处错漏：\n① 第1行 舞台 数量 1→2（小计没跟着改）\n② 第5行 签到台 单价 800→1800（偏离价格表）\n③ 删除「灯光设备」行（漏项）\n④ 迎宾地毯小计 120→210（抄错）\n⑤ 大写核对模式已开启——请在右侧大写核对框粘贴一个错误大写（或直接看发现面板）。\n质检引擎已实时找出问题，请查看发现面板计数！');
+  log('剧本','⚡ 注入 5 处错漏','①第1行数量改2小计未改 ②第5行单价800→1800偏离价格表 ③删除灯光设备行(漏项) ④迎宾地毯小计抄错 ⑤大写核对写入错误大写「壹万柒仟伍佰元整」');
+  if(!silent)alert('已注入 5 处错漏：\n① 第1行 舞台 数量 1→2（小计没跟着改）\n② 第5行 签到台 单价 800→1800（偏离价格表）\n③ 删除「灯光设备」行（漏项）\n④ 迎宾地毯小计 120→210（抄错）\n⑤ 大写核对框写入「壹万柒仟伍佰元整」（与含税合计不符）\n质检引擎已实时找出全部问题，请看发现面板计数！');
 }
 function clearLocal(){localStorage.removeItem('saig27');log('系统','清空本机数据','历史报价单已从本机删除（不外传）');loadClean(true);}
 
@@ -474,19 +486,19 @@ async function runAcceptance(){
   $('checkUpper').value=GOLD.upper;runChecks();
   const rightOk=!findings.some(f=>f.type==='大小写不一致');
   accPrint(`粘贴正确大写 → ${rightOk?'一致绿灯 ✔':'异常'}`);
-  checkUpperOn=false;
+  checkUpperOn=false;$('checkUpper').value='';$('checkUpperRes').textContent='未输入';
   const p2all=p2&&wrongFound&&rightOk;
   accPrint(p2all?'✔ Part2 通过':'✘ Part2 失败');
   // Part 3 找错 25
   accPrint('— Part3 注入5处错漏的质检找错（25分，要求≥4）—');
-  injectErrors();
+  injectErrors(true);
   await wait(200);
   const before=findings.length;
   accPrint(`注入后质检发现 ${before} 处：`+findings.map((f,i)=>`${i+1}[${f.type}]`).join(' '));
-  // distinct error rows
-  const locs=new Set(findings.map(f=>f.loc+f.type));
-  const p3=locs.size>=4;
-  accPrint(p3?`✔ Part3 通过：识别出 ${locs.size} 处独立错漏（≥4）`:`✘ Part3 仅识别 ${locs.size} 处`);
+  // 独立错漏位置
+  const locSet=new Set(findings.map(f=>f.loc));
+  const p3=locSet.size>=4;
+  accPrint(p3?`✔ Part3 通过：识别出 ${findings.length} 条问题，覆盖 ${locSet.size} 处错漏位置（要求 ≥4）`:`✘ Part3 仅识别 ${locSet.size} 处`);
   // 修正复原
   loadClean(true);accPrint('→ 一键修正/恢复标准稿后全部绿灯');
   // Part4 说明 20
@@ -494,7 +506,7 @@ async function runAcceptance(){
   const total=scores.reduce((s,[ok,w])=>s+(ok?w:0),0);
   $('accScore').innerHTML=scores.map(([ok,w,l])=>`<div class="stat ${ok?'ok':'bad'}"><div class="v">${ok?'✔':'✘'} ${w}</div><div class="l">${l}</div></div>`).join('')+`<div class="stat ok"><div class="v">${total}</div><div class="l">预计验收得分（一档需≥90）</div></div>`;
   $('accFindings').innerHTML=`<div class="kv ${p1&&p2all&&p3?'':'red'}">验收结论：${p1?'合计税点 ✔':''} ${p2all?'大小写 ✔':''} ${p3?'找错5/5 ✔':''} —— 三项硬指标全部当场可复核，判定依据（每条错漏的公式与基准值）全部可见。</div>`;
-  log('验收','一键验收完成',`合计税点${p1?'✔':'✘'} 大小写${p2all?'✔':'✘'} 找错${locs.size}处${p3?'✔':'✘'}`);
+  log('验收','一键验收完成',`合计税点${p1?'✔':'✘'} 大小写${p2all?'✔':'✘'} 找错${locSet.size}处${p3?'✔':'✘'}`);
 }
 
 /* ===== 本地存储 / 审计 ===== */

@@ -14,6 +14,7 @@
   <div class="title">#32 · 巴公房子中英文住客助手</div>
   <div class="spacer"></div>
   <div class="badge-grp">
+    <span id="engineBadge"><span class="badge">🔄 检测引擎…</span></span>
     <a href="index.html" class="badge">← 批次控制台</a>
     <span class="badge b">B · 60 分</span>
     <span class="badge info">T06 数命SPU社区</span>
@@ -221,22 +222,28 @@ function addMsg(who,text,src){
   div.innerHTML=`<div class="who">${whoLabel}</div><div>${text}</div>${src?`<div class="f12 muted mt8">📖 出处：${src}</div>`:''}`;
   chat.appendChild(div);chat.scrollTop=chat.scrollHeight;
 }
-function ask(){
+async function ask(){
   const inp=document.getElementById('qInput');const q=inp.value.trim();
   if(!q)return;inp.value='';
   addMsg('me',q);
-  // 转人工意图
+  // 转人工意图（闸口：不经过AI，直接转前台）
   if(/转人工|人工|前台|投诉|transfer|human|agent|complain/i.test(q)){
     doTransfer(q);return;
   }
-  const m=matchKB(q);
-  if(m){
-    const ans=lang==='zh'?m.zh:m.en;
-    const needSrc=(m.c==='历史'||/出处|source|史料/.test(q));
-    addMsg('you',ans,needSrc?m.src:null);
-  }else{
-    addMsg('you',fallback());
-  }
+  // 真实底座AI双轨：优先 DeepSeek，失败降级本地知识库
+  const local=()=>{ const m=matchKB(q);
+    if(m){const ans=lang==='zh'?m.zh:m.en;const needSrc=(m.c==='历史'||/出处|source|史料/.test(q));
+      addMsg('you',ans,needSrc?m.src:null);}
+    else addMsg('you',fallback());
+    return {source:'rule'};
+  };
+  const res=await T3.AI.dual(
+    sig=>T3.AI.post('/api/tier3/guest/ask',{q:q,lang:lang},sig),
+    local,
+    (mode,eng)=>{const b=document.getElementById('engineBadge');
+      if(b&&mode==='real')b.innerHTML='<span class="badge ok">🟢 真实AI · '+(eng?eng.model:'deepseek')+'</span>';}
+  );
+  if(res.answer){ addMsg('you',res.answer,res.src||null); }
 }
 function quick(q){document.getElementById('qInput').value=q;ask();}
 function doTransfer(reason){
