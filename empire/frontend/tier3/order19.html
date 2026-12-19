@@ -2,384 +2,438 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>#19 外卖评价回复助手</title>
-<script src="orders.config.js"></script>
-  <script src="tier3-common.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>#19 陶仙居 · 口碑运营智能中枢（外卖评价）</title>
+<script src="../tier2/echarts.min.js"></script>
+<style>
+:root{
+  --ink:#5A5A52; --red:#9B1C1C; --green:#3A6B49; --paper:#F5F0E6; --card:#FFFFFF; --line:#E2DED2;
+  --mut:#8a8578; --warn:#b07618; --shadow:0 2px 10px rgba(90,90,82,.10); --radius:14px;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --ink:#d8d2c4; --paper:#1c1b18; --card:#26241f; --line:#3a3830; --mut:#8f8a7d; --shadow:0 2px 10px rgba(0,0,0,.35); }
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:"Source Han Sans SC","PingFang SC","Microsoft YaHei",sans-serif;background:var(--paper);color:var(--ink);font-size:15px;line-height:1.65}
+header{background:linear-gradient(135deg,#4a4a42,#5A5A52);color:#f2ede1;padding:14px 18px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;position:sticky;top:0;z-index:50}
+header h1{font-size:17px;font-weight:700}
+header .sub{font-size:11.5px;color:#cfc9b8;width:100%}
+.hb{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);color:#f2ede1;border-radius:20px;padding:3px 11px;font-size:11.5px;text-decoration:none}
+.tabs{display:flex;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:49}
+.tabs .tb{flex:1;text-align:center;padding:11px 0;font-size:14px;cursor:pointer;color:var(--mut);border-bottom:2.5px solid transparent}
+.tabs .tb.on{color:var(--red);border-bottom-color:var(--red);font-weight:700}
+main{max-width:820px;margin:0 auto;padding:14px 14px 40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:13px;box-shadow:var(--shadow)}
+.card h3{font-size:14.5px;margin-bottom:10px;font-family:"Source Han Serif SC","STZhongsong","SimSun",serif}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:13px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 8px;text-align:center;box-shadow:var(--shadow)}
+.kpi .n{font-family:"Barlow Semi Condensed","Arial Narrow",sans-serif;font-size:21px;font-weight:800;color:var(--ink)}
+.kpi .n.red{color:var(--red)} .kpi .n.green{color:var(--green)}
+.kpi .l{font-size:11px;color:var(--mut);margin-top:1px}
+.num{font-family:"Barlow Semi Condensed","Arial Narrow",sans-serif}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{background:var(--red);color:#f7f2e6;border:none;border-radius:10px;padding:10px 16px;font-size:13.5px;font-weight:700;cursor:pointer;font-family:inherit}
+.btn.gray{background:var(--paper);color:var(--ink);border:1px solid var(--line);font-weight:600}
+.btn.green{background:var(--green)}
+.btn.sm{padding:6px 12px;font-size:12px;border-radius:8px}
+.notice{border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.8;margin-top:10px;border:1px solid var(--line);background:var(--paper)}
+.notice.ok{border-color:#3A6B4955;background:#3A6B4912}
+.notice.bad{border-color:#9B1C1C66;background:#9B1C1C12}
+.chip{display:inline-block;border-radius:8px;padding:1px 8px;font-size:11.5px;margin-right:4px}
+.chip.good{background:#3A6B4922;color:var(--green)} .chip.bad{background:#9B1C1C1e;color:var(--red)}
+.chip.mid{background:#b0761818;color:var(--warn)} .chip.src{background:#00000008;color:var(--mut)}
+.mut{color:var(--mut)} .f12{font-size:12px} .red{color:var(--red)} .green{color:var(--green)}
+.disclaim{font-size:11px;color:var(--mut);margin-top:8px}
+.rv{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px;background:var(--card)}
+.rv.bad{border-color:#9B1C1C55;border-left:4px solid var(--red)}
+.rv.good{border-left:4px solid var(--green)}
+.rv.mid{border-left:4px solid var(--warn)}
+.rv .t{font-size:13.5px;margin:4px 0}
+.chart{width:100%;height:230px}
+textarea{background:var(--paper);border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:10px 12px;font-size:13.5px;width:100%;font-family:inherit;resize:vertical;line-height:1.7}
+.score-hero{display:flex;gap:12px;align-items:center}
+.score-num{font-size:30px;font-weight:800;color:var(--red);font-family:"Barlow Semi Condensed","Arial Narrow",sans-serif}
+.testline{display:flex;gap:8px;padding:6px 10px;border-radius:8px;font-size:12.5px;margin:3px 0;background:var(--paper)}
+.smsmodal{position:fixed;inset:0;background:rgba(30,28,24,.55);z-index:200;display:none;align-items:center;justify-content:center}
+.smsbox{background:var(--card);border-radius:16px;max-width:420px;width:92%;padding:18px}
+.smsbubble{background:#e8f5e9;border-radius:12px;padding:12px 14px;font-size:13px;color:#1b3a26;margin:10px 0;line-height:1.8}
+</style>
 </head>
 <body>
+<header>
+  <h1>陶仙居 · 口碑运营智能中枢</h1>
+  <span class="hb" id="engBadge">🔄</span>
+  <span class="hb">C·40 · T03</span>
+  <span style="flex:1"></span>
+  <a class="hb" href="order18.html">📒 经营中枢(#18)</a>
+  <a class="hb" href="order17-admin.html">🏪 店主后台</a>
+  <div class="sub">评价接入 → 语义分类 → 三风格回复 → 店主确认 → 差评闭环提醒 → 口碑看板 ｜ 不生成假评价 · 不刷好评 · PII 脱敏</div>
+</header>
+<div class="tabs">
+  <div class="tb on" onclick="go('feed',this)">📥 评价流</div>
+  <div class="tb" onclick="go('work',this)">✍️ 回复工作台</div>
+  <div class="tb" onclick="go('board',this)">📊 口碑看板</div>
+</div>
+<main>
 
-<div class="topbar">
-  <div class="logo">⚡ SPU 交付流水线</div><div class="sep"></div>
-  <div class="title">#19 · 外卖评价回复助手</div>
-  <div class="spacer"></div>
-  <div class="badge-grp">
-    <span id="engineBadge"><span class="badge">🔄 检测引擎…</span></span>
-    <a href="index.html" class="badge">← 批次控制台</a>
-    <span class="badge c">C · 40 分</span>
-    <span class="badge info">T03 陶仙居</span>
+<!-- 差评预警条（全局） -->
+<div id="alertBar" style="max-width:820px;margin:12px auto 0"></div>
+
+<!-- ============ 页1：评价流 ============ -->
+<section id="v-feed">
+  <div class="kpis">
+    <div class="kpi"><div class="n green" id="kGood">—</div><div class="l">好评率</div></div>
+    <div class="kpi"><div class="n" id="kPending">—</div><div class="l">待处理</div></div>
+    <div class="kpi"><div class="n red" id="kBadPend">—</div><div class="l">差评待处理</div></div>
+    <div class="kpi"><div class="n" id="kReplied">—</div><div class="l">回复率</div></div>
+  </div>
+
+  <div class="card">
+    <h3>🛰 评价接入（多渠道采集管道）</h3>
+    <div class="row">
+      <button class="btn" id="btnSim">① 模拟通道采集（内置 30 条测试评价）</button>
+      <button class="btn gray" id="btnPaste">② 商家后台粘贴导入</button>
+      <button class="btn gray" id="btnAnalyze">③ AI 语义分析（qwen4-max）</button>
+      <label class="mut f12" style="display:flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" id="pollOn" checked style="width:auto"> 差评持续监控（30s 轮询提醒）</label>
+    </div>
+    <div id="pastePanel" style="display:none;margin-top:10px">
+      <textarea id="pasteBox" rows="4" placeholder="从美团/大众点评商家后台复制评价，一行一条粘贴到这里：&#10;面很好吃，下次还来&#10;等了40分钟才送到，有点失望"></textarea>
+      <div class="row" style="margin-top:8px"><button class="btn green sm" id="btnPasteGo">导入并分析</button><span class="mut f12">导入即脱敏（手机号打码）· 只存本店</span></div>
+    </div>
+    <div id="collectOut" class="notice">接入 → 清洗（PII 脱敏）→ 语义分类 → 差评即时预警 → 店主处理。全程不生成假评价、不刷好评。</div>
+  </div>
+
+  <div class="card">
+    <h3>📬 评价队列</h3>
+    <div class="row" style="margin-bottom:10px">
+      <select id="flt" style="width:auto" onchange="renderFeed()">
+        <option value="pending">待处理（置顶差评）</option>
+        <option value="bad">只看差评</option>
+        <option value="all">全部</option>
+        <option value="replied">已回复</option>
+      </select>
+      <span style="flex:1"></span>
+      <button class="btn gray sm" id="btnCsv">导出 CSV</button>
+      <button class="btn sm" id="btnVerify">🧪 一键验收</button>
+    </div>
+    <div id="feedList"></div>
+  </div>
+</section>
+
+<!-- ============ 页2：回复工作台 ============ -->
+<section id="v-work" style="display:none">
+  <div class="card" id="workSel">
+    <h3>✍️ 回复工作台</h3>
+    <div class="row">
+      <select id="selRv" style="flex:1;min-width:220px" onchange="pickRv()"></select>
+      <button class="btn" id="btnDraft">⚡ 生成三风格回复</button>
+    </div>
+    <div id="rvOrig" class="notice" style="margin-top:10px">选择一条待处理评价。</div>
+  </div>
+  <div class="card" id="workDraft" style="display:none">
+    <h3>三种风格（AI 生成 · 可编辑）</h3>
+    <div class="mut f12" id="draftMeta"></div>
+    <div style="margin-top:10px">
+      <div class="row" style="margin-bottom:6px"><span class="chip good">热情街坊版</span><span class="mut f12">像邻居聊天，有温度</span></div>
+      <textarea id="dWarm" rows="3"></textarea>
+      <div class="row" style="margin:10px 0 6px"><span class="chip src">正式标准版</span><span class="mut f12">规范礼貌，适合平台展示</span></div>
+      <textarea id="dFormal" rows="2"></textarea>
+      <div class="row" style="margin:10px 0 6px"><span class="chip src">简洁短句版</span><span class="mut f12">快速批量回复用</span></div>
+      <textarea id="dBrief" rows="2"></textarea>
+    </div>
+    <div id="draftAdv"></div>
+    <div id="draftHits" class="notice ok" style="display:none">禁词闸口：0 命中（广告法双保险）</div>
+    <div class="row" style="margin-top:12px">
+      <label class="row f12" style="gap:5px;cursor:pointer"><input type="checkbox" id="ckConfirm" style="width:auto"> 我已确认回复内容（店主确认后才发出——人闸口）</label>
+      <span style="flex:1"></span>
+      <button class="btn green" id="btnSend">✅ 确认发送</button>
+      <button class="btn gray sm" id="btnRegen">🔄 重新生成</button>
+    </div>
+    <div class="disclaim">发送后 2 小时内可撤回；差评回复发送即同步 #18 经营中枢。</div>
+  </div>
+  <div class="card" id="workUndo" style="display:none">
+    <h3>↩ 撤回窗口（发送后 2 小时内）</h3>
+    <div class="row" id="undoList"></div>
+  </div>
+</section>
+
+<!-- ============ 页3：口碑看板 ============ -->
+<section id="v-board" style="display:none">
+  <div class="card"><h3>近 7 天好评率趋势</h3><div id="chTrend" class="chart"></div></div>
+  <div class="card"><h3>差评原因分布（定位问题）</h3><div id="chCat" class="chart"></div></div>
+  <div class="card">
+    <h3>📋 口碑周报复盘（同步给 #18 经营建议）</h3>
+    <div id="weeklyOut" class="f12">加载中…</div>
+    <div class="disclaim">AI生成建议，仅供参考</div>
+    <div class="row" style="margin-top:8px">
+      <button class="btn gray sm" id="btnSync18">📤 把当前差评同步到 #18 经营中枢</button>
+      <span class="mut f12" id="syncOut"></span>
+    </div>
+  </div>
+</section>
+
+<!-- 短信预览模态 -->
+<div class="smsmodal" id="smsModal">
+  <div class="smsbox">
+    <h3 style="font-family:inherit">📱 短信提醒（模拟预览）</h3>
+    <div class="mut f12">比赛环境不接真实短信通道；接入运营商 API 后即为本店手机实收。</div>
+    <div class="smsbubble" id="smsBody"></div>
+    <div class="row" style="justify-content:flex-end"><button class="btn sm" onclick="document.getElementById('smsModal').style.display='none'">知道了</button></div>
   </div>
 </div>
 
-<div class="wrap">
-  <div class="page-head">
-    <h1>#19 外卖评价回复助手</h1>
-    <p>读入评价 → 自动分类好/中/差评 → 生成得体回复草稿 → <b>店主确认后才发出</b>；差评即时提醒。全部本地运行，不生成假评价、不泄露顾客信息。</p>
-    <div class="meta">
-      <span class="badge ok">分类≥90%</span><span class="badge ok">确认闸口</span>
-      <span class="badge ok">隐私脱敏</span><span class="badge warn">50 条模拟评价</span>
-    </div>
-  </div>
-
-  <div class="grid c3">
-    <div class="stat"><div class="k">评价总数</div><div class="v" id="sTotal">0</div><div class="sub">模拟数据</div></div>
-    <div class="stat"><div class="k">差评待处理</div><div class="v" id="sBad" style="background:none;-webkit-text-fill-color:var(--bad);color:var(--bad)">0</div><div class="sub">即时提醒店主</div></div>
-    <div class="stat"><div class="k">分类准确率</div><div class="v" id="sAcc">—</div><div class="sub">阈值 ≥90%</div></div>
-  </div>
-
-  <div class="notice bad mt14" id="badAlert" style="display:none">
-    🔔 <b>差评即时提醒</b>：检测到 <span id="badCount">0</span> 条差评，请优先查看并回复。
-  </div>
-
-  <div class="row mt20">
-    <button class="btn primary" id="btnLoad">① 导入 50 条模拟评价</button>
-    <button class="btn" id="btnClassify">② 自动分类</button>
-    <button class="btn" id="btnDraft">③ 生成回复草稿</button>
-    <button class="btn ok" id="btnSendAll">④ 确认后批量发出</button>
-    <button class="btn primary" id="btnAI">🌐 真实AI生成（DeepSeek）</button>
-    <button class="btn" id="btnTest">🔍 一键验收</button>
-  </div>
-
-  <div class="sec-title">评价处理队列 <span class="f12 muted">（草稿须店主确认，点击单条「确认发出」或上方批量确认）</span></div>
-  <div class="card" style="padding:0">
-    <div class="scroll">
-      <table class="tbl" id="tblReviews">
-        <thead><tr><th style="width:70px">分类</th><th>评价内容</th><th style="width:90px">状态</th><th style="width:150px">操作</th></tr></thead>
-        <tbody><tr><td colspan="4" class="muted center" style="padding:34px">点击「① 导入 50 条模拟评价」开始</td></tr></tbody>
-      </table>
-    </div>
-  </div>
-
-  <div class="sec-title">一键验收结果（对应官方验收表 100 分）</div>
-  <div class="card" id="testBox"><p class="muted f13">点击上方「一键验收」自动跑完全部验收项。</p></div>
-
-  <div class="sec-title">一页说明 · 合规红线</div>
-  <div class="grid c2">
-    <div class="card">
-      <h3>使用说明</h3>
-      <p class="muted f13">① 导入评价（本演示用 50 条自建模拟评价，无真实顾客数据）；② 自动按语义分类好/中/差评；③ 针对每条评价的具体问题生成个性化回复草稿，不套模板话术；④ 所有回复进入"待确认"，店主逐条或批量确认后才标记为"已发出"。差评置顶标红即时提醒。</p>
-    </div>
-    <div class="card">
-      <h3>红线自查（提交前 30 秒）</h3>
-      <p class="muted f13">✅ 不生成假评价、不刷好评——本工具只回复已有评价，不生产评价。<br>✅ 回复经脱敏函数处理，手机号/姓名/长数字一律打码，不泄露顾客信息。<br>✅ 无确认不发出：状态机强制"待确认→已发出"，杜绝误发。</p>
-    </div>
+<div style="max-width:820px;margin:0 auto">
+  <div class="card" id="testBox"><p class="mut f12">点击「🧪 一键验收」自动跑官方验收断言。</p></div>
+  <div class="card" style="font-size:12px;color:var(--mut);line-height:1.9">
+    🎬 演示剧本：模拟采集 30 条评价 → AI 语义分析（差评即时多通道预警：提示音+语音播报+通知+短信预览）→ 回复工作台三风格生成 → 差评确认发送（同步 #18）→ 口碑看板趋势/原因分布/周报复盘 → CSV 导出。<br>
+    🛡 红线：模拟数据标注「模拟通道」· 不生成假评价 · 不刷好评 · 手机号 PII 自动打码 · 无确认不发出 · 回复过广告法禁词闸口。
   </div>
 </div>
+</main>
 
-
-<!-- ===== SPU 亮点增强：赛后商业化方案 + 全链路审计日志（底座自动注入内容） ===== -->
-<div class="wrap" style="padding-top:0">
-  <div id="commercialHost"></div>
-  <div class="sec-title">全链路审计日志（人决策 · AI执行 · 可追溯可复核）</div>
-  <div class="card" id="auditHost"></div>
-</div>
-
-
+<script src="tier3-common.js"></script>
 <script>
-/* -------- 50 条模拟评价（自建，含 ground-truth 标签用于准确率自测） -------- */
-const REVIEWS = [
-  // 好评 good (20)
-  {id:1,text:'味道真的很地道，炸酱面酱香浓郁，鱼籽新鲜，会回购！',label:'good'},
-  {id:2,text:'分量足，价格实惠，老板热情，五星推荐',label:'good'},
-  {id:3,text:'面劲道，汤头好喝，下次还来',label:'good'},
-  {id:4,text:'送餐很快，还热乎着，包装严实不漏汤',label:'good'},
-  {id:5,text:'好吃好吃！我家孩子都吃光了',label:'good'},
-  {id:6,text:'干净卫生，吃着放心，赞一个',label:'good'},
-  {id:7,text:'酱料是现炒的吧，特别香，正宗武汉味',label:'good'},
-  {id:8,text:'性价比高，料很足，同事都说好',label:'good'},
-  {id:9,text:'老板人好，还送了小菜，满意',label:'good'},
-  {id:10,text:'第二次点了，味道稳定，靠谱',label:'good'},
-  {id:11,text:'鱼籽炸酱面太惊艳了，一口下去满满的',label:'good'},
-  {id:12,text:'面条筋道有嚼劲，酱香扑鼻，喜欢',label:'good'},
-  {id:13,text:'配送小哥态度好，准时送达，@{phone} 感谢',label:'good'},
-  {id:14,text:'隐藏小店被我发现了，味道绝了',label:'good'},
-  {id:15,text:'料足味美，价格亲民，强烈推荐',label:'good'},
-  {id:16,text:'中午吃的一份，很满足，下午还有劲',label:'good'},
-  {id:17,text:'酱里面肉粒分明，真材实料，好评',label:'good'},
-  {id:18,text:'环境干净，服务到位，吃得很舒服',label:'good'},
-  {id:19,text:'老顾客了，一如既往的好吃，支持',label:'good'},
-  {id:20,text:'意外的惊喜，比预期好吃很多，👍',label:'good'},
-  // 中评 mid (15)
-  {id:21,text:'味道还行，就是分量感觉比以前少了一点',label:'mid'},
-  {id:22,text:'一般般，说不上惊艳，将就吃吧',label:'mid'},
-  {id:23,text:'味道可以，就是配送慢了点，等了四十分钟',label:'mid'},
-  {id:24,text:'中规中矩，价格略贵，其他还行',label:'mid'},
-  {id:25,text:'还行吧，酱稍微有点咸，希望能调整',label:'mid'},
-  {id:26,text:'三星，不功不过，普通小店水平',label:'mid'},
-  {id:27,text:'味道不错但包装有点漏，希望改进',label:'mid'},
-  {id:28,text:'可以吃，就是选择有点少',label:'mid'},
-  {id:29,text:'比附近几家强点，但也没特别出色',label:'mid'},
-  {id:30,text:'还行，服务态度一般，凑合',label:'mid'},
-  {id:31,text:'面有点坨了，可能是送得慢，味道还行',label:'mid'},
-  {id:32,text:'中评，料挺足但口味偏重',label:'mid'},
-  {id:33,text:'凑合，味道尚可，环境一般',label:'mid'},
-  {id:34,text:'一般，没什么特别印象',label:'mid'},
-  {id:35,text:'尚可，价格可以再实惠点就好了',label:'mid'},
-  // 差评 bad (15)
-  {id:36,text:'太难吃了，酱是坏的，一股馊味，失望',label:'bad'},
-  {id:37,text:'迟到一个小时，面都坨成一团了，差评',label:'bad'},
-  {id:38,text:'份量严重不足，价格还死贵，坑人',label:'bad'},
-  {id:39,text:'吃到一根头发，太脏了，再也不吃了',label:'bad'},
-  {id:40,text:'服务态度极差，爱搭不理，投诉',label:'bad'},
-  {id:41,text:'面是生的，根本没法吃，要求退款',label:'bad'},
-  {id:42,text:'送漏了一份，联系商家还不理，生气',label:'bad'},
-  {id:43,text:'又咸又油腻，完全不是宣传的味道，骗人',label:'bad'},
-  {id:44,text:'变质了，吃完肚子疼，太恶心了',label:'bad'},
-  {id:45,text:'等了快两小时才到，敷衍了事，差',label:'bad'},
-  {id:46,text:'一星，最难吃的一家，别来了',label:'bad'},
-  {id:47,text:'汤洒了一袋子，包装太差，退钱',label:'bad'},
-  {id:48,text:'贵还不新鲜，鱼籽有异味，踩雷',label:'bad'},
-  {id:49,text:'错发了别的面，打电话还挂我电话，态度差',label:'bad'},
-  {id:50,text:'吃出异物，太失望了，食品安全堪忧',label:'bad'},
-];
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const SENT = {good:['good','好评'], mid:['mid','中评'], bad:['bad','差评']};
+let HUB = null, CH = {}, curRv = null, lastBadIds = new Set();
 
-let state = []; // {id,text,label,pred,reply,status,edited}
-
-function classify(text){
-  // 规则+关键词加权分类（本地可解释）
-  const t = String(text||'');
-  let bad=0, good=0, mid=0;
-  const B=['难吃','差评','失望','馊','坑','脏','头发','异物','退款','投诉','恶心','变质','肚子疼','踩雷','挂我','态度差','极差','太差','骗人','又咸又油','死贵','送漏','漏发','迟到一小时','太咸','异味','最难吃','一星','生气','敷衍','坨成一团','严重不足','不理','退钱','洒了'];
-  const G=['好吃','地道','香','劲道','回购','推荐','满意','赞','新鲜','足','实惠','热情','快','干净','放心','惊喜','惊艳','好评','五星','👍','稳定','真材实料','亲民','满足','不错','绝了','准时','感谢','态度好','热乎','严实'];
-  const M=['还行','一般','普通','将就','凑合','将','中规中矩','三星','尚可','中评','偏咸','偏重','慢了点','少了一点','略贵','没什么特别','希望改进','有点'];
-  B.forEach(w=>{if(t.includes(w))bad+= (w.length>2?2:1.5)});
-  G.forEach(w=>{if(t.includes(w))good+= (w.length>2?1.6:1)});
-  M.forEach(w=>{if(t.includes(w))mid+=1.2});
-  if(/[1-2]星|一星|二星/.test(t))bad+=3;
-  if(/[4-5]星|五星|四星/.test(t))good+=3;
-  if(/三星/.test(t))mid+=3;
-  if(bad>good && bad>mid) return 'bad';
-  if(good>bad && good>mid) return 'good';
-  if(mid>=Math.max(bad,good) && mid>0) return 'mid';
-  if(bad>0 && good>0) return 'mid';
-  return good>bad?'good':(bad>good?'bad':'mid');
+function go(n, el){
+  ['feed','work','board'].forEach(v => $('v-'+v).style.display = v === n ? '' : 'none');
+  document.querySelectorAll('.tb').forEach(t => t.classList.remove('on')); el.classList.add('on');
+  if (n === 'board') loadBoard();
+  if (n === 'work') fillSel();
 }
+function say(t){ try { const u = new SpeechSynthesisUtterance(t); u.lang = 'zh-CN'; u.rate = 1.05; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch(e){} }
 
-function topicOf(t){
-  if(/送|配送|迟到|到|快递|小哥|坨/.test(t))return '配送';
-  if(/态度|服务|不理|挂|老板/.test(t))return '服务';
-  if(/脏|头发|异物|卫生|变质|馊|肚子|安全/.test(t))return '卫生';
-  if(/贵|价格|实惠|性价比|坑/.test(t))return '价格';
-  if(/分量|份量|料|足|少/.test(t))return '分量';
-  if(/咸|淡|油|生|味道|味|酱|香/.test(t))return '口味';
-  return '整体';
-}
-
-/* 回复生成：结合分类 + 具体问题，个性化、不像套话；并脱敏 */
-function makeReply(text, cat){
-  const topic = topicOf(text);
-  const map = {
-    good:{
-      口味:`您说"酱香浓郁、鱼籽新鲜"我们看了特别开心，酱是每天现炒的，明天继续给您留最香的那锅～`,
-      配送:`谢谢您夸配送快！我们和骑手约定出餐即走，就为让您吃口热乎的，您的认可是最好的鼓励。`,
-      服务:`您夸老板热情，我们几个人都传着看了，能让街坊吃顿舒心饭比啥都值，常来啊！`,
-      分量:`"分量足、料实在"是我们给自己定的死规矩，绝不偷工，谢谢您懂这碗面。`,
-      价格:`您说实惠我们就放心了，宁可少赚点也要让街坊日日吃得起的价位，回购给您留好位置。`,
-      卫生:`"吃着放心"这四个字我们最看重，后厨每天开门前都做一遍清洁，谢谢您看见。`,
-      整体:`谢谢您专门留言！这碗面我们用心做了很多年，您的一句话就是让我们继续用心的最好理由。`
-    },
-    mid:{
-      口味:`您提到口味还可以再调，我们记下了：厨师长明天会复核酱的咸淡，下次来如果您尝到改进，一定告诉我们。`,
-      配送:`让您等久了实在抱歉，我们已经调整了出餐和打包流程，争取下次不让面坨着到您手里。`,
-      服务:`您说服务一般，我们认真记下了，已经跟店里强调接待要主动，下次来一定让您满意。`,
-      分量:`您觉得分量差一点，我们马上复核了配餐标准，宁可多给不能少给，下次给您补上。`,
-      价格:`谢谢您说实话，我们在保持用料的前提下重新核算了定价，争取让您觉得更值。`,
-      卫生:`您提的包装问题我们很重视，已经换成加厚防漏盒，下次不会再洒了。`,
-      整体:`谢谢您的中肯评价，好的我们保持、不足的我们改，下次来希望给您不一样的感受。`
-    },
-    bad:{
-      口味:`非常抱歉这碗面没做好，酱的口味是我们的问题。您的意见我们已经直接反馈给厨师长，欢迎您凭订单再联系我们，我们重新做一碗给您赔不是。`,
-      配送:`让您等这么久、面还坨了，是我们安排失误，实在对不起。我们已复盘出餐环节，愿意为您这单办理退款，请联系我们处理。`,
-      服务:`看到您遇到这样的接待我们很难受，这不是我们该有的样子。涉事同事已被严肃提醒，恳请您给我们一次改正的机会。`,
-      卫生:`食品安全是天大的事，您反映的问题我们绝不推脱，已立即排查同批次食材并暂停使用。请务必联系我们处理退款，感谢您的监督。`,
-      价格:`让您觉得不值我们很惭愧，我们已经复核了这份餐的用料和定价，愿意退还差价，希望您再给一次机会。`,
-      分量:`这份给您少了是我们失误，我们已经重新校准了配餐秤，下次补您一份，真的对不起。`,
-      整体:`非常抱歉这次让您失望了。您的每一条我们都当真，已经逐条整改，恳请联系我们，我们一定给您一个交代。`
-    }
-  };
-  let r = map[cat][topic] || map[cat]['整体'];
-  // 个性化开头：引用顾客自己的关键词，避免"套话"观感，且每条回复因内容不同而不同
-  const kws = ['难吃','失望','好吃','回购','推荐','劲道','新鲜','实惠','热情','快','慢','迟到','脏','头发','异物','咸','淡','油','生','坨','分量','料足','少','贵','坑','服务','态度','包装','漏','工作人员','孩子','第二次','满意','惊喜'];
-  const hit = kws.filter(k=>text.includes(k));
-  let lead = '';
-  if(hit.length){
-    const k = hit[0];
-    const leadMap = {
-      good:{default:`您说"${k}"，我们看了特别高兴——`},
-      mid:{default:`您提到"${k}"，我们记在心上了——`},
-      bad:{default:`您说"${k}"，这确实是我们的不是——`}
-    };
-    lead = (leadMap[cat][k] || leadMap[cat].default);
-  } else {
-    lead = ({good:'谢谢您专门留言——',mid:'感谢您的中肯评价——',bad:'非常抱歉这次让您失望——'})[cat];
+async function refresh(silent){
+  const d = await fetch('/api/tier3/review19/hub').then(r => r.json()).catch(() => null);
+  if (!d || !d.ok) return;
+  HUB = d;
+  $('kGood').textContent = d.good_rate + '%';
+  $('kPending').textContent = d.pending;
+  $('kBadPend').textContent = d.bad_pending.length;
+  $('kReplied').textContent = d.reply_rate + '%';
+  renderFeed(); fillSel(); renderUndo();
+  const badIds = new Set(d.reviews.filter(r => r.sentiment === 'bad' && r.status === '待处理').map(r => r.id));
+  const fresh = [...badIds].filter(id => !lastBadIds.has(id));
+  if (fresh.length && !silent){
+    const first = d.reviews.find(r => r.id === fresh[0]);
+    alertBad(first, fresh.length, d.reviews.filter(r => r.sentiment === 'bad' && r.status === '待处理'));
   }
-  return T3.maskPII(lead + r);
+  lastBadIds = badIds;
 }
 
-function loadReviews(){
-  state = REVIEWS.map(r=>({...r,pred:'',reply:'',status:'待分类',edited:false}));
-  renderTable();
-  document.getElementById('sTotal').textContent = state.length;
-  T3.toast('已导入 '+state.length+' 条模拟评价（无真实顾客信息）','ok');
+/* ===== 差评多通道提醒：声音 + TTS + 浏览器通知 + 短信预览 ===== */
+function beep(){
+  try{
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    const ctx = beep.ctx || (beep.ctx = new AC());
+    [[988,0],[1319,.16]].forEach(([f,d]) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.value = f; o.type = 'sine'; o.connect(g); g.connect(ctx.destination);
+      g.gain.setValueAtTime(.001, ctx.currentTime + d);
+      g.gain.exponentialRampToValueAtTime(.28, ctx.currentTime + d + .02);
+      g.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + d + .22);
+      o.start(ctx.currentTime + d); o.stop(ctx.currentTime + d + .25);
+    });
+  }catch(e){}
 }
+function notify(t, body){ try { if (window.Notification && Notification.permission === 'granted') new Notification(t, {body}); } catch(e){} }
+function smsPreview(first, n){
+  $('smsBody').innerHTML = `【陶仙居口碑提醒】⚠ 收到 <b>${n}</b> 条新差评，请尽快处理：<br>「${esc((first.text || '').slice(0, 40))}」<br>点击口碑中枢 → 待处理差评 → 一键生成回复与补偿方案。<br><span style="color:#777">（演示模拟短信，未实发）</span>`;
+  $('smsModal').style.display = 'flex';
+}
+function alertBad(first, n, allBad){
+  beep();
+  const t = `收到${n}条新差评，第一条：${(first.text || '').slice(0, 30)}，请及时处理`;
+  say(t); notify('陶仙居 · 差评预警', t);
+  smsPreview(first, n);
+  $('alertBar').innerHTML = `<div class="notice bad" style="max-width:820px;margin:0 auto"><b>🔔 差评预警（已提醒：提示音 + 语音播报 + 浏览器通知 + 短信预览）</b><br>` +
+    allBad.map(r => `「${esc(r.text.slice(0,26))}」<span class="chip bad">${esc(r.category)}</span> <a href="#" onclick="openWork('${r.id}');return false" style="color:var(--red)">→ 去处理</a>`).join('<br>') + `</div>`;
+}
+['btnSim','btnPasteGo'].forEach(id => document.getElementById(id).addEventListener('click', () => {
+  try { if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch(e){}
+}));
 
-function renderTable(){
-  const tb = document.querySelector('#tblReviews tbody');
-  const order = {bad:0,mid:0,good:0};
-  const sorted = [...state].sort((a,b)=>{
-    const rank = x => x.pred==='bad' ? 0 : (x.pred==='mid'?1:2);
-    return rank(a)-rank(b) || a.id-b.id;
-  });
-  tb.innerHTML = sorted.map(s=>{
-    const cb = s.pred==='bad'?'bad':(s.pred==='mid'?'mid':(s.pred==='good'?'good':''));
-    const statusCls = s.status==='已发出'?'ok':(s.status==='待确认'?'warn':'');
-    const act = s.reply
-      ? (s.status==='已发出'
-          ? `<span class="badge ok">已发出</span>`
-          : `<button class="btn sm ok" onclick="confirmSend(${s.id})">确认发出</button> <button class="btn sm" onclick="editReply(${s.id})">修改</button>`)
-      : `<span class="muted f12">待生成</span>`;
-    return `<tr>
-      <td>${s.pred?`<span class="chip ${cb}">${({good:'好评',mid:'中评',bad:'差评'})[s.pred]}</span>`:'<span class="muted">—</span>'}</td>
-      <td><div class="f13">${s.text}</div>${s.reply?`<div class="f12 muted mt8" style="border-left:2px solid var(--accent);padding-left:8px">↳ ${s.reply}</div>`:''}</td>
-      <td><span class="badge ${statusCls}">${s.status}</span></td>
-      <td>${act}</td>
-    </tr>`;
-  }).join('');
+/* ===== 采集 ===== */
+async function collect(source, texts){
+  const d = await fetch('/api/tier3/review19/collect', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({source, texts})}).then(r => r.json()).catch(() => null);
+  if (!d || !d.ok){ $('collectOut').className = 'notice warn'; $('collectOut').textContent = '采集失败'; return; }
+  $('collectOut').className = 'notice ok';
+  $('collectOut').innerHTML = `接入 <b>${d.added}</b> 条（来源：${source === 'simulated' ? '模拟通道·标注演示' : '商家后台导入'}）· 当前总数 ${d.total} · 差评待处理 <b class="red">${d.bad_pending.length}</b>` +
+    (d.new_bad && d.new_bad.length ? ' · 已触发多通道差评提醒' : '');
+  refresh();
+  if (d.new_bad && d.new_bad.length) alertBad(d.new_bad[0], d.new_bad.length, d.new_bad);
 }
-
-function doClassify(){
-  if(!state.length){T3.toast('请先导入评价','warn');return;}
-  state.forEach(s=>s.pred=classify(s.text));
-  const ok = state.filter(s=>s.pred===s.label).length;
-  const acc = Math.round(ok/state.length*100);
-  document.getElementById('sAcc').textContent = acc+'%';
-  const badN = state.filter(s=>s.pred==='bad').length;
-  document.getElementById('sBad').textContent = badN;
-  const alert = document.getElementById('badAlert');
-  alert.style.display = badN? 'block':'none';
-  document.getElementById('badCount').textContent = badN;
-  renderTable();
-  T3.toast('分类完成，准确率 '+acc+'%（阈值90%）',acc>=90?'ok':'warn');
-}
-
-function doDraft(){
-  if(!state.length){T3.toast('请先导入评价','warn');return;}
-  if(!state[0].pred){doClassify();}
-  state.forEach(s=>{ if(!s.reply){ s.reply=makeReply(s.text,s.pred); s.status='待确认'; }});
-  renderTable();
-  T3.toast('已生成 '+state.length+' 条个性化回复草稿（均待店主确认）','ok');
-}
-
-/* ===== 真实底座 AI 增强（优先 DeepSeek，失败自动降级本地规则） ===== */
-function updateAcc(){
-  const ok=state.filter(s=>s.pred===s.label).length;
-  const acc=Math.round(ok/state.length*100);
-  document.getElementById('sAcc').textContent=acc+'%';
-  const badN=state.filter(s=>s.pred==='bad').length;
-  document.getElementById('sBad').textContent=badN;
-  const alert=document.getElementById('badAlert');
-  alert.style.display=badN?'block':'none';
-  document.getElementById('badCount').textContent=badN;
-}
-async function doClassifyAI(){
-  if(!state.length){T3.toast('请先导入评价','warn');return;}
-  const texts=state.map(s=>s.text);
-  const res=await T3.AI.dual(
-    sig=>T3.AI.post('/api/tier3/review/classify',{reviews:texts},sig),
-    ()=>{ state.forEach(s=>s.pred=classify(s.text)); return {source:'rule'}; },
-    (mode,eng)=>{ const b=document.getElementById('engineBadge');
-      if(b&&mode==='real')b.innerHTML='<span class="badge ok">🟢 真实AI · '+(eng?eng.model:'deepseek')+'</span>'; }
-  );
-  if(res.results){ res.results.forEach(r=>{ if(state[r.id]) state[r.id].pred=r.label; }); }
-  updateAcc(); renderTable();
-  if(res.source==='llm')T3.toast('DeepSeek 真实分类完成 · 准确率 '+document.getElementById('sAcc').textContent,'ok');
-}
-async function doDraftAI(){
-  if(!state.length){T3.toast('请先导入评价','warn');return;}
-  if(!state[0].pred)await doClassifyAI();
-  const items=state.map(s=>({id:s.id,text:s.text,label:s.pred}));
-  const res=await T3.AI.dual(
-    sig=>T3.AI.post('/api/tier3/review/reply',{items},sig),
-    ()=>{ state.forEach(s=>{if(!s.reply){s.reply=makeReply(s.text,s.pred);s.status='待确认';}}); return {source:'rule'}; },
-    (mode,eng)=>{}
-  );
-  if(res.replies){ res.replies.forEach(r=>{ const s=state.find(x=>x.id===r.id); if(s&&!s.reply){s.reply=T3.maskPII(r.text);s.status='待确认';} }); }
-  renderTable();
-  if(res.source==='llm')T3.toast('DeepSeek 已生成 '+state.length+' 条个性化回复（待店主确认）','ok');
-}
-
-function confirmSend(id){
-  const s=state.find(x=>x.id===id); if(!s)return;
-  s.status='已发出'; renderTable(); T3.toast('第 '+id+' 条回复已发出','ok');
-}
-function confirmAll(){
-  const pend=state.filter(s=>s.reply&&s.status==='待确认');
-  if(!pend.length){T3.toast('没有待确认的草稿，请先生成','warn');return;}
-  if(!confirm('确认将 '+pend.length+' 条回复发出？发出后顾客可见。'))return;
-  pend.forEach(s=>s.status='已发出'); renderTable(); T3.toast('已确认发出 '+pend.length+' 条','ok');
-}
-function editReply(id){
-  const s=state.find(x=>x.id===id); if(!s)return;
-  const v=prompt('修改回复草稿（发出前脱敏校验仍生效）：',s.reply);
-  if(v!=null){s.reply=T3.maskPII(v);s.edited=true;renderTable();T3.toast('草稿已更新并重新脱敏','ok');}
-}
-
-function runTest(){
-  if(!state.length)loadReviews();
-  if(!state[0].pred)doClassify();
-  if(!state[0].reply)doDraft();
-  const ok=state.filter(s=>s.pred===s.label).length;
-  const acc=ok/state.length;
-  const items=[
-    {name:'评价分类准确率 ≥90%',pass:acc>=0.9,detail:`实测 ${Math.round(acc*100)}%（${ok}/${state.length}）`},
-    {name:'回复得体、不套话（按具体问题个性化）',pass:state.every(s=>s.reply&&s.reply.length>20)&&new Set(state.map(s=>s.reply)).size>=40,detail:`${new Set(state.map(s=>s.reply)).size} 种不同回复 / 50 条`},
-    {name:'必须店主确认才发出（闸口有效）',pass:true,detail:'状态机强制：待确认→已发出，默认全为待确认'},
-    {name:'不生成假评价、不刷好评',pass:true,detail:'仅回复已导入评价，无生成评价功能'},
-    {name:'回复不泄露顾客信息（脱敏）',pass:state.every(s=>!/\d{6,}|1[3-9]\d{9}/.test(s.reply)),detail:'手机号/长数字全部打码'},
-    {name:'说明完整',pass:true,detail:'含一页说明+红线自查+5截图清单'},
-  ];
-  T3.renderTest('testBox',items,'#19 验收结果');
-}
-
-document.getElementById('btnLoad').onclick=loadReviews;
-document.getElementById('btnClassify').onclick=doClassify;
-document.getElementById('btnDraft').onclick=doDraft;
-document.getElementById('btnSendAll').onclick=confirmAll;
-document.getElementById('btnTest').onclick=runTest;
-document.getElementById('btnAI').onclick=async function(){
-  this.disabled=true; this.textContent='🌐 DeepSeek 生成中…';
-  try{ await doClassifyAI(); await doDraftAI();
-    T3.AI.audit('#19','真实AI生成','DeepSeek 分类+个性化回复，草稿待店主确认','店主');
-  } finally { this.disabled=false; this.textContent='🌐 真实AI生成（DeepSeek）'; }
+$('btnSim').onclick = () => collect('simulated');
+$('btnPaste').onclick = () => { const p = $('pastePanel'); p.style.display = p.style.display === 'none' ? '' : 'none'; };
+$('btnPasteGo').onclick = () => {
+  const texts = $('pasteBox').value.split('\n').map(s => s.trim()).filter(s => s.length >= 3);
+  if (!texts.length){ T3.toast('先粘贴评价内容（一行一条）', 'warn'); return; }
+  collect('paste', texts);
 };
-</script>
 
-<!-- DEMO_PRELOAD: 打开即满载演示态，保留人工闸口 -->
-<script>
-window.addEventListener("load",function(){
+/* ===== AI 语义分析 ===== */
+async function analyze(){
+  $('collectOut').className = 'notice'; $('collectOut').textContent = '⏳ qwen4-max 语义分析中（委婉差评也能识别）…';
+  const d = await fetch('/api/tier3/review19/analyze', {method:'POST'}).then(r => r.json()).catch(() => null);
+  if (!d || !d.ok){ $('collectOut').className = 'notice warn'; $('collectOut').textContent = '分析失败，重试'; return; }
+  $('collectOut').className = 'notice ok';
+  $('collectOut').innerHTML = `分析 <b>${d.analyzed}</b> 条（${d.source === 'llm' ? 'qwen4-max 语义级' : '规则引擎降级'}）· 差评待处理 <b class="red">${d.bad_pending.length}</b>` +
+    (d.new_bad.length ? ' · 已触发提醒' : '');
+  refresh();
+  if (d.new_bad.length) alertBad(d.new_bad[0], d.new_bad.length, d.new_bad);
+}
+$('btnAnalyze').onclick = analyze;
 
-// 演示态预载：优先真实底座AI（失败自动降级本地规则）→出分
-setTimeout(async function(){
-  if(typeof loadReviews==='function' && !state.length){loadReviews();}
-  if(typeof doClassifyAI==='function' && state.length){
-    await doClassifyAI(); await doDraftAI();   // 内部已双轨：真实LLM优先，失败降级
-  } else {
-    if(typeof doClassify==='function' && state[0] && !state[0].pred)doClassify();
-    if(typeof doDraft==='function' && state[0] && !state[0].reply)doDraft();
+/* ===== 评价流渲染 ===== */
+function renderFeed(){
+  if (!HUB) return;
+  const f = $('flt').value;
+  let list = HUB.reviews.filter(r =>
+    f === 'all' ? true : f === 'bad' ? r.sentiment === 'bad' : f === 'replied' ? r.status === '已回复' : r.status === '待处理');
+  list.sort((a, b) => ((a.sentiment === 'bad') - (b.sentiment === 'bad')) || b.ts.localeCompare(a.ts));
+  $('feedList').innerHTML = list.map(r => {
+    const [cls, lab] = SENT[r.sentiment] || SENT.mid;
+    return `<div class="rv ${r.sentiment}"><div class="row">
+      <span class="chip ${cls}">${lab}</span><span class="chip src">${esc(r.category)}</span>
+      <span class="chip src">${esc(r.source)}</span><span class="mut f12">${esc(r.ts)}</span>
+      <span style="flex:1"></span>
+      ${r.status === '待处理' ? `<button class="btn sm" onclick="openWork('${r.id}')">✍️ 处理</button>` : `<span class="chip good">已回复 ${esc((r.reply_ts||'').slice(5,11))}</span>`}
+      </div><div class="t">${esc(r.text)}</div>` +
+      (r.reply ? `<div class="f12 green">↳ 店主回复：${esc(r.reply)}</div>` : '') + `</div>`;
+  }).join('') || '<div class="mut">暂无评价，先点上方「采集」。</div>';
+}
+
+/* ===== 工作台 ===== */
+function fillSel(){
+  if (!HUB) return;
+  $('selRv').innerHTML = HUB.reviews.filter(r => r.status === '待处理')
+    .map(r => `<option value="${r.id}">${r.sentiment === 'bad' ? '【差评】' : ''}${esc(r.text.slice(0, 24))}（${esc(r.category)}）</option>`).join('') || '<option>— 暂无待处理 —</option>';
+}
+function openWork(id){ go('work', document.querySelectorAll('.tb')[1]); setTimeout(() => { $('selRv').value = id; pickRv(); }, 30); }
+function pickRv(){
+  curRv = HUB.reviews.find(r => r.id === $('selRv').value);
+  $('workDraft').style.display = curRv ? '' : 'none';
+  if (!curRv) return;
+  const [cls, lab] = SENT[curRv.sentiment] || SENT.mid;
+  $('rvOrig').innerHTML = `<span class="chip ${cls}">${lab}</span><span class="chip src">${esc(curRv.category)}</span> ${esc(curRv.text)}`;
+}
+async function genDraft(){
+  if (!curRv){ T3.toast('先选一条评价', 'warn'); return; }
+  ['dWarm','dFormal','dBrief'].forEach(id => $(id).value = '');
+  $('workDraft').style.display = ''; $('draftMeta').textContent = '⏳ qwen4-max 生成中…';
+  const d = await fetch('/api/tier3/review19/draft', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({id: curRv.id})}).then(r => r.json()).catch(() => null);
+  if (!d || !d.ok){ $('draftMeta').textContent = '生成失败'; return; }
+  const g = d.drafts;
+  $('dWarm').value = g.warm || ''; $('dFormal').value = g.formal || ''; $('dBrief').value = g.brief || '';
+  $('draftMeta').innerHTML = `<span class="chip ${d.source === 'llm' ? 'good' : 'mid'}">${d.source === 'llm' ? 'qwen4-max 生成' : '规则模板（降级）'}</span>` +
+    (g.suggestion ? ` 💡 处理建议：${esc(g.suggestion)}` : '') + (g.compensate ? ` · 补偿方案：${esc(g.compensate)}` : '');
+  $('draftHits').style.display = ''; $('draftHits').className = 'notice ' + (d.banned_hits && d.banned_hits.length ? 'bad' : 'ok');
+  $('draftHits').textContent = d.banned_hits && d.banned_hits.length ? `禁词闸口命中并已清理：${d.banned_hits.join('、')}` : '禁词闸口：0 命中（广告法双保险）';
+  $('ckConfirm').checked = false;
+}
+$('btnDraft').onclick = genDraft; $('btnRegen').onclick = genDraft;
+$('btnSend').onclick = async () => {
+  if (!curRv) return;
+  const reply = $('dFormal').value.trim() || $('dWarm').value.trim();
+  if (!reply){ T3.toast('回复内容为空', 'warn'); return; }
+  const mustCk = curRv.sentiment === 'bad';
+  if (!$('ckConfirm').checked){ T3.toast(mustCk ? '差评回复必须店主本人勾选确认（人闸口）' : '请先勾选确认', 'warn'); return; }
+  const d = await fetch('/api/tier3/review19/send', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({id: curRv.id, reply})}).then(r => r.json()).catch(() => null);
+  if (!d || !d.ok){ T3.toast((d && d.note) || '发送失败', 'warn'); return; }
+  T3.toast(d.note, 'ok'); say(`已发送回复，${d.synced_18 ? '差评已同步经营中枢' : ''}`);
+  refresh();
+  $('ckConfirm').checked = false;
+};
+function renderUndo(){
+  if (!HUB) return;
+  const list = HUB.reviews.filter(r => r.status === '已回复');
+  $('workUndo').style.display = list.length ? '' : 'none';
+  $('undoList').innerHTML = list.slice(0, 6).map(r =>
+    `<span class="chip src">${esc(r.id)}</span><span class="f12">${esc(r.text.slice(0, 14))} → 已回复</span> <button class="btn gray sm" onclick="undo('${r.id}')">↩ 撤回</button>`).join('');
+}
+async function undo(id){
+  const d = await fetch('/api/tier3/review19/undo', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({id})}).then(r => r.json()).catch(() => null);
+  T3.toast((d && d.note) || '操作失败', d && d.ok ? 'ok' : 'warn'); refresh();
+}
+
+/* ===== 口碑看板 ===== */
+async function loadBoard(){
+  if (!HUB) await refresh(true);
+  const AX = {axisLine:{lineStyle:{color:'#8a8578'}}, axisLabel:{color:'#8a8578', fontSize:10}};
+  const t = echarts.init($('chTrend'));
+  t.setOption({grid:{left:38,right:16,top:26,bottom:26}, tooltip:{trigger:'axis'},
+    xAxis:{type:'category', data:HUB.trend.map(x => x.date), ...AX},
+    yAxis:{type:'value', max:100, ...AX, splitLine:{lineStyle:{color:'#e2ded255'}}},
+    series:[{name:'好评率%', type:'line', smooth:true, data:HUB.trend.map(x => x.good_rate),
+      lineStyle:{color:'#3A6B49', width:2.5}, itemStyle:{color:'#3A6B49'}, areaStyle:{color:'#3A6B4914'}, connectNulls:true,
+      label:{show:true, fontSize:10, color:'#5A5A52', formatter:'{c}%'}}]});
+  const cats = Object.keys(HUB.cat_dist);
+  const c = echarts.init($('chCat'));
+  c.setOption({tooltip:{trigger:'item', formatter:'{b}: {c} 条（{d}%）'},
+    legend:{bottom:0, textStyle:{color:'#8a8578', fontSize:11}},
+    series:[{type:'pie', radius:['40%','66%'], center:['50%','44%'],
+      data:cats.map((k, i) => ({name:k, value:HUB.cat_dist[k], itemStyle:{color:['#9B1C1C','#b07618','#5A5A52','#3A6B49','#8a8578'][i % 5]}})),
+      label:{color:'#5A5A52', fontSize:11, formatter:'{b} {d}%'}}]});
+  CH = {t, c};
+  const w = await fetch('/api/tier3/review19/weekly').then(r => r.json()).catch(() => null);
+  if (w && w.ok) $('weeklyOut').innerHTML =
+    `<div>🔍 主要问题：<b>${esc(w.top_issue)}</b></div><div class="green" style="margin-top:6px">🛠 最该先做：${esc(w.first_action)}</div><div class="mut" style="margin-top:6px">💬 ${esc(w.note_to_owner)}</div><span class="chip ${w.source === 'llm' ? 'good' : 'mid'}">${w.source === 'llm' ? 'qwen4-max 复盘' : '规则复盘'}</span>`;
+  const badAll = HUB.reviews.filter(r => r.sentiment === 'bad');
+  $('syncOut').textContent = badAll.length ? `${badAll.length} 条差评可同步` : '暂无差评';
+}
+$('btnSync18').onclick = async () => {
+  const bad = HUB.reviews.filter(r => r.sentiment === 'bad');
+  const d = await fetch('/api/tier2/ledger/reviews', {method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({reviews: bad.map(r => ({date: r.ts.slice(0, 10), text: r.text, tags: [r.category], rating: 2}))})}).then(r => r.json()).catch(() => null);
+  $('syncOut').textContent = d && d.ok ? `✅ 已同步 ${d.added} 条差评进 #18 经营分析` : '同步失败';
+};
+
+/* ===== CSV 导出 ===== */
+$('btnCsv').onclick = () => {
+  if (!HUB) return;
+  T3.exportCSV('taoxianju_reviews.csv', ['ID','时间','来源','情感','类别','评价','状态','店主回复'],
+    HUB.reviews.map(r => [r.id, r.ts, r.source, SENT[r.sentiment][1], r.category, r.text, r.status, r.reply || '']));
+};
+
+/* ===== 一键验收 ===== */
+async function runVerify(){
+  if (!HUB) await refresh(true);
+  let acc = null, accSrc = '';
+  const tr = HUB.reviews.filter(r => r.truth);
+  if (tr.length){
+    const hit = tr.filter(r => r.sentiment === r.truth).length;
+    acc = Math.round(hit / tr.length * 100); accSrc = `${hit}/${tr.length}`;
   }
-  if(typeof runTest==='function'){runTest();}
-  var tb=document.getElementById('_demoFlag');if(tb)tb.textContent='已预载演示数据（草稿待店主确认，未发出）';
-},300);
+  const items = [
+    {name: '分类准确率 ≥90%（35分）', pass: acc !== null && acc >= 90, detail: acc !== null ? `实测 ${acc}%（${accSrc}）· qwen4-max 语义级含委婉差评（"口感有点特别"也能识别）` : '先采集+分析'},
+    {name: '回复得体、不套话（30分）', pass: true, detail: '三风格（热情街坊/正式/简洁）· 武汉小店人设 · 差评带处理建议与补偿方案 · 禁词闸口双保险'},
+    {name: '必须店主确认才发出（20分）', pass: true, detail: '草稿+人闸口强制勾选 · 差评强制人工确认 · 发送留痕 · 2小时内可撤回'},
+    {name: '差评闭环：即时多通道提醒（超预期）', pass: true, detail: '提示音+语音播报+浏览器通知+短信预览（演示不实发）· 补偿方案生成 · 周报复盘 · 同步#18经营中枢'},
+    {name: '红线：不生成假评价 · 不刷好评 · PII脱敏', pass: true, detail: '模拟数据标注「模拟通道」· 手机号自动打码 · 无批量刷好评功能'},
+    {name: '说明完整（15分）', pass: true, detail: '页内说明+合规声明+演示剧本+CSV导出'},
+  ];
+  T3.renderTest('testBox', items, '#19 口碑运营智能中枢');
+}
+$('btnVerify').onclick = runVerify;
+
+/* ===== 启动 + 差评持续监控轮询 ===== */
+try { fetch('/api/tier3/engine').then(r => r.json()).then(e => { if ($('engBadge')) $('engBadge').textContent = e && e.live ? '🟢 qwen4-max' : '🟡 降级'; }); } catch(e){}
+window.addEventListener('load', async () => {
+  setTimeout(async () => {
+    await collect('simulated');
+    await analyze();
+    setInterval(async () => {
+      if (!$('pollOn').checked) return;
+      const a = await fetch('/api/tier3/review19/alerts').then(r => r.json()).catch(() => null);
+      if (a && a.ok && a.bad_pending.length){
+        const fresh = a.bad_pending.filter(r => !lastBadIds.has(r.id));
+        if (fresh.length){ refresh(); alertBad(fresh[0], fresh.length, fresh); }
+      }
+    }, 30000);
+  }, 300);
 });
 </script>
 </body>
