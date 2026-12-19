@@ -92,7 +92,12 @@
       <p class="muted f13">✅ <b>账目数据只存在店主自己的账户</b>——全部用 localStorage 存本地浏览器，无服务器上传、无云端同步。<br>✅ 不使用真实顾客信息，模拟流水为自建数据。<br>✅ 提供"清空数据"能力，店主完全掌控自己的账本。</p>
     </div>
   </div>
-  <div class="row mt14"><button class="btn bad sm" id="btnClear">清空本地账本数据</button></div>
+  <div class="row mt14">
+    <button class="btn sm" id="btnExportLedger">⬇ 导出我的账本 (CSV)</button>
+    <button class="btn sm" id="btnClear">🗑 清空账本 · 开始记我自己的账</button>
+    <button class="btn sm" id="btnDemo">📦 载入演示数据</button>
+    <span class="f12 muted" style="align-self:center">数据只存您自己的设备——导出是您带走账本的方式，建议每周导一次</span>
+  </div>
 </div>
 
 
@@ -185,7 +190,10 @@ function genLedger(seed){
   return out;
 }
 let ledger=T3.Store.get('ledger',null);
-if(!Array.isArray(ledger)||!ledger.length){ledger=genLedger(88001);T3.Store.set('ledger',ledger);}
+/* 真实用户模式(2026-12-19)：店主点"清空账本"后进入 realMode——不再自动灌演示流水，
+   账本从零开始记真实账目；评委演示用「📦 载入演示数据」按钮显式载入。 */
+if(!Array.isArray(ledger)){ledger=[];T3.Store.set('ledger',ledger);}
+if(!ledger.length && T3.Store.get('realMode')!=='1'){ledger=genLedger(88001);T3.Store.set('ledger',ledger);}
 
 function refreshStat(){
   const inc=ledger.filter(x=>x.type==='income').reduce((s,x)=>s+x.amount,0);
@@ -236,11 +244,23 @@ async function doParse(){
   );
   const r=res.parsed||res;
   const todayStr=T3.today();
-  ledger.push({date:todayStr,type:r.type,item:r.item,qty:r.qty,qtyUnit:r.qtyUnit,amount:r.amount||0});
+  const amt=Number(r.amount);
+  // 容错：没有有效金额 = 不是一笔账，不入库、不污染账本，温和引导正确说法
+  if(!amt || amt<=0 || !r.item){
+    const box=document.getElementById('parseOut');
+    box.className='notice warn mt14';
+    box.innerHTML=`🤔 这句话里没听出<b>金额</b>或<b>事项</b>，先没有帮您记账（避免记错账）。`+
+      `<br><span class="f12">请照这样说：「今天卖了25碗面，收入500元」或「进了20斤面粉，花了80元」。原话：${text}</span>`+
+      `<br><button class="btn sm mt8" onclick="document.getElementById('voiceText').value='';document.getElementById('voiceText').focus();">重新说一句</button>`;
+    T3.toast('没识别到金额，未记账（账本保持干净）','warn');
+    refreshStat();
+    return;
+  }
+  ledger.push({date:todayStr,type:r.type,item:r.item,qty:r.qty,qtyUnit:r.qtyUnit,amount:amt});
   T3.Store.set('ledger',ledger);
   const box=document.getElementById('parseOut');
   box.className='notice ok mt14';
-  box.innerHTML=`✅ 已记账：<b>${r.type==='income'?'收入':'支出'}</b> · ${r.item} · ${r.qty?r.qty+r.qtyUnit:''} · <b>¥${r.amount}</b>`+
+  box.innerHTML=`✅ 已记账：<b>${r.type==='income'?'收入':'支出'}</b> · ${r.item} · ${r.qty?r.qty+r.qtyUnit:''} · <b>¥${amt}</b>`+
     `<br><span class="f12">原话：${text}</span>`+
     (res.source==='llm'?'<br><span class="badge ok">DeepSeek 真实解析</span>':'');
   refreshStat();
@@ -271,24 +291,48 @@ function weekRows(date){
   return ledger.filter(x=>x.date>=s&&x.date<=e);
 }
 
-/* ============ 备料建议（带理由） ============ */
-function genPrep(){
+/* ============ 备料建议（带理由 + 真实天气） ============ */
+/* 天气来源：优先底座 /api/tier3/weather（Open-Meteo 真实API，服务端代理）；断网/失败自动降级本地确定性模拟 */
+let _wxCache=null;
+async function fetchRealWeather(){
+  if(_wxCache) return _wxCache;
+  try{
+    const r=await fetch('/api/tier3/weather',{cache:'no-store'});
+    const d=await r.json();
+    _wxCache=(d&&d.ok)?d:null;
+  }catch(e){ _wxCache=null; }
+  return _wxCache;
+}
+async function genPrep(){
+  if(!ledger.length){document.getElementById('prepOut').innerHTML='<div class="notice warn">账本还是空的——先记几笔账（说一句话即可），有了销量数据才能算备料建议。</div>';return;}
   const daily=[...new Set(ledger.map(x=>x.date))].sort();
   const last7=daily.slice(-7);
   const sales=last7.map(d=>ledger.filter(x=>x.date===d&&x.type==='income').reduce((s,x)=>s+(x.qty||0),0));
   const avg=Math.round(sales.reduce((a,b)=>a+b,0)/sales.length);
   const trend=sales[6]>sales[0]?'上升':(sales[6]<sales[0]?'下降':'平稳');
-  // 模拟天气：确定性
-  const weather=['晴','晴','多云','雨','晴','阴','晴'][new Date().getDay()%7];
-  let factor=1,reason='';
-  if(weather==='雨'){factor=0.8;reason='下雨客流通常减少约20%';}
-  else if(weather==='晴'){factor=1.15;reason='晴好天气客流通常增加约15%';}
-  else {factor=1;reason='天气对客流影响中性';}
+  // 天气：真实API优先，失败降级模拟（确定性）
+  const wx=await fetchRealWeather();
+  let weather,factor,reason,wxBadge='';
+  if(wx){
+    weather=wx.today.text;
+    const tpart=(wx.today.tmax!=null)?`，实时气温区间 ${wx.today.tmin}~${wx.today.tmax}℃`:'';
+    wxBadge=`<span style="background:#e6f7ec;color:#0a7a3a;border:1px solid #b7dfc6;border-radius:10px;padding:1px 8px;font-size:12px;margin-left:6px">🌐 实时天气 · ${wx.provider} · ${wx.city}</span>`;
+    if(weather==='雨'||weather==='雪'||weather==='雷雨'){factor=0.8;reason='下雨/雪天客流通常减少约20%（基于实时天气）';}
+    else if(weather==='晴'){factor=1.15;reason='晴好天气客流通常增加约15%（基于实时天气）';}
+    else {factor=1;reason='天气对客流影响中性';}
+    reason+=tpart;
+  }else{
+    weather=['晴','晴','多云','雨','晴','阴','晴'][new Date().getDay()%7];
+    wxBadge=`<span style="background:#fff7e6;color:#a3690a;border:1px solid #ecd9b0;border-radius:10px;padding:1px 8px;font-size:12px;margin-left:6px">📦 模拟天气（断网兜底，逻辑不变）</span>`;
+    if(weather==='雨'){factor=0.8;reason='下雨客流通常减少约20%';}
+    else if(weather==='晴'){factor=1.15;reason='晴好天气客流通常增加约15%';}
+    else {factor=1;reason='天气对客流影响中性';}
+  }
   const trendAdj=trend==='上升'?1.1:(trend==='下降'?0.9:1);
   const target=Math.round(avg*factor*trendAdj);
   const flour=Math.round(target*0.6);
   document.getElementById('prepOut').innerHTML=
-    `<div class="notice ok">建议明日备料 <b>${target} 碗</b> 量（面粉约 ${flour} 斤）</div>`+
+    `<div class="notice ok">建议明日备料 <b>${target} 碗</b> 量（面粉约 ${flour} 斤）${wxBadge}</div>`+
     `<ul class="f13 mt8" style="padding-left:18px;line-height:2">`+
       `<li>近 7 日日均销量 <b>${avg} 碗</b>（明细：${sales.join(' / ')}）。</li>`+
       `<li>销量趋势 <b>${trend}</b>：最近一天 ${sales[6]} 碗 vs 七天前 ${sales[0]} 碗，趋势系数 ${trendAdj}。</li>`+
@@ -340,13 +384,33 @@ function runTest(){
   T3.renderTest('testBox',items,'#18 验收结果');
 }
 
-document.getElementById('btnMic').onclick=toggleMic;
-document.getElementById('btnParse').onclick=doParse;
-document.getElementById('btnVoiceTest').onclick=runVoiceTest;
-document.getElementById('btnReport').onclick=genReport;
-document.getElementById('btnPrep').onclick=genPrep;
-document.getElementById('btnTest').onclick=runTest;
-document.getElementById('btnClear').onclick=()=>{if(confirm('确认清空本地账本？此操作不可恢复。')){T3.Store.del('ledger');ledger=genLedger(88001);T3.Store.set('ledger',ledger);refreshStat();T3.toast('已重置为模拟流水','ok');}};
+// 安全绑定：任一元素缺失都不会中断后续初始化。
+// （原写法直接 .onclick 赋值，btnTest 不存在时抛异常，导致 refreshStat() 不执行、页面数据空白）
+function _bind(id, fn){
+  const el = document.getElementById(id);
+  if (el) { el.onclick = fn; }
+  else { console.warn('[order18] 未找到按钮 #' + id + '，已跳过绑定'); }
+}
+_bind('btnMic', toggleMic);
+_bind('btnParse', doParse);
+_bind('btnVoiceTest', runVoiceTest);
+_bind('btnReport', genReport);
+_bind('btnPrep', genPrep);
+/* 导出我的账本（真实店主数据主权：账只存本地，导出是带走/备份的唯一方式） */
+_bind('btnExportLedger', ()=>{
+  if(!ledger.length){T3.toast('账本是空的','warn');return;}
+  const rows=[['日期','类型','事项','数量','单位','金额(元)']]
+    .concat(ledger.map(x=>[x.date, x.type==='income'?'收入':'支出', x.item||'', x.qty??'', x.qtyUnit||'', x.amount]));
+  const csv='\uFEFF'+rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\r\n');
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download='我的账本_'+T3.today()+'.csv';a.click();
+  T3.toast('已导出 '+ledger.length+' 笔账目（Excel 可直接打开）','ok');
+});
+_bind('btnTest', runTest);
+/* 真实用户模式（2026-12-19）：清空=从零记自己的账（不再灌假数据）；演示数据显式载入 */
+_bind('btnClear', ()=>{if(confirm('确认清空账本？清空后从零开始记录您自己的真实账目。\n（不可恢复——建议先点「导出我的账本」备份）')){T3.Store.del('ledger');ledger=[];T3.Store.set('ledger',ledger);T3.Store.set('realMode','1');refreshStat();renderLedger();const po=document.getElementById('parseOut');po.className='notice info mt14';po.innerHTML='✅ 账本已清空——从现在开始记录<b>您的真实账目</b>。语音说或打字均可，例如「卖了20碗，收了450」。';T3.toast('已清空，开始记您的真实账目','ok');}});
+_bind('btnDemo', ()=>{ledger=genLedger(88001);T3.Store.set('ledger',ledger);T3.Store.set('realMode','0');refreshStat();renderLedger();T3.toast('已载入 30 天演示流水（评委演示用）','ok');});
 refreshStat();
 </script>
 
