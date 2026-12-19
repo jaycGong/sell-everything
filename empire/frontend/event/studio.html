@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>江岸文化活动运营工作台 · #24</title>
+<style>
+:root{--ink:#5A5A52;--red:#9B1C1C;--paper:#F5F0E6;--green:#3A6B49;--card:#FFFDF7;--line:#E3DCCB;--muted:#8A8A7E}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:"Source Han Sans SC","Microsoft YaHei",sans-serif;background:var(--paper);color:var(--ink);font-size:16px;line-height:1.7}
+.serif{font-family:"Source Han Serif SC","SimSun",serif;font-weight:700}
+.num{font-family:"Barlow Semi Condensed","Arial Narrow",sans-serif;font-weight:700}
+header{background:var(--ink);color:var(--paper);padding:14px 28px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+header h1{font-size:20px;font-family:"Source Han Serif SC","SimSun",serif}
+header .sub{font-size:12px;color:#C9C4B4}
+header nav a{color:#E8E2D2;text-decoration:none;font-size:13px;margin-left:16px;opacity:.85}
+header nav a:hover{opacity:1;text-decoration:underline}
+.badge{display:inline-block;font-size:11px;padding:2px 10px;border-radius:20px;background:rgba(255,255,255,.14);margin-left:10px}
+.layout{display:grid;grid-template-columns:300px 1fr 300px;gap:18px;max-width:1560px;margin:20px auto;padding:0 20px;align-items:start}
+@media(max-width:1100px){.layout{grid-template-columns:1fr}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;box-shadow:0 2px 10px rgba(90,90,82,.06)}
+.panel h2{font-size:16px;margin-bottom:14px;padding-bottom:10px;border-bottom:2px solid var(--paper);display:flex;align-items:center;gap:8px}
+.panel h2 .dot{width:8px;height:8px;border-radius:50%;background:var(--red)}
+label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
+input,select,textarea{width:100%;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:15px;color:var(--ink);font-family:inherit}
+input:focus,select:focus,textarea:focus{outline:2px solid rgba(155,28,28,.25);border-color:var(--red)}
+.tpl-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:4px}
+.tpl{border:1.5px solid var(--line);border-radius:10px;padding:10px 4px;text-align:center;cursor:pointer;background:#fff;transition:all .2s}
+.tpl .ic{font-size:22px}
+.tpl .nm{font-size:13px;margin-top:2px}
+.tpl.on{border-color:var(--red);background:#FBF3EC;box-shadow:0 0 0 3px rgba(155,28,28,.08)}
+.btn{display:inline-block;padding:11px 22px;border:none;border-radius:9px;font-size:15px;cursor:pointer;font-family:inherit;transition:all .2s;text-decoration:none;text-align:center}
+.btn-red{background:var(--red);color:#fff;width:100%;margin-top:18px;font-weight:700}
+.btn-red:hover{background:#7F1616;transform:translateY(-1px)}
+.btn-red:disabled{background:#C4B9A8;cursor:wait;transform:none}
+.btn-ghost{background:#fff;border:1px solid var(--line);color:var(--ink);font-size:13px;padding:8px 14px}
+.btn-ghost:hover{border-color:var(--ink)}
+.btn-green{background:var(--green);color:#fff;font-size:13px;padding:8px 14px}
+.tabs{display:flex;gap:4px;border-bottom:2px solid var(--paper);margin-bottom:16px;flex-wrap:wrap}
+.tab{padding:9px 18px;font-size:14px;cursor:pointer;border-radius:9px 9px 0 0;color:var(--muted);border:1px solid transparent;border-bottom:none}
+.tab.on{background:#fff;color:var(--red);font-weight:700;border-color:var(--line);position:relative;top:2px}
+.tabpage{display:none;animation:fadein .5s ease}
+.tabpage.on{display:block}
+@keyframes fadein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.empty{padding:70px 20px;text-align:center;color:var(--muted)}
+.empty .big{font-size:44px;margin-bottom:12px}
+.kv{display:flex;gap:10px;margin:6px 0;font-size:14px}
+.kv b{color:var(--red);white-space:nowrap}
+h3.sec{font-size:15px;margin:18px 0 8px;color:var(--ink);border-left:4px solid var(--red);padding-left:10px}
+table{width:100%;border-collapse:collapse;font-size:13.5px;background:#fff;border-radius:8px;overflow:hidden}
+th{background:var(--ink);color:var(--paper);padding:8px 10px;text-align:left;font-weight:500;font-size:12.5px}
+td{padding:8px 10px;border-bottom:1px solid var(--paper);vertical-align:top}
+tr:last-child td{border-bottom:none}
+.risk{background:#fff;border:1px solid var(--line);border-left:4px solid var(--green);border-radius:8px;padding:10px 14px;margin:8px 0;font-size:13.5px}
+.risk b{color:var(--green)}
+.copybox{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:10px 0;font-size:14px;white-space:pre-wrap;position:relative}
+.copybox .ch{font-size:12px;color:var(--red);font-weight:700;margin-bottom:6px}
+.copybox button{position:absolute;top:10px;right:10px;font-size:11px;padding:3px 10px;border:1px solid var(--line);background:var(--paper);border-radius:6px;cursor:pointer;color:var(--ink)}
+.budget-total{display:flex;justify-content:space-between;align-items:center;background:var(--ink);color:var(--paper);border-radius:10px;padding:12px 18px;margin-top:12px}
+.budget-total .num{font-size:26px}
+.over-warn{background:#FBEDE7;border:1.5px solid var(--red);border-radius:10px;padding:12px 16px;margin-top:10px;font-size:13.5px;color:var(--red)}
+.opt-tip{font-size:12.5px;color:var(--ink);margin-top:6px;padding-left:14px;position:relative}
+.opt-tip::before{content:"💡";position:absolute;left:-4px}
+.advice{background:#F0F4EE;border:1px solid #D5E0D0;border-radius:10px;padding:10px 14px;margin:8px 0;font-size:13.5px}
+.advice b{color:var(--green)}
+.statgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0}
+.stat{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px;text-align:center}
+.stat .num{font-size:26px;color:var(--red)}
+.stat .lb{font-size:12px;color:var(--muted)}
+.imgcard{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0}
+.imgcard img{width:100%;border-radius:8px;display:block}
+.imgcard .cap{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:13px}
+.imgrow{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:14px;align-items:start}
+@media(max-width:900px){.imgrow{grid-template-columns:1fr}}
+.progress{height:8px;background:var(--paper);border-radius:6px;overflow:hidden;margin:14px 0}
+.progress .bar{height:100%;background:linear-gradient(90deg,var(--green),var(--red));width:0%;transition:width .4s ease;border-radius:6px}
+.statusline{font-size:13px;color:var(--muted);min-height:22px}
+.pill{display:inline-block;font-size:11.5px;padding:2px 10px;border-radius:20px;margin-left:8px}
+.pill.draft{background:#EFE9DA;color:var(--muted)}
+.pill.live{background:#E4EEE2;color:var(--green)}
+.pill.closed{background:#EEE;color:#777}
+.evt-item{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border:1px solid var(--line);border-radius:9px;margin:6px 0;cursor:pointer;background:#fff;font-size:13.5px}
+.evt-item:hover{border-color:var(--red)}
+.evt-item.cur{border-color:var(--red);background:#FBF3EC}
+.eco{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:8px 0;font-size:13.5px}
+.eco a{color:var(--red)}
+.qrbox{text-align:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin:10px 0}
+.qrbox img{width:180px;height:180px}
+.toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:11px 26px;border-radius:30px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:99;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+.toast.show{opacity:1}
+.small{font-size:12px;color:var(--muted)}
+a{color:var(--red)}
+.footer{max-width:1560px;margin:10px auto 30px;padding:0 20px;font-size:12px;color:var(--muted);text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>🏮 江岸街区文化活动 · AI运营系统 <span class="badge">#24 · SPU人机分工</span></h1>
+    <div class="sub">主题输入 → 方案策划 → 物料生成 → 报名管理 → 活动提醒 → 复盘总结 · 全链路闭环</div>
+  </div>
+  <nav>
+    <a href="/event/about">📖 一页说明</a>
+    <a href="/event/checkin" id="nav-checkin">✅ 签到核销</a>
+    <a href="/api/tier5/audit/export?order=%2324">🧾 审计CSV</a>
+    <a href="javascript:void(0)" onclick="runValidate()">🎯 一键验收</a>
+  </nav>
+</header>
+
+<div class="layout">
+  <!-- 左：主题参数输入 -->
+  <div>
+    <div class="panel">
+      <h2><span class="dot"></span>活动参数（人定策略）</h2>
+      <label>活动主题 *</label>
+      <input id="p-theme" value="江岸老街市集" placeholder="如：黎黄陂路老街故事会">
+      <label>活动类型（4类江岸高频模板）</label>
+      <div class="tpl-row" id="tpl-row">
+        <div class="tpl on" data-t="市集"><div class="ic">🏮</div><div class="nm">市集</div></div>
+        <div class="tpl" data-t="展览"><div class="ic">🖼</div><div class="nm">展览</div></div>
+        <div class="tpl" data-t="讲座"><div class="ic">🎙</div><div class="nm">讲座</div></div>
+        <div class="tpl" data-t="手作"><div class="ic">🧶</div><div class="nm">手作</div></div>
+      </div>
+      <label>活动日期 *</label>
+      <input id="p-date" type="date">
+      <label>预计规模（人）</label>
+      <input id="p-scale" type="number" value="60" min="10" max="500">
+      <label>预算上限（元，0=不设限）</label>
+      <input id="p-budget" type="number" value="3000" min="0">
+      <label>活动地点</label>
+      <input id="p-place" value="江岸区黎黄陂路街区">
+      <button class="btn btn-red" id="btn-plan" onclick="genPlan()">⚡ AI 生成完整策划案</button>
+      <div class="statusline" id="plan-status" style="margin-top:10px"></div>
+      <div class="small" style="margin-top:8px">引擎：qwen4-max（markyin）· LLM不可用时4类模板确定性兜底，绝不空手</div>
+    </div>
+    <div class="panel" style="margin-top:16px">
+      <h2><span class="dot"></span>我的活动</h2>
+      <div id="evt-list"><div class="small">加载中…</div></div>
+    </div>
+  </div>
+
+  <!-- 中：方案预览四标签 -->
+  <div class="panel" style="min-height:640px">
+    <div id="cur-head" style="display:none;margin-bottom:12px">
+      <span class="serif" style="font-size:20px" id="cur-theme"></span>
+      <span class="pill draft" id="cur-status">草稿</span>
+      <div class="small" id="cur-meta"></div>
+    </div>
+    <div class="tabs" id="tabs" style="display:none">
+      <div class="tab on" data-p="plan">📋 策划案</div>
+      <div class="tab" data-p="material">🎨 物料</div>
+      <div class="tab" data-p="signup">📝 报名</div>
+      <div class="tab" data-p="budget">💰 预算</div>
+      <div class="tab" data-p="review">📊 复盘</div>
+    </div>
+    <div id="tab-empty" class="empty"><div class="big">🏮</div>输入活动主题，点击「AI 生成完整策划案」<br><span class="small">10秒出可执行方案 · 4类江岸高频活动模板加持</span></div>
+
+    <div class="tabpage on" id="page-plan"></div>
+
+    <div class="tabpage" id="page-material">
+      <button class="btn btn-red" style="width:auto;margin-top:0" id="btn-assets" onclick="genAssets()">🎨 一键生成全套物料（海报+分享卡+邀请函）</button>
+      <span class="small" style="margin-left:10px">wan2.7-image-pro 出画面 · 版式确定性排版 · 双AI标识合规</span>
+      <div class="progress" id="asset-prog" style="display:none"><div class="bar" id="asset-bar"></div></div>
+      <div class="statusline" id="asset-status"></div>
+      <div id="asset-view"></div>
+      <h3 class="sec">三版渠道文案（策划案联动）</h3>
+      <div id="copy-view"></div>
+    </div>
+
+    <div class="tabpage" id="page-signup">
+      <div id="signup-admin"></div>
+    </div>
+
+    <div class="tabpage" id="page-budget"><div id="budget-view"></div></div>
+
+    <div class="tabpage" id="page-review">
+      <h3 class="sec">导入现场数据 → 生成一页小结</h3>
+      <label>现场散客补充人数（报名系统外到场）</label>
+      <input id="rv-extra" type="number" value="0" min="0" style="max-width:200px">
+      <label>观众反馈原文（可选，AI将提炼好评点与问题）</label>
+      <textarea id="rv-feedback" rows="3" placeholder="如：讲解很好，希望手作场次更多；签到很快…"></textarea>
+      <button class="btn btn-red" style="width:auto" onclick="genReview()">📊 生成复盘小结</button>
+      <span class="statusline" id="rv-status" style="margin-left:10px"></span>
+      <div id="review-view"></div>
+    </div>
+  </div>
+
+  <!-- 右：AI助手建议 -->
+  <div>
+    <div class="panel">
+      <h2><span class="dot"></span>AI 助手 · 风险与建议</h2>
+      <div id="advice-view"><div class="small">生成策划案后，这里自动给出落地建议、风险提示与超支预警。</div></div>
+    </div>
+    <div class="panel" style="margin-top:16px">
+      <h2><span class="dot"></span>T04 生态联动</h2>
+      <button class="btn btn-ghost" style="width:100%" onclick="genEco()">🔗 联动 #22文创 / #23导览 / #30市集</button>
+      <div id="eco-view"><div class="small" style="margin-top:8px">活动周边一键出文创图案方案；现场导览接老街讲解；招募同步市集店铺。</div></div>
+    </div>
+    <div class="panel" style="margin-top:16px">
+      <h2><span class="dot"></span>引擎状态</h2>
+      <div id="engine-view" class="small">探测中…</div>
+    </div>
+  </div>
+</div>
+<div class="footer">sell-everything 底座 · LLM qwen4-max / 图片 wan2.7-image-pro（llm.markyin.com）· 字体思源宋体/黑体+Barlow（OFL商用免费）· 全链路 EventLog 审计</div>
+<div class="toast" id="toast"></div>
+
+<script>
+let EID = new URLSearchParams(location.search).get('eid') || '';
+let EV = null;
+const $ = id => document.getElementById(id);
+const esc = s => String(s??'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(s){const t=$('toast');t.textContent=s;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2600);}
+async function api(path, opt){const r=await fetch(path,opt);const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.detail||r.status);return d;}
+function post(path, body){return api(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})});}
+
+// 日期默认：下周六
+(function(){const d=new Date();d.setDate(d.getDate()+((6-d.getDay()+7)%7||7));$('p-date').value=d.toISOString().slice(0,10);})();
+
+document.querySelectorAll('.tpl').forEach(el=>el.onclick=()=>{document.querySelectorAll('.tpl').forEach(x=>x.classList.remove('on'));el.classList.add('on');});
+document.querySelectorAll('.tab').forEach(el=>el.onclick=()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));el.classList.add('on');
+  document.querySelectorAll('.tabpage').forEach(x=>x.classList.remove('on'));$('page-'+el.dataset.p).classList.add('on');
+  if(el.dataset.p==='signup'&&EID)loadSignupAdmin();
+});
+
+async function loadEngine(){try{const d=await api('/api/tier5/engine');$('engine-view').innerHTML=`LLM：<b>${esc(d.engine.provider||'auto')}</b> / ${esc(d.engine.model)}<br>图片：wan2.7-image-pro · 并发闸×2<br>状态：${d.llm_live?'✅ 在线':'⚠️ 降级模板模式'}`;}catch(e){$('engine-view').textContent='引擎探测失败';}}
+async function loadList(){
+  try{const d=await api('/api/event/list');
+    $('evt-list').innerHTML=d.events.length?d.events.map(e=>`<div class="evt-item ${e.event_id===EID?'cur':''}" onclick="openEvent('${e.event_id}')"><span>${e.icon} ${esc(e.theme)}<br><span class="small">${esc(e.date||'')} · 报名${e.reg_count} · 签到${e.checked_in}</span></span><span class="pill ${e.status}">${({draft:'草稿',live:'报名中',closed:'已复盘'})[e.status]||e.status}</span></div>`).join(''):'<div class="small">还没有活动，先生成一个吧</div>';
+  }catch(e){$('evt-list').innerHTML='<div class="small">列表加载失败</div>';}
+}
+
+async function genPlan(){
+  const btn=$('btn-plan');btn.disabled=true;btn.textContent='⏳ AI 策划中（约30–90秒）…';
+  $('plan-status').textContent='需求拆解 → 模板匹配 → qwen4-max 结构化生成…';
+  try{
+    const d=await post('/api/event/plan',{
+      theme:$('p-theme').value,type:document.querySelector('.tpl.on').dataset.t,
+      date:$('p-date').value,scale:+$('p-scale').value||60,budget:+$('p-budget').value||0,place:$('p-place').value});
+    EID=d.event_id;history.replaceState(null,'','/event/studio?eid='+EID);
+    $('plan-status').textContent=`✅ 已生成（${d.source==='llm'?'qwen4-max 实时生成':'模板兜底'}）`;
+    await openEvent(EID);loadList();toast('策划案已生成：'+EID);
+  }catch(e){$('plan-status').textContent='❌ '+e.message;toast('生成失败：'+e.message);}
+  btn.disabled=false;btn.textContent='⚡ AI 生成完整策划案';
+}
+
+async function openEvent(eid){
+  EID=eid;const d=await api('/api/event/'+eid);EV=d;
+  $('tab-empty').style.display='none';$('tabs').style.display='flex';$('cur-head').style.display='block';
+  $('cur-theme').textContent=d.icon+' '+d.theme;
+  const st=$('cur-status');st.className='pill '+d.status;st.textContent=({draft:'草稿·待审批',live:'报名中',closed:'已复盘'})[d.status]||d.status;
+  $('cur-meta').textContent=`${d.event_id} · ${d.params.date} · ${d.params.place} · 限${d.capacity}人 · 来源:${d.source==='llm'?'LLM实时':'模板'}`;
+  $('nav-checkin').href='/event/checkin?eid='+eid;
+  renderPlan(d);renderBudget(d);renderCopy(d);renderAdvice(d);renderAssets(d);renderReview(d);
+  if(d.ecosystem)renderEco(d.ecosystem);
+  loadList();
+}
+
+function renderPlan(d){
+  const p=d.plan;
+  $('page-plan').innerHTML=`
+    <div class="kv"><b>口号</b><span class="serif">${esc(p.slogan)}</span></div>
+    <div class="kv"><b>理念</b><span>${esc(p.concept)}</span></div>
+    <div class="kv"><b>人群</b><span>${esc(p.audience)}</span></div>
+    <h3 class="sec">分时段流程表（${p.timeline.length}个环节）</h3>
+    <table><tr><th style="width:70px">时间</th><th>环节</th><th style="width:120px">负责人</th><th style="width:150px">物料/注意</th></tr>
+    ${p.timeline.map(t=>`<tr><td class="num">${esc(t.time)}</td><td>${esc(t.what)}</td><td>${esc(t.owner||'')}</td><td class="small">${esc(t.material||'')}</td></tr>`).join('')}</table>
+    <h3 class="sec">岗位分工（人定审批 · AI执行）</h3>
+    <table><tr><th>岗位</th><th>负责方</th></tr>${(p.roles||d.plan.roles||[]).map(r=>`<tr><td>${esc(r.role)}</td><td>${esc(r.who)}</td></tr>`).join('')||'<tr><td colspan=2 class="small">见模板骨架</td></tr>'}</table>
+    <h3 class="sec">宣传渠道优先级（江岸本地适配）</h3>
+    ${(p.channels||[]).map((c,i)=>`<div class="kv"><b>${i+1}</b><span>${esc(c)}</span></div>`).join('')}
+    <h3 class="sec">风险预案（四类全覆盖）</h3>
+    ${p.risks.map(r=>`<div class="risk"><b>${esc(r.type)}</b> · ${esc(r.plan)}</div>`).join('')}
+    <div style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap">
+      ${d.status==='draft'?`<button class="btn btn-green" onclick="approve()">✅ 审批方案并开放报名（人定闸口）</button>`:`<span class="pill live">已审批开放</span>`}
+      <a class="btn btn-ghost" href="/event/${d.event_id}" target="_blank">📱 打开报名H5</a>
+      <a class="btn btn-ghost" href="/event/checkin?eid=${d.event_id}" target="_blank">✅ 签到核销台</a>
+    </div>`;
+}
+
+function renderBudget(d){
+  const b=d.budget;
+  $('budget-view').innerHTML=`
+    <div class="small">预算为确定性核算：数量×单价，随规模（基准60人）自动缩放；LLM 不参与算钱。</div>
+    <table style="margin-top:10px"><tr><th>分类</th><th>项目</th><th>数量</th><th>单价</th><th>小计</th></tr>
+    ${b.items.map(i=>`<tr><td>${esc(i.cat)}</td><td>${esc(i.item)}</td><td class="num">${i.qty}${esc(i.unit)}</td><td class="num">¥${i.price}</td><td class="num">¥${i.amount}</td></tr>`).join('')}</table>
+    <div class="budget-total"><span>预算合计（上限 ${b.cap?('¥'+b.cap):'未设定'}）</span><span class="num">¥${b.total}</span></div>
+    ${b.over?`<div class="over-warn"><b>⚠️ 超支预警：</b>超出上限 ¥${b.gap}，建议优化：<br>${b.optimize.map(t=>`<div class="opt-tip">${esc(t.item)}：${esc(t.tip)}（约省¥${t.save}）</div>`).join('')}</div>`:'<div class="advice" style="margin-top:10px"><b>✅ 预算健康</b> · 未超上限，物料随规模自动缩放</div>'}`;
+}
+
+function renderCopy(d){
+  const c=d.plan.copy;
+  const box=(ch,txt)=>`<div class="copybox"><div class="ch">${ch}</div><button onclick="navigator.clipboard.writeText(this.nextElementSibling.textContent);toast('已复制')">复制</button><span>${esc(txt)}</span></div>`;
+  $('copy-view').innerHTML=box('小红书版',c.xhs)+box('朋友圈版',c.moments)+box('社群通知版',c.group)+box('邀请函正文（可替换嘉宾）',d.plan.invite);
+}
+
+function renderAdvice(d){
+  const p=d.plan,b=d.budget;
+  let html=(p.advice||[]).map(a=>`<div class="advice"><b>建议</b> · ${esc(a)}</div>`).join('');
+  html+=`<div class="risk"><b>关键风险</b> · ${esc((p.risks[0]||{}).plan||'')}</div>`;
+  if(b.over)html+=`<div class="over-warn">⚠️ 预算超支 ¥${b.gap}，详见「预算」页优化建议</div>`;
+  html+=`<div class="advice"><b>提醒策略</b> · 报名即时确认；活动前1天定时引擎自动提醒（5分钟一轮，重启自动恢复）；也可在报名页手动补发。</div>`;
+  $('advice-view').innerHTML=html;
+}
+
+function renderAssets(d){
+  const a=d.assets||{};
+  if(!a.poster){$('asset-view').innerHTML='<div class="small" style="margin-top:10px">尚未生成。点击上方按钮，约1–2分钟出全套。</div>';return;}
+  $('asset-status').textContent=`✅ 物料已生成 · 画面来源：${a.art_source} · ${a.generated_at}`;
+  $('asset-view').innerHTML=`<div class="imgrow" style="margin-top:12px">
+    <div class="imgcard"><img src="${a.poster}?t=${Date.now()}"><div class="cap"><span>A3主视觉海报</span><span><a href="${a.poster}" download>下载</a> · <a href="/api/event/${EID}/print">印刷PDF</a></span></div></div>
+    <div class="imgcard"><img src="${a.share}"><div class="cap"><span>社群分享卡</span><a href="${a.share}" download>下载</a></div></div>
+    <div class="imgcard"><img src="${a.invite}"><div class="cap"><span>邀请函</span><a href="${a.invite}" download>下载</a></div></div>
+  </div><div class="small">全部物料已加显式「AI生成」角标 + EXIF隐式AIGC标识（双标识合规）。</div>`;
+}
+
+async function genAssets(){
+  if(!EID)return toast('请先生成策划案');
+  const btn=$('btn-assets');btn.disabled=true;
+  $('asset-prog').style.display='block';let pct=0;
+  const timer=setInterval(()=>{pct=Math.min(92,pct+Math.random()*7);$('asset-bar').style.width=pct+'%';},1200);
+  $('asset-status').textContent='wan2.7-image-pro 生成主视觉 → 确定性排版 → 双AI标识…';
+  try{
+    const d=await post('/api/event/'+EID+'/assets',{force:true});
+    clearInterval(timer);$('asset-bar').style.width='100%';
+    EV.assets=d.assets;renderAssets(EV);toast('全套物料已生成');
+  }catch(e){clearInterval(timer);$('asset-status').textContent='❌ '+e.message;}
+  btn.disabled=false;setTimeout(()=>{$('asset-prog').style.display='none';$('asset-bar').style.width='0%';},800);
+}
+
+async function approve(){
+  try{await post('/api/event/'+EID+'/approve',{approver:'运营负责人'});toast('已审批，报名通道开放');openEvent(EID);}catch(e){toast(e.message);}
+}
+
+async function loadSignupAdmin(){
+  if(!EID)return;
+  const d=await api('/api/event/'+EID+'/registrations');
+  const ev=EV;
+  $('signup-admin').innerHTML=`
+    ${ev.status==='draft'?'<div class="over-warn">方案未审批，报名未开放。请到「策划案」页点审批。</div>':''}
+    <div class="statgrid">
+      <div class="stat"><div class="num">${d.seats_used}</div><div class="lb">已报名（人）</div></div>
+      <div class="stat"><div class="num">${Math.max(0,d.capacity-d.seats_used)}</div><div class="lb">余位</div></div>
+      <div class="stat"><div class="num">${d.reminded}</div><div class="lb">提醒触达</div></div>
+      <div class="stat"><div class="num">${d.checked_in}</div><div class="lb">已签到（单）</div></div>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin:10px 0">
+      <a class="btn btn-ghost" href="/event/${EID}" target="_blank">📱 报名H5</a>
+      <a class="btn btn-ghost" href="/api/event/${EID}/export">📥 导出Excel</a>
+      <button class="btn btn-ghost" onclick="sendRemind()">🔔 立即补发提醒</button>
+      <button class="btn btn-ghost" onclick="addField()">➕ 自定义字段</button>
+      <button class="btn btn-ghost" onclick="loadSignupAdmin()">🔄 刷新</button>
+    </div>
+    <div class="qrbox"><img src="/api/event/${EID}/qrcode?kind=signup"><div class="small">扫码报名（自动识别外网域名，手机可直接扫）</div></div>
+    <h3 class="sec">报名明细（手机号脱敏展示，导出为全量）</h3>
+    <table><tr><th>票号</th><th>姓名</th><th>手机号</th><th>人数</th><th>身份</th><th>提醒</th><th>签到</th></tr>
+    ${d.registrations.map(r=>`<tr><td class="num">${esc(r.ticket)}</td><td>${esc(r.name)}</td><td>${esc(r.phone)}</td><td>${r.count}</td><td>${esc(r.identity||'—')}</td><td>${r.reminded_at?'✅':'—'}</td><td>${r.checked_in?'✅':'—'}</td></tr>`).join('')||'<tr><td colspan=7 class="small">暂无报名</td></tr>'}</table>
+    ${d.waitlist_count?`<div class="small" style="margin-top:8px">候补 ${d.waitlist_count} 人（导出Excel含候补sheet）</div>`:''}`;
+}
+
+async function sendRemind(){
+  try{const d=await post('/api/event/'+EID+'/remind');toast(`已发送 ${d.sent} 条提醒`);loadSignupAdmin();}catch(e){toast(e.message);}
+}
+async function addField(){
+  const label=prompt('新字段名称（如： dietary 忌口 / 是否需要停车位）');if(!label)return;
+  try{await post('/api/event/'+EID+'/fields',{label});toast('字段已添加，报名H5即时生效');loadSignupAdmin();}catch(e){toast(e.message);}
+}
+
+async function genReview(){
+  if(!EID)return toast('请先生成策划案');
+  $('rv-status').textContent='统计核算 + AI 分析中…';
+  try{
+    const d=await post('/api/event/'+EID+'/review',{onsite_extra:+$('rv-extra').value||0,feedback:$('rv-feedback').value});
+    $('rv-status').textContent='✅ 已生成';renderReviewData(d.review);loadList();
+  }catch(e){$('rv-status').textContent='❌ '+e.message;}
+}
+function renderReview(d){if(d.review)renderReviewData(d.review);}
+function renderReviewData(rv){
+  const s=rv.stats,i=rv.insight;
+  $('review-view').innerHTML=`
+    <div class="statgrid" style="margin-top:16px">
+      <div class="stat"><div class="num">${s.registered_people}</div><div class="lb">报名（人）</div></div>
+      <div class="stat"><div class="num">${s.attended}</div><div class="lb">到场（人）</div></div>
+      <div class="stat"><div class="num">${s.attendance_rate}%</div><div class="lb">到场率</div></div>
+      <div class="stat"><div class="num">¥${s.cost_per_attendee??'—'}</div><div class="lb">人均成本</div></div>
+    </div>
+    <h3 class="sec">活动亮点</h3>${i.highlights.map(h=>`<div class="advice"><b>亮点</b> · ${esc(h)}</div>`).join('')}
+    <h3 class="sec">问题分析</h3>${i.issues.map(h=>`<div class="risk" style="border-left-color:var(--red)"><b style="color:var(--red)">问题</b> · ${esc(h)}</div>`).join('')}
+    <h3 class="sec">下一次优化</h3>${i.next.map(h=>`<div class="advice">${esc(h)}</div>`).join('')}
+    <div class="copybox"><div class="ch">一句话总结</div><span>${esc(i.one_line)}</span></div>
+    <a class="btn btn-green" href="/api/event/${EID}/review/pdf">📄 下载一页小结PDF（含数据图表）</a>
+    <span class="small" style="margin-left:8px">分析来源：${rv.source==='llm'?'qwen4-max':'确定性规则'}</span>`;
+}
+
+async function genEco(){
+  if(!EID)return toast('请先生成策划案');
+  $('eco-view').innerHTML='<div class="small" style="margin-top:8px">联动生成中（#22图案引擎实时出方案）…</div>';
+  try{
+    const d=await post('/api/event/'+EID+'/ecosystem');renderEco(d.ecosystem);
+  }catch(e){$('eco-view').innerHTML='<div class="small">❌ '+esc(e.message)+'</div>';}
+}
+function renderEco(e){
+    $('eco-view').innerHTML=`
+      <div class="eco"><b>#22 文创周边</b>（${e.culture_source==='llm'?'LLM实时':'模板'}）<br>${e.culture_designs.map(x=>`${esc(x.name)} <span class="small">${esc(x.tagline)}</span>`).join('<br>')}<br><a href="/static/tier5/order22.html" target="_blank">→ 出印刷稿</a></div>
+      <div class="eco"><b>#23 现场导览</b><br><a href="${e.guide_url}" target="_blank">→ 老街故事讲解（10栋建筑·中英双语·有出处）</a></div>
+      <div class="eco"><b>#30 市集店铺</b><br>${e.opc_shops.length?e.opc_shops.map(s=>`<a href="${s.url}" target="_blank">${esc(s.name)}</a>`).join(' · '):'暂无在营店铺'}<br><a href="${e.opc_create_url}" target="_blank">→ 一句话开店（活动招募同步）</a></div>`;
+}
+
+async function runValidate(){
+  toast('一键验收执行中（真实跑全链路）…');
+  try{const d=await post('/api/event/validate');
+    alert(`官方验收 ${d.passed}/${d.total} 项通过（${d.pct}%）\n\n`+d.checks.map(c=>`${c.pass?'✅':'❌'} ${c.name}\n   ${c.detail}`).join('\n\n'));
+    loadList();
+  }catch(e){toast('验收失败：'+e.message);}
+}
+
+loadEngine();loadList();
+if(EID)openEvent(EID).catch(()=>{EID='';});
+</script>
+</body>
+</html>

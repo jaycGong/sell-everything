@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>签到核销台 · 江岸文化活动</title>
+<style>
+:root{--ink:#5A5A52;--red:#9B1C1C;--paper:#F5F0E6;--green:#3A6B49;--line:#E3DCCB;--muted:#8A8A7E}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:"Source Han Sans SC","Microsoft YaHei",sans-serif;background:var(--paper);color:var(--ink);font-size:16px;line-height:1.7}
+.wrap{max-width:520px;margin:0 auto;padding:24px 18px}
+h1{font-family:"Source Han Serif SC","SimSun",serif;font-size:24px;text-align:center;margin-bottom:4px}
+.sub{text-align:center;font-size:13px;color:var(--muted);margin-bottom:20px}
+.card{background:#FFFDF7;border:1px solid var(--line);border-radius:14px;padding:22px 20px}
+label{font-size:13px;color:var(--muted);display:block;margin-bottom:6px}
+input{width:100%;padding:14px;border:1.5px solid var(--line);border-radius:10px;font-size:22px;letter-spacing:3px;text-transform:uppercase;font-family:"Barlow Semi Condensed",monospace;text-align:center;color:var(--ink)}
+input:focus{outline:2px solid rgba(155,28,28,.3);border-color:var(--red)}
+button{width:100%;padding:14px;background:var(--green);color:#fff;border:none;border-radius:11px;font-size:17px;font-weight:700;margin-top:14px;cursor:pointer;font-family:inherit}
+button:active{transform:scale(.98)}
+.result{margin-top:16px;border-radius:12px;padding:16px;font-size:15px;display:none;text-align:center;animation:pop .35s ease}
+@keyframes pop{from{transform:scale(.94);opacity:0}to{transform:scale(1);opacity:1}}
+.result.ok{display:block;background:#E4EEE2;border:1.5px solid var(--green);color:var(--green)}
+.result.bad{display:block;background:#FBEDE7;border:1.5px solid var(--red);color:var(--red)}
+.result .big{font-size:22px;font-weight:700}
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:18px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px;text-align:center}
+.stat .n{font-size:26px;font-weight:700;color:var(--red);font-family:"Barlow Semi Condensed",sans-serif}
+.stat .l{font-size:12px;color:var(--muted)}
+.hint{font-size:12.5px;color:var(--muted);margin-top:16px;text-align:center}
+a{color:var(--red)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>✅ 现场签到核销台</h1>
+  <div class="sub" id="evt-name">江岸街区文化活动</div>
+  <div class="card">
+    <label>输入或扫描报名票号（JA开头6位）</label>
+    <input id="ticket" placeholder="JA······" maxlength="8" autofocus>
+    <button onclick="checkin()">核销签到</button>
+    <div class="result" id="result"></div>
+    <div class="stats">
+      <div class="stat"><div class="n" id="s-att">0</div><div class="l">已到场（人）</div></div>
+      <div class="stat"><div class="n" id="s-reg">0</div><div class="l">报名（人）</div></div>
+      <div class="stat"><div class="n" id="s-rate">0%</div><div class="l">到场率</div></div>
+    </div>
+  </div>
+  <div class="hint">扫码枪对准票号二维码即可自动录入 · 防重复核销 · 每笔核销落审计日志<br><a href="/event/studio" id="back">← 返回运营工作台</a></div>
+</div>
+<script>
+const EID=new URLSearchParams(location.search).get('eid')||'';
+const $=id=>document.getElementById(id);
+async function refresh(){
+  if(!EID)return;
+  try{
+    const d=await(await fetch('/api/event/'+EID+'/registrations')).json();
+    const att=d.registrations.filter(r=>r.checked_in).reduce((a,r)=>a+(r.count||1),0);
+    $('s-att').textContent=att;$('s-reg').textContent=d.seats_used;
+    $('s-rate').textContent=(d.seats_used?Math.round(att/d.seats_used*100):0)+'%';
+    const ev=await(await fetch('/api/event/'+EID)).json();
+    $('evt-name').textContent=ev.icon+' '+ev.theme+' · '+EID;
+    $('back').href='/event/studio?eid='+EID;
+  }catch(e){}
+}
+async function checkin(){
+  const t=$('ticket').value.trim();
+  if(!t||!EID)return;
+  const r=$('result');
+  try{
+    const d=await(await fetch('/api/event/'+EID+'/checkin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:t})})).json();
+    if(d.ok){r.className='result ok';r.innerHTML=`<div class="big">✓ ${d.name}（${d.count}人）</div>核销成功 · 当前到场 ${d.attended}/${d.total} 人`;}
+    else{r.className='result bad';r.innerHTML=`<div class="big">✕ 核销失败</div>${d.reason}`;}
+  }catch(e){r.className='result bad';r.textContent='网络错误，请重试';}
+  $('ticket').value='';$('ticket').focus();refresh();
+}
+$('ticket').addEventListener('keydown',e=>{if(e.key==='Enter')checkin();});
+if(!EID)$('evt-name').textContent='请从工作台进入（URL需带 ?eid=活动编号）';
+refresh();setInterval(refresh,15000);
+</script>
+</body>
+</html>

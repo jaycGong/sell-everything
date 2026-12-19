@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>一页说明 · 江岸文化活动AI运营系统 #24</title>
+<style>
+:root{--ink:#5A5A52;--red:#9B1C1C;--paper:#F5F0E6;--green:#3A6B49;--line:#E3DCCB;--muted:#8A8A7E}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:"Source Han Sans SC","Microsoft YaHei",sans-serif;background:var(--paper);color:var(--ink);font-size:15px;line-height:1.8}
+.wrap{max-width:880px;margin:0 auto;padding:30px 22px 60px}
+h1{font-family:"Source Han Serif SC","SimSun",serif;font-size:28px;margin-bottom:6px}
+.sub{color:var(--muted);font-size:13.5px;margin-bottom:24px}
+h2{font-size:18px;margin:28px 0 12px;border-left:5px solid var(--red);padding-left:12px;font-family:"Source Han Serif SC","SimSun",serif}
+.card{background:#FFFDF7;border:1px solid var(--line);border-radius:12px;padding:18px 22px;margin:10px 0}
+table{width:100%;border-collapse:collapse;font-size:13.5px;background:#fff;margin:10px 0}
+th{background:var(--ink);color:var(--paper);padding:8px 12px;text-align:left;font-weight:500}
+td{padding:8px 12px;border-bottom:1px solid var(--paper);vertical-align:top}
+.steps{counter-reset:s}
+.step{display:flex;gap:14px;margin:12px 0}
+.step::before{counter-increment:s;content:counter(s);flex:none;width:30px;height:30px;border-radius:50%;background:var(--red);color:#fff;text-align:center;line-height:30px;font-weight:700}
+code{background:#EFE9DA;padding:1px 7px;border-radius:5px;font-size:13px;font-family:Consolas,monospace}
+a{color:var(--red)}
+.ok{color:var(--green);font-weight:700}
+.warn{background:#FBEDE7;border:1px solid var(--red);border-radius:10px;padding:12px 16px;font-size:13.5px;color:var(--red);margin:10px 0}
+.small{font-size:12.5px;color:var(--muted)}
+@media print{body{background:#fff}.card{border-color:#ccc}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>🏮 江岸街区文化活动 · AI运营系统 一页说明</h1>
+<div class="sub">SAIG #24 文化活动策划和报名助手 · SPU模式：人定策略与风险，AI全链路执行 · 交付即可商用</div>
+
+<h2>一、这是什么</h2>
+<div class="card">输入「主题、时间、规模、预算、类型」5个参数，系统在一个工作台内完成：<b>需求拆解 → 完整策划案 → 宣传物料（海报/文案/邀请函）→ H5报名 → 自动提醒 → 扫码签到 → 复盘小结</b> 的全生命周期闭环。街区运营方拿到即可办活动。</div>
+
+<h2>二、使用流程（运营人员照做即可）</h2>
+<div class="card steps">
+<div class="step"><div><b>建活动</b>：打开 <a href="/event/studio">运营工作台 /event/studio</a>，左侧填5个参数，选4类模板之一（市集/展览/讲座/手作），点「AI生成完整策划案」。约30–90秒出：口号理念、分时段流程表（≥6环节）、岗位分工、渠道优先级、四类风险预案、自动核算预算。</div></div>
+<div class="step"><div><b>审方案</b>：人工检查流程/预算/预案（右侧AI助手给建议与超支预警），确认后点「审批方案并开放报名」——这是SPU人定闸口，AI不能替人审批。</div></div>
+<div class="step"><div><b>出物料</b>：「物料」页一键生成 A3主视觉海报（wan2.7-image-pro出画面+固定版式排版）、社群分享卡、邀请函；三版渠道文案（小红书/朋友圈/社群）随策划案自动产出，可一键复制。海报可下载印刷PDF（A3+3mm出血+裁切标记）。</div></div>
+<div class="step"><div><b>发报名</b>：把报名H5链接 <code>/event/活动编号</code> 或二维码发到社群。字段默认姓名/手机号/人数/身份，可在工作台「报名」页自定义追加。名额满自动转候补。</div></div>
+<div class="step"><div><b>自动提醒</b>：报名即收确认；活动前1天定时引擎自动发提醒（服务器7×24常驻，5分钟一轮扫描，重启自动恢复）；也可在「报名」页手动补发。数据实时汇总，一键导出Excel（明细/候补/汇总3个sheet）。</div></div>
+<div class="step"><div><b>现场签到</b>：志愿者打开 <code>/event/checkin?eid=编号</code>，输票号或扫码枪扫票号二维码即核销；防重复核销，到场率实时统计。</div></div>
+<div class="step"><div><b>做复盘</b>：活动结束后在「复盘」页导入现场散客数与观众反馈，一键生成一页小结：转化漏斗+人员画像图表、亮点/问题/优化建议，下载PDF直接交差。</div></div>
+</div>
+
+<h2>三、4类内置活动模板（江岸高频场景）</h2>
+<table>
+<tr><th>模板</th><th>适用场景</th><th>预置内容</th></tr>
+<tr><td>🏮 市集</td><td>老街文创市集、周末市集</td><td>7环节流程/7项物料/摊主管理+分流预案</td></tr>
+<tr><td>🖼 展览</td><td>老照片展、记忆主题展</td><td>6环节/分时段预约/展品安防预案</td></tr>
+<tr><td>🎙 讲座</td><td>老街故事讲堂、文化对谈</td><td>6环节/嘉宾邀约函/设备双备份预案</td></tr>
+<tr><td>🧶 手作</td><td>冰箱贴绘制、拓印体验</td><td>6环节/工位硬上限/儿童安全预案</td></tr>
+</table>
+<div class="small">模板为确定性骨架：LLM（qwen4-max）在骨架上做语义增强；LLM不可用时模板直接兜底，绝不空手。流程/预案缺项自动回补，保证可执行。</div>
+
+<h2>四、预算逻辑（确定性核算，AI不算钱）</h2>
+<div class="card">物料金额 = 数量 × 单价，数量随规模线性缩放（基准60人）；另加场地保洁¥200与志愿者补贴（规模/20人×¥50）。合计超过上限即<b>超支预警</b>，并按物料类型给降本建议（如背景板改KT板省20%、伴手礼用#22文创自印明信片省40%）。<b>所有金额由代码计算，LLM被明确禁止编造报价。</b></div>
+
+<h2>五、技术底座与合规</h2>
+<table>
+<tr><th>能力</th><th>实现</th></tr>
+<tr><td>策划/文案/复盘</td><td>llm.markyin.com · qwen4-max（底座多提供商fallback）</td></tr>
+<tr><td>海报画面</td><td>wan2.7-image-pro（并发闸×2防429；失败降级确定性矢量海报）</td></tr>
+<tr><td>版式/印刷</td><td>Pillow确定性排版 + reportlab A3+3mm出血PDF（复用#20/#22印刷口径）</td></tr>
+<tr><td>字体</td><td>思源宋体/思源黑体/Barlow（均SIL OFL商用免费）</td></tr>
+<tr><td>AI标识</td><td>双标识：显式「AI生成」角标 + EXIF隐式AIGC元数据（依《人工智能生成合成内容标识办法》）</td></tr>
+<tr><td>数据与审计</td><td>报名状态落盘重启不丢；每笔决策/报名/核销落EventLog，<a href="/api/tier5/audit/export?order=%2324">审计CSV一键导出</a></td></tr>
+<tr><td>隐私</td><td>手机号后台脱敏展示；导出Excel仅运营方持有；报名页明示信息用途</td></tr>
+</table>
+<div class="warn">⚠️ 提醒短信为系统内记录与预览（演示环境无短信通道）；商用接入短信网关后同一内核直接发真实短信。签到二维码需在外网域名（www.yrmt.top）下生成才可手机扫码。</div>
+
+<h2>六、T04 生态联动</h2>
+<div class="card">工作台右侧「生态联动」一键打通：<b>#22</b> 为活动实时生成3套文创周边图案（可出印刷稿）；<b>#23</b> 现场导览接老街故事讲解（10栋建筑中英双语有出处）；<b>#30</b> 活动招募同步在营市集店铺。甲方拿到的是一整套活动解决方案，不是单个工具。</div>
+
+<h2>七、5分钟演示脚本（评委动线）</h2>
+<div class="card steps">
+<div class="step"><div>工作台输入「江岸老街市集」→ 生成策划案：看流程表/四类预案/预算超支预警与降本建议。</div></div>
+<div class="step"><div>审批开放 → 物料页一键出海报+分享卡+邀请函（指出AI双标识）→ 下载A3印刷PDF。</div></div>
+<div class="step"><div>手机扫报名二维码 → H5填表提交 → 得票号；重复提交被拦截；工作台实时看到报名。手动触发提醒看短信预览。</div></div>
+<div class="step"><div>签到台输票号核销 → 再核销同票号被拒 → 到场率实时变化。导出Excel。</div></div>
+<div class="step"><div>复盘页填反馈 → 生成一页小结（漏斗图+画像图+亮点建议）→ 下载PDF。最后点导航「一键验收」看官方4项全绿。</div></div>
+</div>
+
+<div class="small" style="margin-top:30px;text-align:center">sell-everything 底座沉淀 · 活动全链路运营引擎可复用于市集/社区/文旅类订单 · <a href="/event/studio">进入工作台 →</a></div>
+</div>
+</body>
+</html>

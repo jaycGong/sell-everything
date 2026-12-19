@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>#24 文化活动策划和报名助手 · T04 墨以文化</title>
+<link rel="stylesheet" href="tier5.css">
+<script src="tier5-common.js"></script>
+</head>
+<body>
+<header>
+  <h1>📅 #24 文化活动策划和报名助手</h1>
+  <span class="badge" id="engBadge">🔄</span>
+  <span class="badge purple">B · 60 分 · T04</span>
+  <span class="badge gray">主题 → 策划案 + 文案 + 海报 → 报名 → 提醒 → 一页小结</span>
+  <span style="flex:1"></span>
+  <a class="badge gray" href="/spu">← SPU 控制台</a>
+  <a class="badge gray" href="/static/tier5/交付说明.md">📖 交付说明</a>
+</header>
+<main>
+  <div class="card" style="border-color:#b48cf560">
+    <h3>① 输入主题 → 可执行策划案 + 宣传文案 + 海报</h3>
+    <div class="row">
+      <input type="text" id="theme" value="黎黄陂路老街故事会" style="flex:1;min-width:240px">
+      <input type="text" id="eid" value="E-DEMO" style="width:130px" title="活动编号">
+      <button class="btn purple" id="btnPlan">生成策划案</button>
+      <span id="planMeta" class="f12 mut"></span>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h3>策划案（时间环节 / 岗位 / 预算 / 预案）</h3>
+      <div id="planOut" class="notice info">先点生成。</div>
+    </div>
+    <div class="card">
+      <h3>宣传文案 + 海报预览</h3>
+      <div id="copyOut" class="notice info" style="margin-bottom:10px"></div>
+      <canvas id="poster" width="480" height="640"></canvas>
+      <div class="row" style="margin-top:8px">
+        <button class="btn gray sm" id="btnPoster">⬇ 下载海报 PNG</button>
+        <button class="btn gray sm" id="btnSummary">⬇ 活动后一页小结 PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>② 报名表（确定性内核：11 位手机号 / 去重 / 每场 30 人上限 / 状态落库）</h3>
+    <div class="row">
+      <input type="text" id="rname" placeholder="姓名" style="width:160px">
+      <input type="text" id="rphone" placeholder="11 位手机号" style="width:190px">
+      <select id="rsession" style="width:130px"><option>上午场</option><option>下午场</option></select>
+      <button class="btn" id="btnReg">提交报名</button>
+      <button class="btn gray" id="btnRemind">📣 发自动提醒</button>
+      <span id="regMeta" class="f12 mut"></span>
+    </div>
+    <table id="regTable" style="margin-top:12px">
+      <thead><tr><th>票号</th><th>姓名</th><th>手机</th><th>场次</th><th>提醒</th><th>签到</th></tr></thead>
+      <tbody><tr><td colspan="6" class="mut">暂无报名</td></tr></tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <div class="row" style="justify-content:space-between">
+      <h3 style="margin:0">③ 官方验收（35 + 30 + 20 + 15）</h3>
+      <button class="btn gray" id="btnVerify">🧪 一键验收</button>
+    </div>
+    <div id="verifyOut" style="margin-top:10px"></div>
+  </div>
+
+  <div class="card">
+    <h3>5 分钟演示脚本</h3>
+    <pre class="notice info">0:00 说需求：墨以文化每月都有小活动，策划/海报/报名每次从头来。
+0:40 输入「黎黄陂路老街故事会」→ 生成策划案：时间环节、岗位、预算、雨天预案齐全。
+1:40 看宣传文案与海报 → 下载 PNG，可直接发朋友圈/社群。
+2:20 现场报名：填姓名+手机号+场次 → 出票号 REG…；重复手机号被拦，30 人上限生效。
+3:20 点「发自动提醒」→ 每位报名者收到带票号/时间/地点的提醒，状态落库。
+4:00 点签到 → 下载「一页小结 PDF」：报名/提醒/到场率/预算全可核对。
+4:40 一键验收 4 项 100 分；审计 CSV 可回放每一步（谁在什么时候做了什么）。</pre>
+  </div>
+</main>
+<script>
+let PLAN=null, STATE=null;
+function esc(s){return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function eid(){return document.getElementById('eid').value.trim()||'E-DEMO';}
+async function plan(){
+  const b=document.getElementById('btnPlan'); b.disabled=true;
+  document.getElementById('planMeta').textContent='生成中（真实 LLM）…';
+  try{
+    const r=await T5.post('/api/tier5/event/plan',{theme:document.getElementById('theme').value,event_id:eid()});
+    PLAN=r;
+    document.getElementById('planMeta').textContent=`source=${r.source} · ${r.engine.model}`;
+    document.getElementById('engBadge').textContent='🟢 ' + r.engine.model;
+    const p=r.plan;
+    document.getElementById('planOut').innerHTML=
+      `<b>目标</b>：${esc(p.goal)}<br><b>对象</b>：${esc(p.audience)}<br><b>时间</b>：${esc(p.date)}<br><b>地点</b>：${esc(p.place)}`+
+      `<br><b>时间环节</b>：<br>${(p.timeline||[]).map(x=>'· '+esc(x.time)+' '+esc(x.what)).join('<br>')}`+
+      `<br><b>岗位</b>：${(p.roles||[]).map(x=>esc(x.role)+'('+esc(x.who)+')').join(' / ')}`+
+      `<br><b>预算</b>：${(p.budget||[]).map(x=>esc(x.item)+' ¥'+esc(x.amount)).join(' / ')}`+
+      `<br><b>预案</b>：${(p.risks||[]).map(x=>esc(x)).join('；')}`;
+    const c=r.copy||{};
+    document.getElementById('copyOut').innerHTML=
+      `<b>${esc(c.title)}</b><br><span style="color:var(--warn)">${esc(c.slogan)}</span><br>${esc(c.poster_body)}`;
+    drawPoster(c);
+    await refreshState();
+    T5.toast('策划案已生成','ok');
+  }catch(e){ document.getElementById('planMeta').textContent='失败：'+e.message; T5.toast('生成失败','bad'); }
+  finally{ b.disabled=false; }
+}
+function drawPoster(c){
+  const cv=document.getElementById('poster'), x=cv.getContext('2d');
+  const g=x.createLinearGradient(0,0,480,640); g.addColorStop(0,'#16323a'); g.addColorStop(1,'#0f1923');
+  x.fillStyle=g; x.fillRect(0,0,480,640);
+  x.strokeStyle='#00d4aa'; x.lineWidth=3; x.strokeRect(24,24,432,592);
+  x.fillStyle='#00d4aa'; x.font='bold 40px Microsoft YaHei'; x.textAlign='center';
+  x.fillText((c.title||'老街故事会').slice(0,10),240,150);
+  x.fillStyle='#f39c12'; x.font='22px Microsoft YaHei'; x.fillText((c.slogan||'').slice(0,16),240,200);
+  x.fillStyle='#e8ecf1'; x.font='17px Microsoft YaHei';
+  const body=c.poster_body||''; let line='',y=270;
+  for(const ch of body){ line+=ch; if(line.length>19){ x.fillText(line,240,y); y+=30; line=''; } }
+  if(line) x.fillText(line,240,y);
+  x.fillStyle='#7a8fa3'; x.font='14px Microsoft YaHei';
+  x.fillText('江岸区墨以文化 · 社区文化活动',240,570);
+  x.fillText('扫码报名 · 名额有限 · 提醒直达',240,596);
+}
+async function refreshState(){
+  try{
+    const r=await T5.get('/api/tier5/event/state?event_id='+encodeURIComponent(eid()));
+    if(!r.ok) return; STATE=r;
+    document.getElementById('regMeta').textContent=
+      `上午 ${r.counts['上午场']}/30 · 下午 ${r.counts['下午场']}/30 · 已提醒 ${r.reminded} · 已签到 ${r.checked_in}`;
+    document.querySelector('#regTable tbody').innerHTML=r.registrations.length?r.registrations.map(z=>
+      `<tr><td>${z.ticket}</td><td>${esc(z.name)}</td><td>${z.phone.slice(0,3)}****${z.phone.slice(-4)}</td>`+
+      `<td>${z.session}</td><td>${z.reminded_at?'✅ 已发':'—'}</td><td>${z.checked_in?'✅ 已签到':
+      `<button class="btn gray sm" onclick="checkin('${z.ticket}')">签到</button>`}</td></tr>`).join(''):
+      '<tr><td colspan="6" class="mut">暂无报名</td></tr>';
+  }catch(e){ /* 活动未生成时静默 */ }
+}
+async function reg(){
+  const r=await T5.post('/api/tier5/event/register',{event_id:eid(),name:document.getElementById('rname').value,
+    phone:document.getElementById('rphone').value,session:document.getElementById('rsession').value});
+  if(r.ok){ T5.toast('报名成功 '+r.ticket,'ok'); document.getElementById('rname').value=''; document.getElementById('rphone').value=''; }
+  else T5.toast(r.reason,'warn');
+  await refreshState();
+}
+async function remind(){
+  const r=await T5.post('/api/tier5/event/remind',{event_id:eid()},60000);
+  if(r.ok){ T5.toast('已发 '+r.sent+' 条提醒','ok'); if(r.preview[0]) document.getElementById('copyOut').innerHTML+=
+    '<br><span class="f12 mut">提醒样例：'+esc(r.preview[0].text)+'</span>'; }
+  else T5.toast(r.reason,'warn');
+  await refreshState();
+}
+async function checkin(ticket){
+  const r=await T5.post('/api/tier5/event/checkin',{event_id:eid(),ticket});
+  T5.toast(r.ok?('签到成功 '+r.name):r.reason,r.ok?'ok':'warn'); await refreshState();
+}
+async function verify(){
+  T5.renderTest('verifyOut',[],'官方验收');
+  try{
+    const r=await T5.post('/api/tier5/validate',{order:'#24'},120000);
+    T5.renderTest('verifyOut',r.checks,'#24 官方验收');
+  }catch(e){ T5.toast('验收失败：'+e.message,'bad'); }
+}
+document.getElementById('btnPlan').onclick=plan;
+document.getElementById('btnReg').onclick=reg;
+document.getElementById('btnRemind').onclick=remind;
+document.getElementById('btnVerify').onclick=verify;
+document.getElementById('btnPoster').onclick=()=>{
+  const a=document.createElement('a'); a.href=document.getElementById('poster').toDataURL('image/png');
+  a.download='江岸活动海报.png'; a.click(); T5.toast('海报 PNG 已下载','ok');
+};
+document.getElementById('btnSummary').onclick=async()=>{
+  try{
+    const size=await T5.postBlob('/api/tier5/event/summary',{event_id:eid()},'活动一页小结.pdf');
+    T5.toast('小结 PDF 已下载 '+size+' 字节','ok');
+  }catch(e){ T5.toast('导出失败：'+e.message,'bad'); }
+};
+T5.badge('engBadge'); plan();
+</script>
+</body>
+</html>
