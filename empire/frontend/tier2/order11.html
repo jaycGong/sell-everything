@@ -249,7 +249,14 @@ async function step1() {
     card: { item: '一份鱼籽炸酱面', deliver_to: ($('sayInput').value.match(/([1-6])\s*栋/) || ['', '3'])[1] + '栋',
             deadline: '18:00', fee: 6, remark: '本地规则兜底·待主人确认', source: 'rule' } } });
   const { data, source } = await T2.dual('/api/tier2/a2a/task', { text: $('sayInput').value }, fallback);
-  TASK = data && data.task; if (!TASK) { $('progress').innerHTML = '❌ 拆卡失败（底座未连通且兜底异常），请检查服务'; return TASK; }
+  TASK = data && data.task;
+  if (!TASK) { $('progress').innerHTML = '❌ 拆卡失败（底座未连通且兜底异常），请检查服务'; return TASK; }
+  // 关键修复：本地兜底的 task 没有落服务端内存，后续 dispatch 会 404 → 立刻 upsert 同步
+  if (source === 'rule' || (TASK.task_id || '').startsWith('task-local')) {
+    try {
+      await T2.post('/api/tier2/a2a/task', { task: TASK });
+    } catch (e) { /* 同步失败也不阻塞，后面可能也会失败，但先继续给用户看到 */ }
+  }
   renderCard(TASK);
   $('progress').innerHTML = `✅ 任务卡已生成（${source === 'llm' ? '🟢 真实 LLM 拆卡' : '🟡 本地规则拆卡（断网兜底）'}）→ 下一步「② 派单」`;
   refreshMsgs(); $('cardBox').scrollIntoView({ behavior: 'smooth' });

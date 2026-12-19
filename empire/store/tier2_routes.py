@@ -1955,9 +1955,28 @@ async def a2a_messages():
 
 @router.post("/api/tier2/a2a/task")
 async def a2a_task(body: dict):
-    """主人对豚豚说一句话 → LLM 拆任务卡（要什么/送到哪/几点前/跑腿费），失败降级规则解析。"""
+    """主人对豚豚说一句话 → LLM 拆任务卡（要什么/送到哪/几点前/跑腿费），失败降级规则解析。
+
+    同时支持 **upsert 同步模式**：body 里带 `task` 完整对象时，直接以客户端提供的 task_id
+    落服务端内存 `_A2A["tasks"]`，用于前端本地兜底后把 task 同步回服务端（否则后续
+    dispatch/screen/accept 都找不到这个 task_id → 404）。
+    """
+    # ---- Upsert 同步模式：前端本地兜底后立刻把 task 落服务端 ----
+    fb_task = body.get("task") if isinstance(body.get("task"), dict) else None
+    if fb_task and fb_task.get("task_id") and fb_task.get("card"):
+        tid = fb_task["task_id"]
+        existing = next((t for t in _A2A["tasks"] if t["task_id"] == tid), None)
+        if existing:
+            existing.update(fb_task)
+        else:
+            _A2A["tasks"].append(fb_task)
+        await audit("#11", "任务同步", f"{tid} 前端兜底同步入内存", "底座同步")
+        return {"ok": True, "task": fb_task, "source": fb_task.get("source", "rule"), "engine": _engine()}
+
     text = str(body.get("text", "")).strip()
     owner = str(body.get("owner", "同学小满")).strip()[:12] or "同学小满"
+    # 允许客户端指定 task_id（本地兜底同步过来时用），否则服务端生成
+    client_tid = str(body.get("task_id", "")).strip()[:40] or None
     if not text:
         raise HTTPException(400, "text 不能为空")
     engine = _engine()
@@ -2004,9 +2023,9 @@ async def a2a_task(body: dict):
         card = {"item": item, "deliver_to": to_b, "deadline": dl, "fee": fee,
                 "remark": "规则解析·待主人确认", "source": "rule"}
     t = {
-        "task_id": f"task-{uuid.uuid4().hex[:8]}",
+        "task_id": client_tid or f"task-{uuid.uuid4().hex[:8]}",
         "owner": owner,
-        "owner_agent": "agent_18",  # 小满的豚豚
+        "owner_agent": str(body.get("owner_agent", "agent_18"))[:16],  # 小满的豚豚，可指定
         "text": text,
         "card": card,
         "status": "card",  # card→dispatching→negotiating→confirmed→done/failed
