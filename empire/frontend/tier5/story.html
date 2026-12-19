@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>江岸老街 · 故事讲解</title>
+<style>
+/* ── 印刷级色彩系统（与 #22 文创共用视觉语言）─────────────── */
+:root{
+  --ink:#5A5A52;        /* 主色·旧墙灰 */
+  --cinnabar:#9B1C1C;   /* 点缀·朱砂红 ≤5% */
+  --paper:#F5F0E6;      /* 底色·宣纸米 */
+  --line:#E2DED2;       /* 分割线·浅灰 */
+  --ink-soft:#8A8A7E;
+  --serif:"Source Han Serif SC","Noto Serif SC","Songti SC","SimSun",serif;
+  --sans:"Source Han Sans SC","Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+  --num:"Inter","Segoe UI",var(--sans);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.8;
+  -webkit-font-smoothing:antialiased;padding-bottom:118px}
+.wrap{max-width:720px;margin:0 auto}
+/* ── 顶部封面区：电影海报式 ─────────────────────────────── */
+.cover{position:relative;width:100%;height:56vw;max-height:430px;min-height:240px;overflow:hidden;background:#DAD4C4}
+.cover img{width:100%;height:100%;object-fit:cover;display:block;animation:fadeUp .7s ease-out}
+.cover .fallback{width:100%;height:100%;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(160deg,#E9E2D0,#C9C2AE)}
+.cover .fallback span{font-family:var(--serif);font-size:44px;color:#6d6d63;letter-spacing:.12em}
+.cover .titlebar{position:absolute;left:0;right:0;bottom:0;padding:44px 22px 16px;
+  background:linear-gradient(transparent,rgba(18,16,12,.72));color:#FAF7F0}
+.cover h1{font-family:var(--serif);font-weight:700;font-size:24px;line-height:1.4;letter-spacing:.06em}
+.cover .en{font-family:var(--num);font-size:12.5px;opacity:.85;letter-spacing:.04em;margin-top:2px}
+.cover .addr{font-size:12px;opacity:.75;margin-top:2px}
+.topnav{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;z-index:3}
+.topnav a{color:#FAF7F0;background:rgba(18,16,12,.42);border:1px solid rgba(250,247,240,.25);
+  text-decoration:none;font-size:12px;padding:5px 12px;border-radius:999px;backdrop-filter:blur(4px)}
+/* ── 建筑选择（横向滑动）────────────────────────────────── */
+.strip{display:flex;gap:8px;overflow-x:auto;padding:14px 16px 6px;scrollbar-width:none}
+.strip::-webkit-scrollbar{display:none}
+.strip button{flex:0 0 auto;border:1px solid var(--line);background:#FBF8F1;color:var(--ink);
+  font-size:13.5px;padding:7px 15px;border-radius:999px;cursor:pointer;font-family:var(--sans);transition:all .3s ease-out}
+.strip button.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+/* ── 讲解切换栏 ────────────────────────────────────────── */
+.tabs{display:flex;margin:14px 16px 0;border-bottom:1px solid var(--line)}
+.tabs button{flex:1;background:none;border:none;font-family:var(--serif);font-size:16px;color:var(--ink-soft);
+  padding:11px 0 9px;cursor:pointer;position:relative;transition:color .3s}
+.tabs button .min{display:block;font-family:var(--num);font-size:10.5px;color:var(--ink-soft);opacity:.75}
+.tabs button.on{color:var(--cinnabar);font-weight:700}
+.tabs button.on::after{content:"";position:absolute;left:32%;right:32%;bottom:-1px;height:2px;background:var(--cinnabar)}
+/* ── 正文讲解区 ────────────────────────────────────────── */
+.script{padding:22px 22px 6px;animation:fadeUp .5s ease-out}
+.script .langtag{font-size:11.5px;color:var(--ink-soft);letter-spacing:.08em;margin-bottom:10px}
+.script p{margin-bottom:1.15em;text-align:justify}
+.script p.hl{background:linear-gradient(transparent 55%,rgba(155,28,28,.14) 55%)}
+.script .ref{color:var(--cinnabar);font-size:11px;font-family:var(--num);cursor:pointer;
+  vertical-align:super;padding:0 1px;white-space:nowrap}
+.script .quote{font-family:var(--serif);font-size:17.5px;color:var(--ink);border-left:3px solid var(--cinnabar);
+  padding-left:14px;margin-bottom:1.3em;line-height:1.7}
+.loading{padding:40px 22px;color:var(--ink-soft);font-size:14px}
+.loading .dot{display:inline-block;animation:pulse 1.2s infinite ease-in-out}
+@keyframes pulse{0%,100%{opacity:.25}50%{opacity:1}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+/* ── 出处标注区 ────────────────────────────────────────── */
+.sources{margin:6px 22px 0;border-top:1px solid var(--line);padding-top:12px}
+.sources .head{font-size:12px;color:var(--ink-soft);font-weight:300;cursor:pointer;display:flex;justify-content:space-between;align-items:center}
+.sources .item{font-size:12px;color:var(--ink-soft);font-weight:300;padding:8px 0;border-bottom:1px dashed var(--line)}
+.sources .item b{color:var(--ink);font-weight:400}
+.sources .item .exc{display:none;margin-top:5px;line-height:1.7;color:#77776c}
+.sources .item.open .exc{display:block}
+/* ── 引导区：拓展/周边/文创 ─────────────────────────────── */
+.guide{margin:18px 22px 0}
+.guide h3{font-family:var(--serif);font-size:15px;color:var(--ink);margin-bottom:9px;font-weight:700}
+.gcard{border:1px solid var(--line);background:#FBF8F1;border-radius:10px;padding:12px 14px;margin-bottom:9px;
+  cursor:pointer;transition:all .3s ease-out}
+.gcard:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(90,90,82,.08)}
+.gcard .t{font-size:14px;color:var(--ink)}
+.gcard .s{font-size:12px;color:var(--ink-soft);margin-top:2px}
+.gcard.merch{border-color:rgba(155,28,28,.3)}
+.gcard.merch .t{color:var(--cinnabar)}
+/* ── 问答区 ────────────────────────────────────────────── */
+.ask{margin:22px 22px 0;border-top:1px solid var(--line);padding-top:16px}
+.ask h3{font-family:var(--serif);font-size:16px;margin-bottom:10px}
+.ask .row{display:flex;gap:8px}
+.ask input{flex:1;border:1px solid var(--line);background:#FBF8F1;border-radius:8px;padding:10px 13px;
+  font-size:14.5px;color:var(--ink);font-family:var(--sans);outline:none}
+.ask input:focus{border-color:var(--ink-soft)}
+.ask .btn{border:none;background:var(--cinnabar);color:#FAF7F0;border-radius:8px;padding:0 17px;
+  font-size:14px;cursor:pointer;font-family:var(--sans)}
+.ask .btn.ghost{background:none;border:1px solid var(--line);color:var(--ink)}
+.answer{margin-top:12px;font-size:15px;line-height:1.85;display:none;animation:fadeUp .5s ease-out}
+.answer.show{display:block}
+.answer .follow{margin-top:10px;font-size:13.5px;color:var(--cinnabar);cursor:pointer}
+.answer .meta{margin-top:8px;font-size:11px;color:var(--ink-soft);font-weight:300}
+/* ── 底部操作栏（固定悬浮）─────────────────────────────── */
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(245,240,230,.94);
+  backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:9px 12px calc(9px + env(safe-area-inset-bottom))}
+.dock .in{max-width:720px;margin:0 auto;display:flex;align-items:center;gap:8px}
+.dock button,.dock select{border:1px solid var(--line);background:#FBF8F1;color:var(--ink);border-radius:8px;
+  font-size:13px;padding:8px 11px;cursor:pointer;font-family:var(--sans);white-space:nowrap}
+.dock .play{background:var(--ink);color:var(--paper);border-color:var(--ink);min-width:86px}
+.dock select{max-width:96px}
+.dock .sp{flex:1}
+.progress{height:2px;background:var(--line);position:absolute;top:-2px;left:0;width:0;transition:width .4s linear}
+.toast{position:fixed;left:50%;bottom:130px;transform:translateX(-50%);background:rgba(40,38,33,.92);color:#F5F0E6;
+  font-size:13px;padding:9px 18px;border-radius:999px;z-index:60;opacity:0;transition:opacity .3s;pointer-events:none;max-width:86vw;text-align:center}
+.toast.show{opacity:1}
+/* 分享卡预览浮层 */
+.modal{position:fixed;inset:0;background:rgba(30,28,24,.6);z-index:50;display:none;align-items:center;justify-content:center;padding:20px}
+.modal.show{display:flex}
+.modal .box{background:var(--paper);border-radius:12px;max-width:360px;width:100%;max-height:88vh;overflow:auto;padding:14px;text-align:center}
+.modal img{width:100%;border-radius:6px}
+.modal .acts{display:flex;gap:8px;margin-top:10px}
+.modal .acts a,.modal .acts button{flex:1;border:1px solid var(--line);background:#FBF8F1;color:var(--ink);
+  border-radius:8px;padding:9px 0;font-size:13.5px;text-decoration:none;cursor:pointer}
+.modal .acts a.pri{background:var(--cinnabar);color:#FAF7F0;border-color:var(--cinnabar)}
+footer{margin:26px 22px 0;font-size:11px;color:var(--ink-soft);font-weight:300;line-height:1.9;border-top:1px solid var(--line);padding-top:12px}
+@media(min-width:760px){.cover{height:430px}.wrap{box-shadow:0 0 40px rgba(90,90,82,.06)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="cover" id="cover">
+    <div class="fallback"><span id="coverName">江岸老街</span></div>
+    <div class="topnav">
+      <a href="javascript:void(0)" id="navAll">☰ 全部建筑</a>
+      <a href="/static/tier5/order23.html">⚙ 控制台</a>
+    </div>
+    <div class="titlebar">
+      <h1 id="bName">江岸老街 · 故事讲解</h1>
+      <div class="en" id="bEn">Jiang'an Old Street Story Guide</div>
+      <div class="addr" id="bAddr">每一条史实，都有出处</div>
+    </div>
+  </div>
+
+  <div class="strip" id="strip"></div>
+
+  <div class="tabs" id="tabs">
+    <button data-m="pass" class="on">路过版<span class="min">约1分钟</span></button>
+    <button data-m="deep">深度版<span class="min">约5分钟</span></button>
+    <button data-m="fun">趣味版<span class="min">约3分钟</span></button>
+  </div>
+
+  <div id="scriptBox"><div class="loading">讲解员正在整理史料<span class="dot">…</span></div></div>
+
+  <div class="sources" id="srcBox" style="display:none">
+    <div class="head" id="srcHead"><span id="srcHeadTxt">资料来源</span><span>展开 ▾</span></div>
+    <div id="srcList" style="display:none"></div>
+  </div>
+
+  <div class="guide" id="guideBox"></div>
+
+  <div class="ask">
+    <h3>站在老房子前，问一句</h3>
+    <div class="row">
+      <input id="q" placeholder="如：巴公房子是谁建的？" maxlength="200">
+      <button class="btn ghost" id="btnMic" title="语音提问">🎤</button>
+      <button class="btn" id="btnAsk">问</button>
+    </div>
+    <div class="answer" id="ansBox"></div>
+  </div>
+
+  <footer>
+    知识库范围：黎黄陂路街区 12 处老建筑 + 街区本体，共 13 条目。<br>
+    史料来源：《2026武汉旅游产品手册》公开出版资料（页码逐条可查）。<br>
+    讲解分红路过版（1分钟）/ 深度版（5分钟）/ 趣味版（3分钟）；语音支持普通话 / 武汉话 / English。<br>
+    SPU 分工：史料梳理与口径审核由人完成；检索、改写、翻译、播报由 AI 执行，越出史料一律拒答。
+  </footer>
+</div>
+
+<div class="dock">
+  <div class="progress" id="prog"></div>
+  <div class="in">
+    <button class="play" id="btnPlay">▶ 播放</button>
+    <select id="rate" title="语速">
+      <option value="0.8">0.8×</option><option value="1" selected>1.0×</option>
+      <option value="1.25">1.25×</option><option value="1.5">1.5×</option>
+    </select>
+    <select id="lang" title="语言">
+      <option value="zh" selected>普通话</option><option value="wu">武汉话</option><option value="en">English</option>
+    </select>
+    <span class="sp"></span>
+    <button id="btnCard">✉ 分享卡</button>
+    <button id="btnQr">▦ 二维码</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="modal" id="modal"><div class="box">
+  <img id="modalImg" alt="">
+  <div class="acts"><a class="pri" id="modalDl" download>保存图片</a><button id="modalClose">关闭</button></div>
+</div></div>
+
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+let BUILDINGS=[],CUR=null,MODE='pass',LANG='zh',SCRIPT=null,PARAS=[],playing=false,pauseIdx=0;
+const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function toast(t){const el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),2600);}
+async function api(path,opt){const r=await fetch(path,opt);if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}
+
+function initFromUrl(){
+  const u=new URLSearchParams(location.search);
+  return {b:u.get('b')||'S0',mode:u.get('mode')||'pass',lang:u.get('lang')||'zh'};
+}
+async function boot(){
+  const init=initFromUrl();
+  MODE=['pass','deep','fun'].includes(init.mode)?init.mode:'pass';
+  LANG=['zh','wu','en'].includes(init.lang)?init.lang:'zh';
+  $('lang').value=LANG;
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.m===MODE));
+  const r=await api('/api/tier5/guide/buildings');
+  BUILDINGS=r.buildings;
+  $('strip').innerHTML=BUILDINGS.map(b=>`<button data-id="${b.id}">${esc(b.name)}</button>`).join('');
+  document.querySelectorAll('#strip button').forEach(btn=>btn.onclick=()=>select(btn.dataset.id));
+  select(BUILDINGS.some(b=>b.id===init.b)?init.b:'S0');
+}
+function select(id){
+  stopSpeak();
+  CUR=BUILDINGS.find(b=>b.id===id);
+  document.querySelectorAll('#strip button').forEach(b=>b.classList.toggle('on',b.dataset.id===id));
+  const el=document.querySelector(`#strip button[data-id="${id}"]`);if(el)el.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'});
+  $('bName').textContent=CUR.name;$('bEn').textContent=CUR.en;$('bAddr').textContent=CUR.addr;
+  $('coverName').textContent=CUR.name;
+  const old=$('cover').querySelector('img');if(old)old.remove();
+  const fb=$('cover').querySelector('.fallback');
+  if(CUR.cover){const img=new Image();img.src=CUR.cover;img.alt=CUR.name;
+    img.onload=()=>{fb.style.display='none';$('cover').insertBefore(img,$('cover').firstChild);};
+    fb.style.display='flex';}
+  else fb.style.display='flex';
+  renderSources(CUR.fragments);
+  renderGuide();
+  history.replaceState(null,'',`?b=${id}`);
+  loadScript();
+}
+function renderSources(frags){
+  const seen={},items=[];
+  frags.forEach(f=>{if(!seen[f.sid]){seen[f.sid]=1;items.push({sid:f.sid,title:f.source_title,exc:[]});}
+    items.find(i=>i.sid===f.sid).exc.push(f.text);});
+  $('srcBox').style.display='block';
+  $('srcHeadTxt').textContent=`资料来源：《2026武汉旅游产品手册》 · ${items.length} 处文献定位（点击展开核验）`;
+  $('srcList').innerHTML=items.map((s,i)=>`<div class="item" data-i="${i}"><b>[${s.sid}]</b> ${esc(s.title)}<div class="exc">${s.exc.map(esc).join('<br>')}</div></div>`).join('');
+  document.querySelectorAll('#srcList .item').forEach(it=>it.onclick=()=>it.classList.toggle('open'));
+  $('srcHead').onclick=()=>{const l=$('srcList');l.style.display=l.style.display==='none'?'block':'none';};
+}
+function renderGuide(){
+  const near=(CUR.nearby||[]).map(n=>`<div class="gcard" data-b="${n.id}"><div class="t">→ ${esc(n.name)}</div><div class="s">${esc(n.note)} · ${esc(n.addr)}</div></div>`).join('');
+  $('guideBox').innerHTML=`<h3>顺路再看</h3>${near}
+    <div class="gcard merch" id="merchCard"><div class="t">✦ 同款主题文创</div><div class="s">听完故事，把这栋楼的纹样带回家（联动 #22 图案设计）</div></div>`;
+  document.querySelectorAll('#guideBox .gcard[data-b]').forEach(c=>c.onclick=()=>{select(c.dataset.b);window.scrollTo({top:0,behavior:'smooth'});});
+  $('merchCard').onclick=async()=>{
+    try{const m=await api('/api/tier5/guide/merch?bid='+CUR.id);location.href=m.link;}catch(e){toast('文创联动暂不可用');}
+  };
+}
+function fmtScript(text){
+  // 段落拆分 + 出处标记渲染（点击定位出处）
+  return text.split(/\n+/).filter(p=>p.trim()).map(p=>{
+    const html=esc(p).replace(/\[(P\d+|PXIAN)\]/g,(m,sid)=>`<span class="ref" data-sid="${sid}">〔${sid}〕</span>`);
+    return `<p>${html}</p>`;
+  }).join('');
+}
+async function loadScript(){
+  stopSpeak();
+  $('scriptBox').innerHTML='<div class="loading">讲解员正在整理史料<span class="dot">…</span>（首次生成约需半分钟，之后秒开）</div>';
+  try{
+    const r=await api(`/api/tier5/guide/script?bid=${CUR.id}&lang=${LANG}&mode=${MODE}`,{});
+    SCRIPT=r;
+    const tag={zh:'普通话讲解',wu:'武汉话讲解 · 在地版',en:'English narration'}[LANG];
+    const srcTag=r.script.source==='llm'?'AI 依据人定史料改写':'确定性史料文稿';
+    $('scriptBox').innerHTML=`<div class="script"><div class="langtag">${tag} · ${esc(r.mode_info.name)} · ${srcTag}${r.script.cached?' · 已缓存':''}</div>
+      <div class="quote">${esc(LANG==='en'?CUR.quote_en:CUR.quote)}</div>${fmtScript(r.script.text)}</div>`;
+    PARAS=[...document.querySelectorAll('.script p')];
+    document.querySelectorAll('.script .ref').forEach(el=>el.onclick=()=>{
+      $('srcList').style.display='block';
+      const it=[...document.querySelectorAll('#srcList .item')].find(i=>i.textContent.includes('['+el.dataset.sid+']'));
+      if(it){it.classList.add('open');it.scrollIntoView({behavior:'smooth',block:'center'});}
+    });
+  }catch(e){$('scriptBox').innerHTML='<div class="loading">讲解稿加载失败：'+esc(e.message)+'，请重试</div>';}
+}
+/* ── 三语语音（Web Speech；逐段高亮跟进）───────────────── */
+function pickVoice(lang){
+  const vs=speechSynthesis.getVoices();
+  const pref=lang==='en'?['en-US','en-GB']:['zh-CN','zh'];
+  for(const p of pref){const v=vs.find(v=>v.lang&&v.lang.replace('_','-').startsWith(p));if(v)return v;}
+  return null;
+}
+function speakFrom(idx){
+  if(!SCRIPT){toast('讲解稿还在准备中');return;}
+  if(!window.speechSynthesis){toast('此浏览器不支持语音朗读');return;}
+  speechSynthesis.cancel();
+  playing=true;$('btnPlay').textContent='⏸ 暂停';
+  const plain=SCRIPT.script.text.replace(/\[(P\d+|PXIAN)\]/g,'').split(/\n+/).filter(p=>p.trim());
+  const rate=parseFloat($('rate').value);
+  let i=Math.min(idx,plain.length-1);
+  function next(){
+    if(!playing)return;
+    if(i>=plain.length){stopSpeak();toast('讲解完毕，顺路再看看附近的楼？');return;}
+    PARAS.forEach(p=>p.classList.remove('hl'));
+    if(PARAS[i]){PARAS[i].classList.add('hl');
+      const r=PARAS[i].getBoundingClientRect();
+      if(r.top<70||r.bottom>innerHeight-140)PARAS[i].scrollIntoView({behavior:'smooth',block:'center'});}
+    $('prog').style.width=Math.round((i+1)/plain.length*100)+'%';
+    const u=new SpeechSynthesisUtterance(plain[i]);
+    u.lang=LANG==='en'?'en-US':'zh-CN';u.rate=rate;
+    const v=pickVoice(LANG);if(v)u.voice=v;
+    pauseIdx=i;
+    u.onend=()=>{i++;next();};
+    u.onerror=()=>{i++;next();};
+    speechSynthesis.speak(u);
+  }
+  next();
+}
+function stopSpeak(){
+  playing=false;if(window.speechSynthesis)speechSynthesis.cancel();
+  $('btnPlay').textContent='▶ 播放';$('prog').style.width='0';
+  PARAS.forEach(p=>p.classList.remove('hl'));
+}
+$('btnPlay').onclick=()=>{
+  if(playing){pauseIdx=(pauseIdx||0);stopSpeak();toast('已暂停，再按播放从本段继续');return;}
+  speakFrom(pauseIdx||0);
+};
+$('rate').onchange=()=>{if(playing){const i=pauseIdx;stopSpeak();speakFrom(i);}};
+$('lang').onchange=e=>{LANG=e.target.value;pauseIdx=0;loadScript();};
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{
+  MODE=b.dataset.m;pauseIdx=0;
+  document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));
+  loadScript();
+});
+/* ── 溯源问答 ──────────────────────────────────────────── */
+async function ask(){
+  const q=$('q').value.trim();if(!q){toast('先输入一个问题');return;}
+  $('btnAsk').disabled=true;
+  const box=$('ansBox');box.className='answer show';box.innerHTML='<span class="dot">讲解员查证史料中…</span>';
+  try{
+    const r=await api('/api/tier5/guide/ask',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({q,lang:LANG})});
+    let html=fmtScript(r.answer).replace(/<p>/g,'<p style="margin-bottom:.6em">');
+    if(r.sources&&r.sources.length)html+=`<div class="meta">资料来源：${r.sources.map(s=>'['+s.sid+'] '+esc(s.title)).join('；')}</div>`;
+    if(r.followup)html+=`<div class="follow" id="fu">↳ ${esc(r.followup)}</div>`;
+    if(!r.verified&&r.suggest)html+=`<div class="meta">试试：${r.suggest.map(s=>esc(s.name)).join(' / ')}</div>`;
+    box.innerHTML=html;
+    const fu=$('fu');if(fu)fu.onclick=()=>{const nb=CUR&&CUR.nearby&&CUR.nearby[0];if(nb){select(nb.id);window.scrollTo({top:0,behavior:'smooth'});}};
+    box._answer=r.answer;
+  }catch(e){box.innerHTML='查询失败：'+esc(e.message);}
+  finally{$('btnAsk').disabled=false;}
+}
+$('btnAsk').onclick=ask;
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter')ask();});
+$('btnMic').onclick=()=>{
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){toast('此浏览器不支持语音识别，请直接输入');return;}
+  const rec=new SR();rec.lang=LANG==='en'?'en-US':'zh-CN';rec.interimResults=false;
+  toast('请对着话筒说…');
+  rec.onresult=e=>{$('q').value=e.results[0][0].transcript;ask();};
+  rec.onerror=e=>toast('语音识别失败：'+e.error);
+  rec.start();
+};
+/* ── 分享卡 / 二维码 ───────────────────────────────────── */
+$('btnCard').onclick=()=>{
+  if(!CUR)return;
+  const url=`/api/tier5/guide/sharecard?bid=${CUR.id}`;
+  $('modalImg').src=url;$('modalDl').href=url;$('modalDl').download=`打卡_${CUR.name}.png`;
+  $('modal').classList.add('show');
+};
+$('btnQr').onclick=()=>{
+  if(!CUR)return;
+  const url=`/api/tier5/guide/qrcode?bid=${CUR.id}`;
+  $('modalImg').src=url;$('modalDl').href=url;$('modalDl').download=`二维码_${CUR.name}.png`;
+  $('modal').classList.add('show');
+  toast('打印张贴后，游客扫码即听讲解');
+};
+$('modalClose').onclick=()=>$('modal').classList.remove('show');
+$('modal').onclick=e=>{if(e.target===$('modal'))$('modal').classList.remove('show');};
+$('navAll').onclick=()=>$('strip').scrollIntoView({behavior:'smooth'});
+if(window.speechSynthesis)speechSynthesis.getVoices();
+boot().catch(e=>{$('scriptBox').innerHTML='<div class="loading">初始化失败：'+esc(e.message)+'</div>';});
+</script>
+</body>
+</html>

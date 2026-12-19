@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>#23 江岸老街故事讲解智能体 · T04 墨以文化</title>
+<link rel="stylesheet" href="tier5.css">
+<script src="tier5-common.js"></script>
+</head>
+<body>
+<header>
+  <h1>🏛️ #23 江岸老街故事讲解智能体</h1>
+  <span class="badge" id="engBadge">🔄</span>
+  <span class="badge purple">B · 60 分 · T04 · 专业级导览</span>
+  <span class="badge gray">12+1 处老建筑 · 分层讲解 · 三语 · 每条史实有出处</span>
+  <span style="flex:1"></span>
+  <a class="badge purple" href="/static/tier5/story.html" target="_blank">🎧 游客导览页（扫码即开）</a>
+  <a class="badge gray" href="/spu">← SPU 控制台</a>
+  <a class="badge gray" href="/static/tier5/交付说明.md">📖 交付说明</a>
+</header>
+<main>
+  <div class="card" style="border-color:#b48cf560">
+    <h3>① 站在老房子前，问一句（溯源问答）</h3>
+    <div id="chips" style="margin:8px 0"></div>
+    <div class="row">
+      <input type="text" id="q" value="巴公房子是什么时候建的？有什么故事？" style="flex:1;min-width:260px" placeholder="说建筑名，或按右侧话筒直接语音提问">
+      <select id="lang" style="width:130px"><option value="zh">普通话</option><option value="wu">武汉话</option><option value="en">English</option></select>
+      <button class="btn purple" id="btnAsk">问讲解员</button>
+      <button class="btn gray" id="btnVoice" title="浏览器语音识别">🎤 语音提问</button>
+      <button class="btn gray" id="btnSpeak" title="朗读回答">🔊 朗读</button>
+    </div>
+    <div id="heard" class="f12 mut" style="margin-top:6px"></div>
+  </div>
+
+  <div class="card">
+    <div id="answer" class="bubble ai">点「问讲解员」开始。回答只依据《2026武汉旅游产品手册》人定知识库，每条史实带出处标记；史料外问题统一回复「暂无确切史料记载」，绝不编造。</div>
+    <div id="sources" style="margin-top:10px"></div>
+    <div id="followup" class="f12" style="margin-top:6px;color:#b48cf5"></div>
+    <div id="meta" class="f12 mut" style="margin-top:8px"></div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <h3 style="margin:0">② 知识库与出处（13 条目逐条可查）</h3>
+        <span>
+          <button class="btn gray sm" id="btnSrc">刷新</button>
+          <button class="btn gray sm" id="btnCsv">⬇ 出处清单 CSV</button>
+        </span>
+      </div>
+      <div id="srcList" style="margin-top:8px"></div>
+    </div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <h3 style="margin:0">③ 官方验收（35 + 30 + 20 + 15）</h3>
+        <button class="btn gray sm" id="btnVerify">🧪 20 问答验收</button>
+      </div>
+      <div id="verifyOut" style="margin-top:10px"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="justify-content:space-between">
+      <h3 style="margin:0">④ 超预期交付物（线下真实可落地）</h3>
+      <span id="warmStat" class="f12 mut"></span>
+    </div>
+    <div class="row" style="margin-top:10px;flex-wrap:wrap">
+      <button class="btn purple" id="btnWarm">🔥 预热全部文稿（三语×三版本）</button>
+      <button class="btn purple" id="btnCovers">🎨 批量生成封面插画（wan2.7-image-pro）</button>
+      <a class="btn gray" href="/api/tier5/guide/qrcodes/print" target="_blank">▦ 现场张贴二维码 PDF（13 张）</a>
+      <a class="btn gray" href="/api/tier5/guide/script/export" target="_blank">📜 真人讲解员稿 PDF（全量）</a>
+      <button class="btn gray" id="btnShare">✉ 打卡分享卡（当前建筑）</button>
+      <a class="btn gray" href="/static/tier5/order22.html">✦ 文创联动 #22</a>
+    </div>
+    <div class="f12 mut" style="margin-top:8px">
+      分层讲解：路过版 1 分钟 / 深度版 5 分钟 / 趣味版 3 分钟 · 三语：普通话 / 武汉话 / English（专有名词官方译法）<br>
+      预热与封面为后台任务，进度自动刷新；文稿缓存落盘，重启不丢，现场演示秒开。
+    </div>
+    <div id="assetGrid" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"></div>
+  </div>
+
+  <div class="card">
+    <h3>5 分钟演示脚本</h3>
+    <pre class="notice info">0:00 场景：游客站在黎黄陂路老房子前扫码 → 打开游客导览页（宣纸米底色+建筑水彩封面）。
+0:40 切「深度版」→ 5分钟分层讲解，正文逐段可读，句末〔P65〕出处可点开核验原文。
+1:30 切「武汉话」→ 方言文稿+朗读；切 English → 官方译法英文讲解，同出处。
+2:20 控制台问「火星上的歌剧院」→ 诚实拒答「暂无确切史料记载」，证明不编造。
+3:00 展示交付物：13 张现场二维码 PDF、真人讲解员稿 PDF、打卡分享卡、文创联动。
+3:50 点 20 问答验收 → ≥18 问通过；出处清单 CSV 一键导出。
+4:30 收尾：史料人定口径 + AI 表达层（markyin qwen4-max）+ 底座审计——换街区只需换知识库，SPU 可复制。</pre>
+  </div>
+</main>
+<script>
+let BUILDINGS=[], LAST=null, CURB='B1', REC=null;
+function esc(s){return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function qFor(b){return b.name+'是什么时候建的？有什么故事？';}
+async function loadBuildings(){
+  const r=await T5.get('/api/tier5/guide/buildings');
+  if(!r.ok) return;
+  BUILDINGS=r.buildings;
+  document.getElementById('chips').innerHTML=BUILDINGS.map(b=>
+    `<span class="chip" onclick="pick('${b.id}')">${esc(b.name)}</span>`).join('');
+  document.getElementById('srcList').innerHTML=r.registry.map(s=>
+    `<div class="src"><b>[${s.sid}]</b> <span class="f12 mut">${esc(s.title)}</span></div>`).join('')+
+    `<div class="f12 mut" style="margin-top:6px">${r.count} 条目 · ${BUILDINGS.reduce((n,b)=>n+b.fragments.length,0)} 条事实片段，逐条绑定出处ID</div>`;
+  renderAssets();
+}
+function renderAssets(){
+  document.getElementById('assetGrid').innerHTML=BUILDINGS.slice(0,13).map(b=>
+    b.cover?`<img src="${b.cover}" title="${esc(b.name)}" style="width:72px;height:96px;object-fit:cover;border-radius:6px;border:1px solid #333">`
+    :`<div title="${esc(b.name)}" style="width:72px;height:96px;border-radius:6px;border:1px dashed #555;display:flex;align-items:center;justify-content:center;font-size:11px;color:#888;text-align:center;padding:4px">${esc(b.name)}</div>`).join('');
+}
+function pick(id){
+  CURB=id;
+  const b=BUILDINGS.find(x=>x.id===id);
+  document.getElementById('q').value=qFor(b);
+  ask();
+}
+async function ask(){
+  const btn=document.getElementById('btnAsk'); btn.disabled=true;
+  document.getElementById('answer').textContent='讲解员正在查史料…';
+  document.getElementById('followup').textContent='';
+  try{
+    const r=await T5.post('/api/tier5/guide/ask',{q:document.getElementById('q').value,lang:document.getElementById('lang').value},120000);
+    LAST=r; if(r.building_id)CURB=r.building_id;
+    document.getElementById('answer').textContent=r.answer;
+    document.getElementById('sources').innerHTML=(r.sources||[]).map(s=>
+      `<div class="src">[${s.sid}] <b>${esc(s.title)}</b><br><span class="f12 mut">${esc(s.excerpt||'')}</span></div>`).join('');
+    document.getElementById('followup').textContent=r.followup||'';
+    document.getElementById('meta').textContent=`source=${r.source} · kb=${r.kb_used} · verified=${r.verified} · ${(r.engine&&r.engine.model)||'确定性出处闸'}`;
+    if(r.verified) T5.toast('有出处的回答已生成','ok'); else T5.toast('诚实拒答：暂无确切史料记载','warn');
+  }catch(e){ document.getElementById('answer').textContent='服务暂不可用：'+e.message; }
+  finally{ btn.disabled=false; }
+}
+function speak(){
+  if(!LAST){ T5.toast('请先问一句','warn'); return; }
+  if(!window.speechSynthesis){ T5.toast('浏览器不支持语音朗读','bad'); return; }
+  const u=new SpeechSynthesisUtterance(LAST.answer.replace(/\[(P\d+|PXIAN)\]/g,''));
+  u.lang=document.getElementById('lang').value==='en'?'en-US':'zh-CN'; u.rate=0.95;
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+  T5.toast('正在朗读回答','ok');
+}
+function voice(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){ T5.toast('此浏览器不支持语音识别，请用 Chrome/Edge 或手动输入','warn'); return; }
+  REC=new SR(); REC.lang=document.getElementById('lang').value==='en'?'en-US':'zh-CN';
+  REC.interimResults=false; REC.maxAlternatives=1;
+  document.getElementById('heard').textContent='请对着话筒说…';
+  REC.onresult=e=>{
+    const t=e.results[0][0].transcript;
+    document.getElementById('heard').textContent='识别到：'+t;
+    document.getElementById('q').value=t; ask();
+  };
+  REC.onerror=e=>{ document.getElementById('heard').textContent='识别失败：'+e.error; T5.toast('语音识别失败：'+e.error,'bad'); };
+  REC.start();
+}
+async function verify(){
+  T5.renderTest('verifyOut',[],'20 问答验收');
+  try{
+    const r=await T5.post('/api/tier5/guide/verify',{},90000);
+    T5.renderTest('verifyOut',r.results.map(x=>({name:x.q,pass:x.ok,detail:x.answer})),'#23 官方验收 '+r.passed+'/20');
+  }catch(e){ T5.toast('验收失败：'+e.message,'bad'); }
+}
+async function refreshStat(){
+  try{
+    const s=await T5.get('/api/tier5/guide/status');
+    document.getElementById('warmStat').textContent=`文稿 ${s.scripts_cached}/${s.scripts_total} · 封面 ${s.covers}/${s.covers_total}`;
+  }catch(_){}
+}
+document.getElementById('btnAsk').onclick=ask;
+document.getElementById('btnVoice').onclick=voice;
+document.getElementById('btnSpeak').onclick=speak;
+document.getElementById('btnVerify').onclick=verify;
+document.getElementById('btnSrc').onclick=loadBuildings;
+document.getElementById('btnCsv').onclick=()=>{location.href='/api/tier5/guide/sources/export';};
+document.getElementById('btnWarm').onclick=async()=>{
+  const r=await T5.post('/api/tier5/guide/warm',{langs:['zh','wu','en'],modes:['pass','deep','fun']},30000);
+  T5.toast(`已排队 ${r.queued} 份文稿，后台生成中`,'ok'); refreshStat();
+};
+document.getElementById('btnCovers').onclick=async()=>{
+  const r=await T5.post('/api/tier5/guide/covers',{},30000);
+  T5.toast(`封面生成已排队 ${r.queued} 张（限2并发防429）`,'ok'); refreshStat();
+};
+document.getElementById('btnShare').onclick=()=>{window.open('/api/tier5/guide/sharecard?bid='+CURB,'_blank');};
+T5.badge('engBadge'); loadBuildings(); refreshStat(); setInterval(()=>{refreshStat();renderAssets();},20000);
+</script>
+</body>
+</html>
