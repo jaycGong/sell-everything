@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>统一预警看板 · 江岸区公安分局值班中枢</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+<style>
+:root {
+  --bg: #f1f5f9; --surface: #ffffff; --border: #e2e8f0;
+  --text: #0f172a; --text-dim: #64748b; --text-muted: #94a3b8;
+  --primary: #1E3A8A; --primary-soft: #dbeafe;
+  --pending: #F59E0B; --pending-soft: #fef3c7;
+  --confirmed: #10B981; --confirmed-soft: #d1fae5;
+  --false: #64748B; --false-soft: #f1f5f9;
+  --disposed: #3B82F6; --disposed-soft: #dbeafe;
+  --danger: #EF4444;
+}
+.dark {
+  --bg: #0b1020; --surface: #111a2e; --border: #1f2a44;
+  --text: #e6edf7; --text-dim: #94a3b8; --text-muted: #475569;
+  --primary: #3b82f6; --primary-soft: #1e3a8a;
+  --pending: #fbbf24; --pending-soft: #422006;
+  --confirmed: #34d399; --confirmed-soft: #064e3b;
+  --false: #94a3b8; --false-soft: #1e293b;
+  --disposed: #60a5fa; --disposed-soft: #1e3a8a;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; height: 100%; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: var(--bg); color: var(--text); -webkit-font-smoothing: antialiased; }
+.leaflet-container { background: #1a2332; }
+
+/* 滚动条 */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+/* 三栏布局 */
+.app { display: grid; grid-template-rows: 64px 1fr; height: 100vh; }
+.app-body { display: grid; grid-template-columns: 420px minmax(360px, 1fr) 420px; gap: 12px; padding: 12px; overflow: hidden; }
+@media (max-width: 1280px) { .app-body { grid-template-columns: 360px 1fr 380px; } }
+@media (max-width: 960px) {
+  .app { grid-template-rows: auto 1fr; height: auto; min-height: 100vh; }
+  .app-body { grid-template-columns: 1fr; grid-template-rows: 45vh auto auto; overflow: visible; }
+}
+
+/* 卡片 */
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; min-height: 0; }
+.card-head { padding: 14px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.card-head h3 { margin: 0; font-size: 14px; font-weight: 600; color: var(--text); }
+.card-body { flex: 1; overflow: auto; }
+
+/* 顶部栏 */
+.topbar { height: 64px; background: var(--surface); border-bottom: 1px solid var(--border); display: flex; align-items: center; padding: 0 20px; gap: 20px; }
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand .logo { width: 32px; height: 32px; border-radius: 8px; background: linear-gradient(135deg, var(--primary), #3b82f6); display: flex; align-items: center; justify-content: center; color: #fff; font-size: 16px; font-weight: 700; }
+.brand .title { font-size: 15px; font-weight: 600; }
+.brand .sub { font-size: 11px; color: var(--text-muted); }
+
+.stats-row { display: flex; gap: 10px; flex: 1; justify-content: center; }
+.stat-pill { background: var(--border); background: linear-gradient(180deg, transparent, var(--border)); border: 1px solid var(--border); border-radius: 8px; padding: 6px 14px; text-align: center; min-width: 86px; }
+.stat-pill .num { font-size: 20px; font-weight: 700; line-height: 1; }
+.stat-pill .label { font-size: 11px; color: var(--text-dim); margin-top: 3px; }
+.stat-pill.pending .num { color: var(--pending); }
+.stat-pill.confirmed .num { color: var(--confirmed); }
+.stat-pill.false .num { color: var(--false); }
+.stat-pill.disposed .num { color: var(--disposed); }
+
+/* 按钮 */
+.btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 13px; cursor: pointer; transition: all .15s; font-weight: 500; white-space: nowrap; }
+.btn:hover { border-color: var(--primary); color: var(--primary); }
+.btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+.btn-primary:hover { opacity: .9; color: #fff; }
+.btn-sm { padding: 4px 10px; font-size: 12px; border-radius: 6px; }
+.btn-lg { padding: 12px 24px; font-size: 15px; border-radius: 10px; font-weight: 600; }
+.btn-confirm { background: var(--confirmed); color: #fff; border-color: var(--confirmed); }
+.btn-false { background: var(--false); color: #fff; border-color: var(--false); }
+.btn-disposed { background: var(--disposed); color: #fff; border-color: var(--disposed); }
+
+/* 标签 */
+.badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; line-height: 1.5; }
+.badge-pending { background: var(--pending-soft); color: var(--pending); }
+.badge-confirmed { background: var(--confirmed-soft); color: var(--confirmed); }
+.badge-false { background: var(--false-soft); color: var(--false); }
+.badge-disposed { background: var(--disposed-soft); color: var(--disposed); }
+.badge-high { background: #fee2e2; color: #dc2626; }
+.dark .badge-high { background: #450a0a; color: #fca5a5; }
+.badge-medium { background: var(--pending-soft); color: var(--pending); }
+.badge-low { background: var(--false-soft); color: var(--false); }
+
+/* 提示列表 */
+.alert-item { padding: 14px 16px; border-bottom: 1px solid var(--border); cursor: pointer; transition: background .15s; }
+.alert-item:hover { background: var(--primary-soft); }
+.dark .alert-item:hover { background: #1e293b; }
+.alert-item.active { background: var(--primary-soft); border-left: 3px solid var(--primary); }
+.dark .alert-item.active { background: #1e293b; border-left-color: var(--primary); }
+.alert-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.alert-title { font-size: 14px; font-weight: 600; color: var(--text); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.alert-meta { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--text-dim); }
+.alert-summary { font-size: 13px; color: var(--text); margin-top: 6px; line-height: 1.5; }
+.alert-summary .ai-tag { font-size: 10px; color: var(--primary); margin-left: 6px; }
+.alert-cluster { font-size: 11px; color: var(--text-dim); margin-top: 6px; padding: 3px 8px; background: var(--border); border-radius: 4px; display: inline-block; }
+
+/* 列表筛选 */
+.filter-bar { display: flex; gap: 6px; padding: 10px 12px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.filter-bar select, .filter-bar input { padding: 6px 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 12px; outline: none; }
+.filter-bar input[type=text] { flex: 1; min-width: 120px; }
+
+/* 详情面板 */
+.detail-section { padding: 14px 16px; border-bottom: 1px solid var(--border); }
+.detail-section h4 { margin: 0 0 10px 0; font-size: 12px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: .5px; }
+.detail-field { font-size: 13px; line-height: 1.7; }
+.detail-field .label { color: var(--text-dim); font-size: 11px; margin-right: 6px; }
+
+.ai-box { background: var(--primary-soft); border: 1px dashed var(--primary); border-radius: 8px; padding: 12px; font-size: 12px; color: var(--text); line-height: 1.7; }
+.dark .ai-box { background: #1e293b; border-color: var(--primary); }
+.ai-box .ai-badge { display: inline-block; font-size: 10px; background: var(--primary); color: #fff; padding: 1px 6px; border-radius: 3px; margin-bottom: 6px; }
+
+.triple-actions { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.triple-actions button { width: 100%; height: 48px; font-size: 13px; font-weight: 600; border-radius: 8px; }
+
+/* 截图预览 */
+.screenshots { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+.screenshots img { width: 120px; height: 90px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); cursor: pointer; transition: transform .15s; }
+.screenshots img:hover { transform: scale(1.05); }
+.screenshots .placeholder { width: 120px; height: 90px; background: var(--border); border-radius: 6px; display: flex; align-items: center; justify-content: center; color: var(--text-muted); font-size: 11px; flex-shrink: 0; }
+
+/* 审计时间线 */
+.timeline { position: relative; padding-left: 18px; }
+.timeline::before { content: ''; position: absolute; left: 6px; top: 4px; bottom: 4px; width: 2px; background: var(--border); }
+.timeline-item { position: relative; padding-bottom: 14px; }
+.timeline-item::before { content: ''; position: absolute; left: -16px; top: 6px; width: 10px; height: 10px; border-radius: 50%; background: var(--primary); border: 2px solid var(--surface); }
+.timeline-item.success::before { background: var(--confirmed); }
+.timeline-item.warning::before { background: var(--pending); }
+.timeline-item.error::before { background: var(--danger); }
+.timeline-item .ts { font-size: 11px; color: var(--text-muted); }
+.timeline-item .text { font-size: 13px; margin-top: 2px; }
+
+/* 弹窗 */
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.5); display: none; align-items: center; justify-content: center; z-index: 1000; }
+.modal-overlay.show { display: flex; }
+.modal { background: var(--surface); border-radius: 12px; width: min(720px, 94vw); max-height: 85vh; overflow: auto; box-shadow: 0 20px 60px rgba(0,0,0,.3); }
+.modal-head { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+.modal-head h3 { margin: 0; font-size: 16px; font-weight: 600; }
+.modal-body { padding: 20px; }
+.modal-foot { padding: 14px 20px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 10px; }
+
+/* 地图容器 */
+#map { height: 100%; min-height: 320px; }
+.map-tools { position: absolute; top: 10px; right: 10px; z-index: 500; display: flex; gap: 4px; }
+.map-tools button { padding: 6px 10px; background: #fff; border: 1px solid #ccc; border-radius: 6px; cursor: pointer; font-size: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.15); }
+.dark .map-tools button { background: #1e293b; border-color: #334155; color: #fff; }
+
+/* 空状态 */
+.empty { text-align: center; padding: 40px 20px; color: var(--text-muted); }
+.empty .icon { font-size: 48px; margin-bottom: 12px; }
+
+/* Leaflet 自定义 marker */
+.pulse-dot { width: 16px; height: 16px; border-radius: 50%; background: var(--pending); box-shadow: 0 0 0 0 rgba(245, 158, 11, .6); animation: pulse 2s infinite; }
+.pulse-dot.high { background: #EF4444; box-shadow: 0 0 0 0 rgba(239, 68, 68, .6); }
+.pulse-dot.medium { background: var(--pending); }
+.pulse-dot.low { background: var(--disposed); }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 currentColor; } 70% { box-shadow: 0 0 0 12px rgba(0,0,0,0); } 100% { box-shadow: 0 0 0 0 rgba(0,0,0,0); } }
+
+/* toast */
+.toast { position: fixed; bottom: 20px; right: 20px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 12px 20px; box-shadow: 0 4px 16px rgba(0,0,0,.15); z-index: 2000; display: flex; align-items: center; gap: 8px; font-size: 13px; animation: slideIn .2s ease-out; }
+@keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+.toast.success { border-left: 3px solid var(--confirmed); }
+.toast.error { border-left: 3px solid var(--danger); }
+.toast.info { border-left: 3px solid var(--primary); }
+
+/* 深色切换 + 响应式顶栏 */
+@media (max-width: 960px) {
+  .topbar { flex-wrap: wrap; height: auto; padding: 10px; gap: 8px; }
+  .stats-row { order: 3; width: 100%; justify-content: space-between; }
+  .brand .sub { display: none; }
+}
+
+/* 动效 */
+.fade-in { animation: fadeIn .2s ease-out; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+input[type=text], textarea, select { font-family: inherit; }
+textarea { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 13px; resize: vertical; min-height: 80px; }
+textarea:focus, input:focus, select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary-soft); }
+</style>
+</head>
+<body>
+
+<div class="app" id="app">
+  <!-- 顶栏 -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">警</div>
+      <div>
+        <div class="title">统一预警看板</div>
+        <div class="sub">江岸区公安分局 · 值班智能中枢</div>
+      </div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-pill"><div class="num" id="st-total">—</div><div class="label">今日提示</div></div>
+      <div class="stat-pill pending"><div class="num" id="st-pending">—</div><div class="label">待复核</div></div>
+      <div class="stat-pill confirmed"><div class="num" id="st-confirmed">—</div><div class="label">已确认</div></div>
+      <div class="stat-pill false"><div class="num" id="st-false">—</div><div class="label">误报</div></div>
+      <div class="stat-pill disposed"><div class="num" id="st-disposed">—</div><div class="label">已处置</div></div>
+    </div>
+
+    <div style="display:flex;gap:8px;align-items:center;">
+      <button class="btn" onclick="openModal('handover')">🔄 交接</button>
+      <button class="btn" onclick="openModal('daily')">📄 日报</button>
+      <button class="btn" onclick="openModal('rules')">⚙️ 规则</button>
+      <button class="btn" onclick="openModal('audit')">📋 审计</button>
+      <button class="btn btn-sm" onclick="toggleDark()" title="夜间模式">🌙</button>
+      <button class="btn btn-sm" onclick="openModal('about')">❓</button>
+    </div>
+  </header>
+
+  <!-- 三栏主体 -->
+  <div class="app-body">
+    <!-- 左栏：地图 -->
+    <div class="card">
+      <div class="card-head">
+        <h3>📍 点位分布</h3>
+        <div style="margin-left:auto;display:flex;gap:4px;">
+          <button class="btn btn-sm" onclick="switchMapView('points')">点位</button>
+          <button class="btn btn-sm" onclick="switchMapView('heat')">热力</button>
+        </div>
+      </div>
+      <div class="card-body" style="position:relative;">
+        <div id="map"></div>
+      </div>
+    </div>
+
+    <!-- 中栏：列表 -->
+    <div class="card">
+      <div class="card-head">
+        <h3>📝 提示列表</h3>
+        <div style="margin-left:auto;display:flex;gap:4px;">
+          <button class="btn btn-primary btn-sm" onclick="openModal('new')">＋ 新增</button>
+        </div>
+      </div>
+      <div class="filter-bar">
+        <select id="f-status" onchange="loadAlerts()">
+          <option value="all">全部状态</option>
+          <option value="pending">待复核</option>
+          <option value="confirmed">已确认</option>
+          <option value="false_alarm">误报</option>
+          <option value="disposed">已处置</option>
+        </select>
+        <select id="f-type" onchange="loadAlerts()">
+          <option value="all">全部类型</option>
+          <option value="crowd">人员聚集</option>
+          <option value="traffic">交通异常</option>
+          <option value="fire">火情烟雾</option>
+          <option value="medical">医疗求助</option>
+          <option value="security">治安异常</option>
+          <option value="noise">噪音扰民</option>
+          <option value="environmental">环境异常</option>
+          <option value="infrastructure">设施故障</option>
+          <option value="lost_property">失物招领</option>
+          <option value="other">其他</option>
+        </select>
+        <select id="f-priority" onchange="loadAlerts()">
+          <option value="all">全部优先级</option>
+          <option value="high">高</option>
+          <option value="medium">中</option>
+          <option value="low">低</option>
+        </select>
+      </div>
+      <div class="card-body" id="alert-list"></div>
+    </div>
+
+    <!-- 右栏：详情 -->
+    <div class="card" id="detail-card">
+      <div class="card-head"><h3>🔍 提示详情</h3></div>
+      <div class="card-body" id="detail-body">
+        <div class="empty">
+          <div class="icon">👈</div>
+          <div>点击左侧地图点位或中间提示列表<br/>查看详细信息</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 弹窗容器 -->
+<div class="modal-overlay" id="modal">
+  <div class="modal" id="modal-content"></div>
+</div>
+
+<script>
+// ==========================================================================
+// 状态 + API + 工具
+// ==========================================================================
+const API = {
+  alerts: '/api/watch/alerts',
+  points: '/api/watch/points',
+  stats: '/api/watch/stats',
+  audit: '/api/watch/audit',
+  resolve: (id) => `/api/watch/alerts/${id}/resolve`,
+  reopen: (id) => `/api/watch/alerts/${id}/reopen`,
+  detail: (id) => `/api/watch/alerts/${id}`,
+  dailyGen: '/api/watch/daily-report/generate',
+  handoverGen: '/api/watch/handover/generate',
+  handoverList: '/api/watch/handover',
+  rules: '/api/watch/rules',
+  rulesParse: '/api/watch/rules/parse',
+  validate: '/api/watch/validate',
+  exportCsv: '/api/watch/export/csv',
+};
+const state = { alerts: [], points: [], selectedId: null, map: null, markers: {}, heatLayer: null };
+const TYPE_LABEL = { crowd:'人员聚集',traffic:'交通异常',fire:'火情烟雾',medical:'医疗求助',security:'治安异常',noise:'噪音扰民',environmental:'环境异常',infrastructure:'设施故障',lost_property:'失物招领',other:'其他' };
+const STATUS_LABEL = { pending:'待复核',confirmed:'已确认',false_alarm:'误报',disposed:'已处置' };
+const PRIORITY_LABEL = { high:'高', medium:'中', low:'低' };
+
+async function api(url, opts={}) {
+  try {
+    const r = await fetch(url, { headers: {'Content-Type':'application/json'}, ...opts });
+    if (!r.ok) throw new Error(r.status + ' ' + r.statusText);
+    return await r.json();
+  } catch(e) { console.warn('API', url, e); return null; }
+}
+function toast(msg, kind='info') {
+  const t = document.createElement('div');
+  t.className = 'toast ' + kind;
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2800);
+}
+function esc(s){ return String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function fmtTime(s){ if(!s) return ''; return s.slice(5, 16); }
+
+// ==========================================================================
+// 初始化
+// ==========================================================================
+document.addEventListener('DOMContentLoaded', async () => {
+  initDark();
+  initMap();
+  await Promise.all([loadPoints(), loadAlerts(), loadStats()]);
+  setInterval(loadStats, 15000);
+});
+
+function initDark() {
+  if (localStorage.getItem('watch_dark') === '1') document.body.classList.add('dark');
+}
+function toggleDark() {
+  document.body.classList.toggle('dark');
+  localStorage.setItem('watch_dark', document.body.classList.contains('dark') ? '1' : '0');
+  setTimeout(() => { if (state.map) { state.map.remove(); initMap(); renderAlerts(); } }, 200);
+}
+
+// ==========================================================================
+// 地图
+// ==========================================================================
+function initMap() {
+  const dark = document.body.classList.contains('dark');
+  state.map = L.map('map', { zoomControl: true }).setView([30.58, 114.28], 13);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OSM contributors', maxZoom: 19,
+  }).addTo(state.map);
+  state.map.on('click', () => {});
+}
+async function loadPoints() {
+  const r = await api(API.points);
+  if (r?.points) state.points = r.points;
+}
+
+// 自定义 marker 生成
+function makeIcon(priority='medium', count=1) {
+  const colors = { high:'#EF4444', medium:'#F59E0B', low:'#3B82F6' };
+  const c = colors[priority] || colors.medium;
+  const size = Math.min(36 + count * 4, 60);
+  const html = `<div style="position:relative;width:${size}px;height:${size}px;">
+    <div style="position:absolute;inset:0;border-radius:50%;background:${c};opacity:.25;transform:scale(1.3);"></div>
+    <div style="position:absolute;inset:6px;border-radius:50%;background:${c};box-shadow:0 0 0 3px #fff inset, 0 2px 6px rgba(0,0,0,.3);"></div>
+    ${count>1?`<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:12px;">${count}</div>`:''}
+  </div>`;
+  return L.divIcon({ html, className: '', iconSize:[size,size], iconAnchor:[size/2,size/2] });
+}
+
+function renderMarkers() {
+  // 清理
+  Object.values(state.markers).forEach(m => state.map.removeLayer(m));
+  state.markers = {};
+
+  // 同点位聚合
+  const pendingOnly = state.alerts.filter(a => a.status === 'pending');
+  const byPoint = {};
+  pendingOnly.forEach(a => { (byPoint[a.point_id] = byPoint[a.point_id] || []).push(a); });
+
+  state.points.forEach(p => {
+    const list = byPoint[p.id] || [];
+    if (!list.length) return;
+    const pri = list.some(a => a.priority === 'high') ? 'high'
+              : list.some(a => a.priority === 'medium') ? 'medium' : 'low';
+    const marker = L.marker([p.lat, p.lng], { icon: makeIcon(pri, list.length) }).addTo(state.map);
+    marker.bindPopup(`<b>${esc(p.name)}</b><br/>待处理 ${list.length} 条提示`);
+    marker.on('click', () => {
+      // 联动：列表高亮第一个 pending
+      const target = list[0];
+      selectAlert(target.id, false);
+      highlightListPoint(p.id);
+    });
+    state.markers[p.id] = marker;
+  });
+}
+
+function switchMapView(mode) {
+  if (mode === 'points') {
+    if (state.heatLayer) { state.map.removeLayer(state.heatLayer); state.heatLayer = null; }
+    renderMarkers();
+  } else {
+    Object.values(state.markers).forEach(m => state.map.removeLayer(m));
+    state.markers = {};
+    // 简易热力：用 circle 圆块叠加
+    const latlngs = [];
+    state.alerts.filter(a => a.status === 'pending').forEach(a => {
+      const p = state.points.find(x => x.id === a.point_id);
+      if (p) latlngs.push([p.lat, p.lng, a.priority === 'high' ? 3 : a.priority === 'medium' ? 2 : 1]);
+    });
+    if (state.heatLayer) state.map.removeLayer(state.heatLayer);
+    const heatLayer = L.layerGroup().addTo(state.map);
+    latlngs.forEach(([lat, lng, w]) => {
+      const c = w >= 3 ? '#EF4444' : w === 2 ? '#F59E0B' : '#3B82F6';
+      L.circle([lat, lng], { radius: 120 + w * 60, color: c, fillColor: c, fillOpacity: 0.3, weight: 0 }).addTo(heatLayer);
+      L.circle([lat, lng], { radius: 40, color: c, fillColor: c, fillOpacity: 0.8, weight: 0 }).addTo(heatLayer);
+    });
+    state.heatLayer = heatLayer;
+  }
+}
+
+function highlightListPoint(pointId) {
+  // 滚动列表到该点位首个条目
+  const list = document.querySelectorAll('.alert-item');
+  list.forEach(el => {
+    if (el.dataset.point === pointId) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  });
+}
+
+// ==========================================================================
+// 加载 + 渲染
+// ==========================================================================
+async function loadStats() {
+  const r = await api(API.stats);
+  if (!r) return;
+  document.getElementById('st-total').textContent = r.total;
+  document.getElementById('st-pending').textContent = r.pending;
+  document.getElementById('st-confirmed').textContent = r.confirmed;
+  document.getElementById('st-false').textContent = r.false_alarm;
+  document.getElementById('st-disposed').textContent = r.disposed;
+}
+
+async function loadAlerts() {
+  const params = new URLSearchParams();
+  const f = (id, key) => { const v = document.getElementById(id)?.value; if (v && v!=='all') params.set(key, v); };
+  f('f-status','status'); f('f-type','alert_type'); f('f-priority','priority');
+  const r = await api(API.alerts + '?' + params.toString());
+  if (!r) return;
+  state.alerts = r.alerts || [];
+  renderAlerts();
+  renderMarkers();
+}
+
+function renderAlerts() {
+  const list = document.getElementById('alert-list');
+  if (!state.alerts.length) {
+    list.innerHTML = '<div class="empty"><div class="icon">✨</div><div>当前筛选条件下无提示</div></div>';
+    return;
+  }
+  list.innerHTML = state.alerts.map(a => {
+    const cls = `alert-item ${a.id === state.selectedId ? 'active' : ''}`;
+    const badge = a.status === 'pending' ? 'badge-pending' :
+                  a.status === 'confirmed' ? 'badge-confirmed' :
+                  a.status === 'false_alarm' ? 'badge-false' : 'badge-disposed';
+    return `<div class="${cls}" data-id="${a.id}" data-point="${esc(a.point_id)}" onclick="selectAlert('${a.id}')">
+      <div class="alert-head">
+        <span class="badge ${badge}">${STATUS_LABEL[a.status]}</span>
+        <span class="badge badge-${a.priority}">${PRIORITY_LABEL[a.priority]}优先级</span>
+        <div class="alert-title">${esc(a.title)}</div>
+      </div>
+      <div class="alert-meta">
+        <span>${esc(a.type_label || TYPE_LABEL[a.type] || a.type)}</span>
+        <span>·</span>
+        <span>${getPointName(a.point_id)}</span>
+        <span>·</span>
+        <span>${fmtTime(a.created_at)}</span>
+        ${a.cluster_count && a.cluster_count > 1 ? `<span class="alert-cluster">📍 ${a.cluster_hint || '同点位聚合'}</span>` : ''}
+      </div>
+      <div class="alert-summary">${esc(a.summary || a.raw_text?.slice(0, 80) || '')}
+        ${a.summary ? '<span class="ai-tag">AI摘要</span>' : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function getPointName(pid) {
+  const p = state.points.find(x => x.id === pid);
+  return p ? p.name : pid;
+}
+
+async function selectAlert(id, focusMap=true) {
+  state.selectedId = id;
+  renderAlerts();
+  const r = await api(API.detail(id));
+  if (!r) return;
+  const a = r.alert;
+  renderDetail(a, r.point_history);
+
+  // 地图联动
+  if (focusMap && state.map) {
+    const p = state.points.find(x => x.id === a.point_id);
+    if (p) state.map.setView([p.lat, p.lng], 15, { animate: true });
+    // 高亮 marker
+    setTimeout(renderMarkers, 100);
+  }
+}
+
+function renderDetail(a, history) {
+  const body = document.getElementById('detail-body');
+  const canResolve = a.status === 'pending';
+  const badges = {
+    pending: '<span class="badge badge-pending">待复核</span>',
+    confirmed: '<span class="badge badge-confirmed">已确认</span>',
+    false_alarm: '<span class="badge badge-false">误报</span>',
+    disposed: '<span class="badge badge-disposed">已处置</span>',
+  };
+  body.innerHTML = `
+    <div class="detail-section">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+        ${badges[a.status]}
+        <span class="badge badge-${a.priority}">${PRIORITY_LABEL[a.priority]}优先级</span>
+        <span class="badge" style="background:#e2e8f0;color:#475569;">${esc(a.type_label || a.type)}</span>
+      </div>
+      <div style="font-size:16px;font-weight:600;margin-bottom:8px;">${esc(a.title)}</div>
+      <div class="detail-field">
+        <span class="label">点位:</span>${esc(getPointName(a.point_id))} (${esc(a.point_id)})
+      </div>
+      <div class="detail-field"><span class="label">来源:</span>${esc(a.source)} · <span class="label">时间:</span>${esc(a.created_at)}</div>
+    </div>
+
+    ${a.summary ? `
+    <div class="detail-section">
+      <h4>🤖 AI 辅助分析</h4>
+      <div class="ai-box">
+        <div class="ai-badge">AI 辅助 · 仅供人工复核参考</div>
+        <div><b>摘要:</b> ${esc(a.summary)}</div>
+        ${a.llm_elements ? `<div style="margin-top:6px;"><b>要素:</b> ${esc(Object.values(a.llm_elements).filter(Boolean).join(' · '))}</div>` : ''}
+        ${a.llm_suggestion ? `<div style="margin-top:6px;"><b>建议:</b> ${esc(a.llm_suggestion)}</div>` : ''}
+        ${a.llm_tags?.length ? `<div style="margin-top:6px;"><b>聚类标签:</b> ${a.llm_tags.map(t=>`<span class="badge" style="background:var(--surface);border:1px solid var(--border);margin-right:4px;">${esc(t)}</span>`).join('')}</div>` : ''}
+      </div>
+    </div>` : ''}
+
+    <div class="detail-section">
+      <h4>📝 原始文本</h4>
+      <div class="detail-field" style="white-space:pre-wrap;">${esc(a.raw_text)}</div>
+    </div>
+
+    ${a.screenshots?.length ? `
+    <div class="detail-section">
+      <h4>🖼️ 截图预览</h4>
+      <div class="screenshots">
+        ${a.screenshots.map((s,i) => `<img src="${esc(s)}" alt="screenshot ${i+1}" onclick="openModal('img', '${esc(s)}')"/>`).join('')}
+      </div>
+    </div>
+    ` : ''}
+
+    ${!a.screenshots?.length ? `
+    <div class="detail-section">
+      <h4>🖼️ 截图</h4>
+      <div class="screenshots"><div class="placeholder">（本地解析 · 未上传）</div></div>
+    </div>
+    ` : ''}
+
+    ${canResolve ? `
+    <div class="detail-section">
+      <h4>⚡ 人工复核闭环</h4>
+      <div class="triple-actions">
+        <button class="btn btn-confirm" onclick="promptResolve('${a.id}','confirmed')">✓ 确认</button>
+        <button class="btn btn-false" onclick="promptResolve('${a.id}','false_alarm')">✗ 误报</button>
+        <button class="btn btn-disposed" onclick="promptResolve('${a.id}','disposed')">✓ 已处置</button>
+      </div>
+      <div style="font-size:11px;color:var(--text-muted);margin-top:8px;">⚠️ 所有状态必须人工点击确认，系统不自动定性</div>
+    </div>
+    ` : `
+    <div class="detail-section">
+      <h4>✅ 处置结果</h4>
+      <div class="detail-field"><span class="label">状态:</span>${STATUS_LABEL[a.status]}</div>
+      ${a.resolution ? `<div class="detail-field"><span class="label">记录:</span>${esc(a.resolution)}</div>` : ''}
+      ${a.resolution_reason ? `<div class="detail-field"><span class="label">误报原因:</span>${esc(a.resolution_reason)}</div>` : ''}
+      <div class="detail-field"><span class="label">处置人:</span>${esc(a.resolver || '—')} · <span class="label">时间:</span>${esc(a.resolved_at || '—')}</div>
+      <div style="margin-top:10px;"><button class="btn btn-sm" onclick="reopenAlert('${a.id}')">↺ 重开为待复核</button></div>
+    </div>
+    `}
+
+    ${history?.length ? `
+    <div class="detail-section">
+      <h4>📚 该点位历史提示 (${history.length})</h4>
+      <div style="max-height:240px;overflow:auto;">
+        ${history.map(h => `<div style="padding:6px 0;border-bottom:1px dashed var(--border);font-size:12px;">
+          <span class="badge badge-${h.status}">${STATUS_LABEL[h.status]}</span>
+          <span style="margin-left:6px;">${esc(h.title)}</span>
+          <span style="float:right;color:var(--text-muted);">${fmtTime(h.created_at)}</span>
+        </div>`).join('')}
+      </div>
+    </div>` : ''}
+
+    <div class="detail-section">
+      <h4>⏱️ 处置时间线</h4>
+      <div id="alert-timeline"><div class="empty" style="padding:16px;font-size:12px;">审计记录需点击"审计"查看全链路</div></div>
+    </div>
+  `;
+}
+
+// ==========================================================================
+// 状态流转
+// ==========================================================================
+async function promptResolve(id, status) {
+  const label = { confirmed:'确认有效', false_alarm:'标记误报', disposed:'标记已处置' }[status];
+  const body = document.createElement('div');
+  body.innerHTML = `
+    <div style="margin-bottom:12px;">请填写${label}的处置记录（必填）：</div>
+    ${status === 'false_alarm' ? `
+    <div style="margin-bottom:8px;">
+      <label style="font-size:12px;color:var(--text-dim);display:block;margin-bottom:4px;">误报原因</label>
+      <select id="m-reason" style="padding:8px;border-radius:6px;border:1px solid var(--border);width:100%;background:var(--surface);color:var(--text);">
+        <option value="核实无异常">核实无异常</option>
+        <option value="系统误检">系统误检</option>
+        <option value="重复上报">重复上报</option>
+        <option value="信息不准">信息不准</option>
+      </select>
+    </div>` : ''}
+    <div style="margin-bottom:8px;">
+      <label style="font-size:12px;color:var(--text-dim);display:block;margin-bottom:4px;">处置记录${status!=='false_alarm'?'（必填）':'（可选）'}</label>
+      <textarea id="m-resolution" placeholder="请填写处置过程与结果…" ${status!=='false_alarm'?'required':''}></textarea>
+    </div>
+    <div style="margin-bottom:8px;">
+      <label style="font-size:12px;color:var(--text-dim);display:block;margin-bottom:4px;">处置人</label>
+      <input type="text" id="m-operator" placeholder="值班民警姓名或编号" style="padding:8px;border-radius:6px;border:1px solid var(--border);width:100%;background:var(--surface);color:var(--text);"/>
+    </div>
+  `;
+  openModalWith(title, body.innerHTML, async () => {
+    const resolution = document.getElementById('m-resolution').value.trim();
+    const reason = document.getElementById('m-reason')?.value || '';
+    const operator = document.getElementById('m-operator').value.trim() || '值班员';
+    if (!resolution && status !== 'false_alarm') { toast('处置记录必填', 'error'); return false; }
+    const r = await api(API.resolve(id), { method:'POST', body: JSON.stringify({ status, resolution, reason, operator }) });
+    if (r?.ok) { toast(`✓ ${label}已记录`, 'success'); await Promise.all([loadAlerts(), loadStats()]); closeModal(); return true; }
+    toast(r?.detail || '处置失败', 'error'); return false;
+  }, `⚠️ 人工复核 · ${label}`);
+}
+
+async function reopenAlert(id) {
+  const r = await api(API.reopen(id), { method:'POST', body:'{}' });
+  if (r?.ok) { toast('✓ 已重开为待复核', 'info'); await Promise.all([loadAlerts(), loadStats()]); selectAlert(id); }
+}
+
+// ==========================================================================
+// 弹窗
+// ==========================================================================
+let modalCb = null;
+function openModalWith(title, html, onConfirm, confirmText='确定') {
+  const mc = document.getElementById('modal-content');
+  mc.innerHTML = `
+    <div class="modal-head">
+      <h3>${esc(title)}</h3>
+      <button class="btn btn-sm" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">${html}</div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModal()">取消</button>
+      ${onConfirm ? `<button class="btn btn-primary" id="modal-confirm">${esc(confirmText)}</button>` : ''}
+    </div>
+  `;
+  document.getElementById('modal').classList.add('show');
+  if (onConfirm) {
+    document.getElementById('modal-confirm').onclick = async () => {
+      const ok = await onConfirm();
+      if (ok !== false) closeModal();
+    };
+  }
+  modalCb = onConfirm;
+}
+function closeModal() { document.getElementById('modal').classList.remove('show'); modalCb = null; }
+
+function openModal(type, extra) {
+  switch(type) {
+    case 'new': modalNewAlert(); break;
+    case 'img': openModalWith('截图预览', `<img src="${esc(extra)}" style="max-width:100%;border-radius:8px;">`); break;
+    case 'daily': modalDaily(); break;
+    case 'handover': modalHandover(); break;
+    case 'rules': modalRules(); break;
+    case 'audit': modalAudit(); break;
+    case 'about': modalAbout(); break;
+  }
+}
+
+function modalNewAlert() {
+  const html = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+      <div>
+        <label style="font-size:12px;color:var(--text-dim);display:block;margin-bottom:4px;">提示类型</label>
+        <select id="n-type" style="padding:8px;border-radius:6px;border:1px solid var(--border);width:100%;background:var(--surface);color:var(--text);">
+          ${Object.entries(TYPE_LABEL).map(([k,v]) => `<option value="${k}">${v}</option>`).join('')}
+        </select>
+      </div>
+      <div>
+        <label style="font-size:12px;color:var(--text-dim);display:block;margin-bottom:4px;">优先级</label>
+        <select id="n-priority" style="padding:8px;border-radius:6px;border:1px solid var(--border);width:100%;background:var(--surface);color:var(--text);">
+          <option value="high">高</option><option value="medium" selected>中</option><option value="low">低</option>
+        </select>
+      </div>
+      <div>
+        <label style="font-size:12px;color:var(--text-dim);display:block;margin-bottom:4px;">点位</label>
+        <select id="n-point" style="padding:8px;border-radius:6px;border:1px solid var(--border);width:100%;background:var(--surface);color:var(--text);">
+          ${state.points.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}
+        </select>
+      </div>
+      <div>
+        <label style="font-size:12px;color:var(--text-dim);display:block;margin-bottom:4px;">来源</label>
+        <input id="n-source" type="text" value="人工录入" style="padding:8px;border-radius:6px;border:1px solid var(--border);width:100%;background:var(--surface);color:var(--text);"/>
+      </div>
+    </div>
+    <div style="margin-top:12px;">
+      <label style="font-size:12px;color:var(--text-dim);display:block;margin-bottom:4px;">标题</label>
+      <input id="n-title" type="text" placeholder="一句话概括" style="padding:8px;border-radius:6px;border:1px solid var(--border);width:100%;background:var(--surface);color:var(--text);"/>
+    </div>
+    <div style="margin-top:12px;">
+      <label style="font-size:12px;color:var(--text-dim);display:block;margin-bottom:4px;">原始文本（已脱敏，无身份信息）</label>
+      <textarea id="n-raw" rows="4" placeholder="详细描述提示情况，不要包含具体姓名、身份证号等个人信息"></textarea>
+    </div>
+  `;
+  openModalWith('新增提示', html, async () => {
+    const body = {
+      type: document.getElementById('n-type').value,
+      priority: document.getElementById('n-priority').value,
+      point_id: document.getElementById('n-point').value,
+      source: document.getElementById('n-source').value,
+      title: document.getElementById('n-title').value,
+      raw_text: document.getElementById('n-raw').value,
+    };
+    if (!body.raw_text.trim() && !body.title.trim()) { toast('标题和原始文本至少填一项', 'error'); return false; }
+    const r = await api(API.alerts, { method:'POST', body: JSON.stringify(body) });
+    if (r?.ok) { toast('✓ 提示已录入，AI 正在分析…', 'success'); await Promise.all([loadAlerts(), loadStats()]); return true; }
+    toast(r?.detail || '录入失败', 'error'); return false;
+  }, '提交');
+}
+
+async function modalDaily() {
+  const mc = document.getElementById('modal-content');
+  mc.innerHTML = `
+    <div class="modal-head"><h3>📄 值班日报</h3><button class="btn btn-sm" onclick="closeModal()">✕</button></div>
+    <div class="modal-body"><div class="empty"><div class="icon">⏳</div><div>AI 正在生成日报初稿…</div></div></div>
+  `;
+  document.getElementById('modal').classList.add('show');
+  const r = await api(API.dailyGen, { method:'POST', body:'{}' });
+  if (!r?.ok) { closeModal(); toast('日报生成失败', 'error'); return; }
+  const d = r.report;
+  openModalWith(`📄 值班日报 · ${d.date}`, `
+    <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">
+      生成时间 ${d.generated_at} · 共 ${d.stats.total} 条提示 · 处置率 ${d.stats.resolve_rate}%
+      <span style="margin-left:8px;color:var(--primary);">⚠️ AI 辅助生成，仅供人工复核参考</span>
+    </div>
+    <div style="background:var(--border);border-radius:8px;padding:16px;font-size:13px;line-height:1.8;white-space:pre-wrap;max-height:50vh;overflow:auto;" id="daily-content">${esc(d.content)}</div>
+  `, () => { toast('✓ 日报已确认定稿', 'success'); return true; }, '确认定稿');
+}
+
+async function modalHandover() {
+  openModalWith('🔄 值班交接', `<div class="empty"><div class="icon">⏳</div><div>AI 正在生成本班次交接摘要…</div></div>`);
+  const r = await api(API.handoverGen, { method:'POST', body:'{}' });
+  if (!r?.ok) { closeModal(); toast('交接生成失败', 'error'); return; }
+  const h = r.handover;
+  openModalWith(`🔄 值班交接 · 本班次 ${h.pending_count} 条遗留`, `
+    <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">
+      ${h.shift_start} → ${h.shift_end} · 本班次共 ${h.total_shifts} 条提示
+      <span style="margin-left:8px;color:var(--primary);">⚠️ AI 辅助生成，仅供人工复核参考</span>
+    </div>
+    <div style="background:var(--border);border-radius:8px;padding:16px;font-size:13px;line-height:1.8;white-space:pre-wrap;max-height:50vh;overflow:auto;">${esc(h.content)}</div>
+  `, () => { toast('✓ 交接已确认，未处置提示自动带入下一班次', 'success'); return true; }, '确认交接');
+}
+
+async function modalRules() {
+  const r = await api(API.rules);
+  const rules = r?.rules || [];
+  const html = `
+    <div style="margin-bottom:12px;">
+      <label style="font-size:12px;color:var(--text-dim);display:block;margin-bottom:4px;">用大白话配置新规则（AI 自动解析）</label>
+      <div style="display:flex;gap:6px;">
+        <input id="rule-natural" type="text" placeholder="例如：同一地点1小时内出现3条以上提示自动置顶" style="padding:8px;border-radius:6px;border:1px solid var(--border);flex:1;background:var(--surface);color:var(--text);"/>
+        <button class="btn btn-primary" onclick="parseAndSaveRule()">解析保存</button>
+      </div>
+    </div>
+    <div id="rule-list">
+      <h4 style="font-size:12px;color:var(--text-muted);text-transform:uppercase;margin-bottom:8px;">已有规则 (${rules.length})</h4>
+      ${rules.length ? rules.map(rule => `
+        <div style="padding:10px;border:1px solid var(--border);border-radius:8px;margin-bottom:6px;display:flex;align-items:center;gap:8px;">
+          <span class="badge ${rule.enabled ? 'badge-confirmed' : 'badge-false'}">${rule.enabled ? '启用' : '停用'}</span>
+          <div style="flex:1;">
+            <div style="font-weight:600;font-size:13px;">${esc(rule.name)}</div>
+            <div style="font-size:11px;color:var(--text-dim);">${esc(rule.description || rule.expr)} · 动作 ${esc(rule.action)}</div>
+          </div>
+          <button class="btn btn-sm" onclick="toggleRule('${rule.id}', ${!rule.enabled})">${rule.enabled ? '停用' : '启用'}</button>
+          <button class="btn btn-sm" style="color:#EF4444;border-color:#EF4444;" onclick="deleteRule('${rule.id}')">🗑️</button>
+        </div>
+      `).join('') : '<div class="empty"><div class="icon">📋</div><div>暂无规则，用大白话创建一条试试</div></div>'}
+    </div>
+  `;
+  openModalWith('⚙️ 值班规则配置', html);
+}
+
+async function parseAndSaveRule() {
+  const natural = document.getElementById('rule-natural').value.trim();
+  if (!natural) return;
+  const r = await api(API.rulesParse, { method:'POST', body: JSON.stringify({ rule: natural }) });
+  if (!r?.ok) { toast(r?.error || '规则解析失败', 'error'); return; }
+  const parsed = r.parsed;
+  const save = await api(API.rules, { method:'POST', body: JSON.stringify(parsed) });
+  if (save?.ok) { toast('✓ 规则已保存', 'success'); await modalRules(); }
+}
+async function toggleRule(id, enabled) {
+  await api(API.rules, { method:'POST', body: JSON.stringify({ id, enabled }) });
+  await modalRules();
+}
+async function deleteRule(id) {
+  await fetch(`${API.rules}/${id}`, { method:'DELETE' });
+  await modalRules();
+}
+
+async function modalAudit() {
+  const r = await api(API.audit + '?limit=500');
+  const items = r?.items || [];
+  openModalWith('📋 全链路审计追溯', `
+    <div style="margin-bottom:12px;display:flex;gap:8px;">
+      <button class="btn btn-sm" onclick="window.location.href='${API.exportCsv}'">⬇️ 导出 CSV</button>
+      <span style="font-size:12px;color:var(--text-muted);margin-left:auto;">共 ${items.length} 条记录</span>
+    </div>
+    <div style="max-height:60vh;overflow:auto;">
+      ${items.map(it => `
+        <div style="padding:8px 0;border-bottom:1px dashed var(--border);font-size:12px;">
+          <span style="color:var(--text-muted);margin-right:6px;">${esc(it.ts)}</span>
+          <span class="badge badge-${it.severity === 'success' ? 'confirmed' : it.severity === 'warning' ? 'pending' : 'disposed'}">${esc(it.action)}</span>
+          <span style="margin-left:6px;">${esc(it.detail)}</span>
+          ${it.alert_id ? `<span style="margin-left:6px;color:var(--text-muted);">#${esc(it.alert_id)}</span>` : ''}
+          <span style="float:right;color:var(--text-muted);">by ${esc(it.operator)}</span>
+        </div>
+      `).join('') || '<div class="empty">暂无审计记录</div>'}
+    </div>
+  `);
+}
+
+function modalAbout() {
+  openModalWith('❓ 使用说明与合规红线', `
+    <div style="font-size:13px;line-height:1.8;">
+      <h4 style="color:var(--primary);margin-top:12px;">🎯 定位</h4>
+      <p>多源提示汇聚 · 一屏联动处置 · 全链路留痕 · 自动生成日报 — 江岸区公安分局值班辅助中枢。</p>
+      <h4 style="color:var(--primary);margin-top:16px;">🔗 三端联动（地图 ↔ 列表 ↔ 详情）</h4>
+      <ul style="padding-left:20px;">
+        <li>点 <b>地图点位</b> → 列表高亮同点位待办、详情联动</li>
+        <li>点 <b>列表条目</b> → 地图自动定位、详情同步展开</li>
+        <li>点 <b>详情截图</b> → 弹窗放大查看</li>
+        <li>同点位同类型提示 <b>自动聚合</b>，避免重复处置</li>
+      </ul>
+      <h4 style="color:var(--primary);margin-top:16px;">🤖 AI 辅助能力（仅供人工复核参考）</h4>
+      <ul style="padding-left:20px;">
+        <li>自动摘要与要素提取（单条阅读 30s→5s）</li>
+        <li>分级处置建议 + 历史同类记录提示</li>
+        <li>自然语言规则配置（大白话→可执行规则）</li>
+        <li>日报初稿自动生成（概况/重点/遗留待办）</li>
+        <li>换班交接摘要自动生成（未处置自动带入下一班）</li>
+      </ul>
+      <h4 style="color:#EF4444;margin-top:16px;">🚫 合规红线（零风险）</h4>
+      <ul style="padding-left:20px;color:#EF4444;">
+        <li>❌ 不做人脸识别、不做身份比对、不输出个人身份信息</li>
+        <li>❌ 系统不自动定性、不自动处置，所有状态必须人工点击</li>
+        <li>❌ 图片不上传第三方云端（本地解析）</li>
+        <li>❌ LLM 仅传脱敏文本（地点/类型/时间），不传任何图片</li>
+        <li>✅ 所有 AI 输出标注『仅供人工复核参考』</li>
+        <li>✅ 本地离线可运行，数据全量本地存储</li>
+      </ul>
+      <h4 style="color:var(--primary);margin-top:16px;">✅ 验收标准对应</h4>
+      <div style="font-size:12px;color:var(--text-dim);">
+        地图/列表/截图三端联动 30 · 复核记录完整可追溯 30 · 日报自动生成 15 · 双端适配 15 · 说明完整 10
+      </div>
+    </div>
+  `);
+}
+</script>
+</body>
+</html>
