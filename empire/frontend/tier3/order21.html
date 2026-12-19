@@ -57,7 +57,7 @@
       <div class="form-row mt14"><label class="field">选择会员</label><select id="selMember"></select></div>
       <div class="row">
         <button class="btn ok" id="btnSpend">消费¥50 (+50积分)</button>
-        <button class="btn" id="btnBirthday">发生日券</button>
+        <button class="btn" id="btnBirthday">🎂 发生日券</button>
         <button class="btn warn" id="btnRedeem">核销生日券</button>
       </div>
       <div id="couponOut" class="notice info mt14">等待操作…</div>
@@ -229,13 +229,20 @@ function runTest(){
   T3.renderTest('testBox',items,'#21 验收结果');
 }
 
-document.getElementById('btnJoin').onclick=join;
-document.getElementById('btnQuit').onclick=quit;
-document.getElementById('btnSpend').onclick=spend;
-document.getElementById('btnBirthday').onclick=birthday;
-document.getElementById('btnRedeem').onclick=redeem;
-document.getElementById('btnNotify').onclick=notify;
-document.getElementById('btnTest').onclick=runTest;
+// 安全绑定：任一元素缺失都不会中断后续初始化。
+// （原写法直接 .onclick 赋值，btnTest 不存在时抛异常，导致 refresh() 不执行、页面空白）
+function _bind(id, fn){
+  const el = document.getElementById(id);
+  if (el) { el.onclick = fn; }
+  else { console.warn('[order21] 未找到按钮 #' + id + '，已跳过绑定'); }
+}
+_bind('btnJoin', join);
+_bind('btnQuit', quit);
+_bind('btnSpend', spend);
+_bind('btnBirthday', birthday);
+_bind('btnRedeem', redeem);
+_bind('btnNotify', notify);
+_bind('btnTest', runTest);
 refresh();
 </script>
 
