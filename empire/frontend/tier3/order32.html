@@ -226,8 +226,8 @@ async function ask(){
   const inp=document.getElementById('qInput');const q=inp.value.trim();
   if(!q)return;inp.value='';
   addMsg('me',q);
-  // 转人工意图（闸口：不经过AI，直接转前台）
-  if(/转人工|人工|前台|投诉|transfer|human|agent|complain/i.test(q)){
+  // 转人工意图（闸口）：仅强意图触发——"你是人工吗"这类身份问题交给AI回答，不误杀
+  if(/转人工|转前台|找人工|人工客服|叫前台|前台在哪|投诉|complain|transfer to|speak to (a )?(human|staff|front)|front desk please/i.test(q)){
     doTransfer(q);return;
   }
   // 真实底座AI双轨：优先 DeepSeek，失败降级本地知识库
@@ -246,15 +246,22 @@ async function ask(){
   if(res.answer){ addMsg('you',res.answer,res.src||null); }
 }
 function quick(q){document.getElementById('qInput').value=q;ask();}
-function doTransfer(reason){
+async function doTransfer(reason){
   const now=new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'});
-  transferLog.push({time:now,reason:reason||'用户主动点击'});
+  // 真实工单：落底座 EventLog（前台可在审计 CSV 按 ticket 复核）；断网降级本地记录并明示
+  let ticket='T-LOCAL-'+String(Date.now()).slice(-6), persisted=false;
+  try{
+    const r=await T3.AI.post('/api/tier3/guest/transfer',{reason:(reason||'用户主动点击').slice(0,100),lang:lang});
+    if(r.ok){ticket=r.ticket;persisted=!!r.persisted;}
+  }catch(e){ /* 断网：本地记录 */ }
+  transferLog.push({time:now,reason:reason||'用户主动点击',ticket,persisted});
   const box=document.getElementById('transferBox');
-  box.innerHTML=transferLog.map(t=>`<div class="mt8">🙋 ${t.time} · ${t.reason.slice(0,24)}<br><span class="badge warn">已通知前台</span></div>`).join('');
+  box.innerHTML=transferLog.map(t=>`<div class="mt8">🙋 ${t.time} · ${t.reason.slice(0,24)}<br><span class="badge ${t.persisted?'ok':'warn'}">工单 ${t.ticket} ${t.persisted?'· 已落底座DB':'· 本地记录(离线)'}</span></div>`).join('');
   addMsg('you',lang==='zh'
-    ? '已为您转接前台，请稍候。为保障隐私，本助手不记录您的证件信息；如需协助，请直接与前台沟通房号与需求。'
-    : 'I’ve connected you to the front desk — please hold. To protect your privacy, this assistant does not record any ID details. Please share your room number and request directly with the staff.');
-  T3.toast(lang==='zh'?'已转前台':'Transferred to front desk','ok');
+    ? `已生成转接工单 <b>${ticket}</b>${persisted?'（已写入底座审计库，前台可复核）':''}。为保障隐私，本助手不记录您的证件信息；请直接与前台沟通房号与需求，前台凭工单号即可查到本次转接。`
+    : `Transfer ticket <b>${ticket}</b> created${persisted?' and written to the base audit log':''}. We never record any ID details — the front desk can look up this transfer by the ticket number.`);
+  T3.toast(lang==='zh'?`已转前台 · 工单 ${ticket}`:`Transferred · ${ticket}`,'ok');
+  try{T3.audit('#32','转人工工单确认',ticket+' '+(reason||'').slice(0,40));}catch(e){}
 }
 function setLang(l){
   lang=l;
