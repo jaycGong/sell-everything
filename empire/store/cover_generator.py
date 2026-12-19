@@ -115,6 +115,30 @@ def generate_cover_image(product: dict) -> tuple[str | None, str]:
     output_path = COVER_DIR / f"product_{product_id}.png"
 
     try:
+        # 优先走 SAIG markyin 图片模型（wan2.7-image-pro），失败再走底座旧 API
+        from config.settings import settings
+        if settings.has_markyin:
+            try:
+                r = httpx.post(
+                    f"{settings.markyin_base_url}/images/generations",
+                    headers={"Authorization": f"Bearer {settings.markyin_api_key}"},
+                    json={"model": settings.markyin_image_model, "prompt": prompt,
+                          "n": 1, "size": "1024x1024", "stream": False},
+                    timeout=180,
+                )
+                if r.status_code == 200:
+                    data = r.json().get("data", [])
+                    if data and data[0].get("url"):
+                        img = httpx.get(data[0]["url"], timeout=120, follow_redirects=True)
+                        if img.status_code == 200:
+                            output_path.write_bytes(img.content)
+                            log.info("Cover saved (markyin): %s (%d bytes)", output_path, len(img.content))
+                            return f"/static/cover_images/product_{product_id}.png", prompt
+                else:
+                    log.warning("markyin image API %d: %s", r.status_code, r.text[:200])
+            except Exception as e:
+                log.warning("markyin image failed, falling back: %s", e)
+
         prompt_encoded = quote(prompt, safe="")
         url = f"{IMAGE_API_BASE}?prompt={prompt_encoded}&image_size=square"
 
