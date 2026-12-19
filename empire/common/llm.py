@@ -143,11 +143,14 @@ def _get_cached_client(provider: str, api_key: str, base_url: str) -> AsyncOpenA
     client = _chat_clients.get(cache_key)
     if client is not None:
         return client
+    # markyin 网关高峰期首字延迟可达 60s+（2026-12-19 实测 pong 都要 59.6s），
+    # 30s 超时会把慢但可用的网关误判为全挂 → #30 生成店铺失败。放宽到 120s、不重试。
+    timeout_s = 120 if provider == "markyin" else 60
     client = AsyncOpenAI(
         api_key=api_key,
         base_url=base_url,
-        http_client=httpx.AsyncClient(timeout=30, trust_env=False),
-        max_retries=1,
+        http_client=httpx.AsyncClient(timeout=timeout_s, trust_env=False),
+        max_retries=0,
     )
     _chat_clients[cache_key] = client
     return client
