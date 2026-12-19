@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>#31 企业AI转型轻咨询系统 · 深度诊断</title>
+<style>
+  :root{
+    --navy:#1E3A8A; --navy-d:#16295F; --gold:#D4AF37; --paper:#F7F8FB;
+    --ink:#1F2937; --muted:#6B7280; --line:#E3E8F0; --card:#FFFFFF;
+    --green:#0E9F6E; --amber:#B45309; --red:#DC2626; --blue:#2563EB;
+  }
+  *{box-sizing:border-box;}
+  body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;margin:0;background:var(--paper);color:var(--ink);}
+  a{color:var(--blue);}
+  .topbar{background:linear-gradient(120deg,var(--navy-d),var(--navy) 60%,#2A4FA8);color:#fff;padding:20px 28px;}
+  .topbar .brand{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;}
+  .topbar h1{margin:0;font-size:22px;letter-spacing:.5px;}
+  .topbar .tag{background:rgba(212,175,55,.18);border:1px solid var(--gold);color:var(--gold);
+    font-size:12px;padding:2px 10px;border-radius:20px;}
+  .topbar p{margin:6px 0 0;font-size:13px;opacity:.85;}
+  .topbar .links{margin-top:10px;font-size:13px;}
+  .topbar .links a{color:#CBD8FF;text-decoration:none;margin-right:16px;}
+  .topbar .links a:hover{color:#fff;}
+  .wrap{max-width:1080px;margin:0 auto;padding:22px 18px 60px;}
+  .hidden{display:none!important;}
+
+  /* ===== 开场卡 ===== */
+  .hero{display:grid;grid-template-columns:1.2fr .8fr;gap:18px;}
+  @media(max-width:820px){.hero{grid-template-columns:1fr;}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;
+    box-shadow:0 1px 4px rgba(20,35,80,.05);}
+  .card h3{margin:0 0 6px;font-size:17px;color:var(--navy);}
+  .card .desc{font-size:13px;color:var(--muted);margin:0 0 16px;line-height:1.7;}
+  .field label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px;}
+  .field input,.field select{width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:10px;font-size:14px;background:#fff;}
+  .field input:focus,.field select:focus{outline:none;border-color:var(--navy);}
+  .btn{display:inline-block;padding:11px 22px;background:var(--navy);color:#fff;border:none;border-radius:10px;
+    font-size:15px;font-weight:600;cursor:pointer;text-decoration:none;}
+  .btn:hover{background:var(--navy-d);}
+  .btn.gold{background:var(--gold);color:#3A2E00;}
+  .btn.ghost{background:#fff;color:var(--navy);border:1px solid var(--navy);}
+  .btn:disabled{background:#B9C2D4;cursor:not-allowed;}
+  .btn.block{width:100%;margin-top:16px;}
+  .steps{list-style:none;padding:0;margin:0;font-size:13.5px;}
+  .steps li{display:flex;gap:10px;margin-bottom:12px;line-height:1.6;}
+  .steps .n{flex-shrink:0;width:24px;height:24px;border-radius:50%;background:var(--navy);color:#fff;
+    display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;}
+  .promise{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;}
+  .promise span{font-size:12px;background:#EEF2FA;color:var(--navy);padding:4px 10px;border-radius:20px;}
+
+  /* ===== 对话 ===== */
+  .chat-shell{display:flex;flex-direction:column;height:calc(100vh - 190px);min-height:460px;
+    background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;}
+  .chat-head{padding:12px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;}
+  .chat-head .who{font-weight:700;color:var(--navy);font-size:15px;}
+  .chat-head .model{font-size:12px;color:var(--amber);background:#FBF3E2;padding:3px 10px;border-radius:20px;}
+  .chat-head .turn{font-size:13px;color:var(--muted);}
+  .chat-head .turn b{color:var(--navy);font-size:15px;}
+  .progress{height:4px;background:#EDF0F6;}
+  .progress>div{height:100%;background:linear-gradient(90deg,var(--navy),var(--gold));transition:width .4s;width:0;}
+  .msgs{flex:1;overflow-y:auto;padding:20px 18px;background:#FAFBFE;}
+  .bub{max-width:82%;margin-bottom:14px;display:flex;gap:10px;align-items:flex-start;}
+  .bub.ai{margin-right:auto;}
+  .bub.user{margin-left:auto;flex-direction:row-reverse;}
+  .bub .av{width:34px;height:34px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:15px;}
+  .bub.ai .av{background:var(--navy);color:#fff;}
+  .bub.user .av{background:var(--gold);color:#3A2E00;font-weight:700;}
+  .bub .tx{padding:11px 15px;border-radius:13px;font-size:14px;line-height:1.7;white-space:pre-wrap;word-break:break-word;}
+  .bub.ai .tx{background:#fff;border:1px solid var(--line);border-top-left-radius:4px;}
+  .bub.user .tx{background:var(--navy);color:#fff;border-top-right-radius:4px;}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;padding:0 18px 8px;background:#FAFBFE;}
+  .chips span{font-size:12px;background:#E8F5EE;color:var(--green);border:1px solid #BFE5D2;padding:3px 10px;border-radius:20px;}
+  .chat-in{display:flex;gap:10px;padding:12px 16px;border-top:1px solid var(--line);background:#fff;}
+  .chat-in textarea{flex:1;border:1px solid var(--line);border-radius:10px;padding:10px 13px;font-size:14px;
+    resize:none;height:46px;max-height:none;font-family:inherit;line-height:1.5;}
+  .chat-in textarea:focus{outline:none;border-color:var(--navy);}
+  .thinking{display:inline-block;padding:12px 16px;background:#fff;border:1px solid var(--line);border-radius:13px;
+    border-top-left-radius:4px;color:var(--muted);font-size:13px;}
+  .thinking::after{content:'…';animation:dots 1.2s steps(4,end) infinite;}
+  @keyframes dots{0%,20%{content:'.'}40%{content:'..'}60%,100%{content:'...'}}
+
+  /* ===== 分析中 ===== */
+  .analyzing{text-align:center;padding:60px 20px;}
+  .analyzing .spin{width:52px;height:52px;border:4px solid #E3E8F0;border-top-color:var(--navy);border-radius:50%;
+    margin:0 auto 20px;animation:spin 1s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .analyzing h3{color:var(--navy);margin:0 0 8px;}
+  .analyzing p{color:var(--muted);font-size:14px;}
+  .analyzing .stage{margin-top:16px;font-size:13px;color:var(--amber);}
+
+  /* ===== 结果 ===== */
+  .rhead{background:linear-gradient(120deg,var(--navy-d),var(--navy));color:#fff;border-radius:14px;padding:22px 24px;margin-bottom:16px;}
+  .rhead h2{margin:0 0 4px;font-size:20px;}
+  .rhead .sub{font-size:13px;opacity:.85;}
+  .rhead .scoreline{display:flex;gap:22px;margin-top:14px;flex-wrap:wrap;}
+  .rhead .score{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:10px 18px;}
+  .rhead .score b{font-size:24px;color:var(--gold);}
+  .rhead .score small{display:block;font-size:12px;opacity:.8;margin-top:2px;}
+  .panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin-bottom:16px;}
+  .panel h3{margin:0 0 12px;font-size:16px;color:var(--navy);display:flex;align-items:center;gap:8px;}
+  .panel h3 .no{background:var(--navy);color:#fff;font-size:12px;width:22px;height:22px;border-radius:6px;
+    display:inline-flex;align-items:center;justify-content:center;}
+  .grid2{display:grid;grid-template-columns:340px 1fr;gap:20px;align-items:start;}
+  @media(max-width:820px){.grid2{grid-template-columns:1fr;}}
+  table.tbl{width:100%;border-collapse:collapse;font-size:13px;}
+  .tbl th{background:#EEF2FA;color:var(--navy);text-align:left;padding:8px 10px;border:1px solid var(--line);white-space:nowrap;}
+  .tbl td{padding:8px 10px;border:1px solid var(--line);vertical-align:top;line-height:1.6;}
+  .tbl tr:nth-child(even) td{background:#F8FAFD;}
+  .dimbar{height:8px;background:#EDF0F6;border-radius:4px;overflow:hidden;min-width:90px;}
+  .dimbar>div{height:100%;border-radius:4px;}
+  .weak{background:#FDF1F1;border:1px solid #F3C6C6;color:#8C2B2B;border-radius:10px;padding:10px 14px;font-size:13.5px;margin-top:12px;line-height:1.7;}
+  .phase{border:1px solid var(--line);border-left:4px solid var(--navy);border-radius:10px;padding:14px 16px;margin-bottom:12px;background:#FBFCFE;}
+  .phase.p0{border-left-color:var(--green);}
+  .phase.p1{border-left-color:var(--blue);}
+  .phase.p2{border-left-color:var(--gold);}
+  .phase h4{margin:0 0 4px;font-size:14.5px;color:var(--ink);}
+  .phase .goal{font-size:13px;color:var(--muted);margin-bottom:8px;}
+  .proj{border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-top:10px;background:#fff;}
+  .proj h4{margin:0 0 6px;font-size:14.5px;}
+  .proj .meta{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;}
+  .pill{font-size:11.5px;padding:2px 9px;border-radius:20px;background:#EEF2FA;color:var(--navy);}
+  .pill.g{background:#E8F5EE;color:var(--green);}
+  .pill.a{background:#FBF3E2;color:var(--amber);}
+  .proj ol{margin:6px 0;padding-left:20px;font-size:13px;line-height:1.8;color:#374151;}
+  .proj .fx{font-size:13px;color:#374151;margin-top:6px;line-height:1.7;}
+  .lvl{font-weight:700;padding:1px 8px;border-radius:6px;font-size:12px;}
+  .lvl.高{background:#FDE8E8;color:var(--red);}
+  .lvl.中{background:#FBF3E2;color:var(--amber);}
+  .lvl.低{background:#E8F5EE;color:var(--green);}
+  .roi-best{background:#F0F7F2;border:1px solid #BFE5D2;border-radius:10px;padding:12px 16px;font-size:13.5px;color:#14532D;margin:10px 0;line-height:1.7;}
+  .formula{font-size:12px;color:var(--muted);line-height:1.8;background:#F8FAFD;border-radius:8px;padding:10px 14px;margin-top:10px;}
+  .dl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;}
+  .dl{display:flex;flex-direction:column;gap:4px;border:1px solid var(--line);border-radius:12px;padding:14px;
+    text-decoration:none;color:var(--ink);background:#FBFCFE;transition:.15s;}
+  .dl:hover{border-color:var(--navy);box-shadow:0 2px 10px rgba(30,58,138,.12);}
+  .dl .ic{font-size:22px;}
+  .dl b{font-size:13.5px;color:var(--navy);}
+  .dl small{font-size:12px;color:var(--muted);}
+  .dl.main{background:linear-gradient(120deg,var(--navy),#2A4FA8);border:none;}
+  .dl.main b,.dl.main small{color:#fff;}
+  .dl.main small{opacity:.8;}
+  .samples .cardrow{display:flex;justify-content:space-between;align-items:center;border:1px solid var(--line);
+    border-radius:10px;padding:12px 16px;margin-bottom:8px;background:#fff;font-size:14px;}
+  .note{font-size:12px;color:var(--muted);line-height:1.7;margin-top:8px;}
+  .mtable td:first-child{white-space:nowrap;}
+  details.tech{margin-top:10px;font-size:12.5px;color:var(--muted);}
+  details.tech summary{cursor:pointer;color:var(--blue);}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="brand">
+    <h1>企业 AI 转型轻咨询系统</h1>
+    <span class="tag">SAIG #31 · 深度版</span>
+    <span class="tag">工业制造专项模型</span>
+  </div>
+  <p>顾问式动态问诊（≤10 轮）→ 五维成熟度评分 → 三阶落地路线图 → ROI 确定性测算 → 风险预判 → 全套咨询交付包</p>
+  <div class="links">
+    <a href="/enterprise/about">功能与测算逻辑说明</a>
+    <a href="#" onclick="runValidate();return false;">一键验收自检</a>
+    <a href="#" onclick="showSamples();return false;">样例报告</a>
+    <span id="engine-badge" style="color:#9FE8C5;"></span>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <!-- ===== 开场 ===== -->
+  <div id="v-start">
+    <div class="hero">
+      <div class="card">
+        <h3>开始企业转型诊断</h3>
+        <p class="desc">AI 顾问将像真实咨询顾问一样与您访谈：先问 3 个基础问题，再按您的回答动态深挖，信息足够自动收尾。全程 10 轮以内，约 15-20 分钟出全套交付包。</p>
+        <div class="field"><label>企业名称</label><input id="f-company" placeholder="例：武汉鑫盛精密机械有限公司"></div>
+        <div class="field"><label>所属行业</label>
+          <select id="f-industry">
+            <option value="">请选择（AI 也会在访谈中确认）</option>
+            <option value="机械制造">工业制造（专项深度模型）</option>
+            <option value="零售电商">零售 / 电商 / 贸易</option>
+            <option value="餐饮服务">服务业（餐饮/教育/医疗等）</option>
+            <option value="科技软件">科技 / 软件</option>
+            <option value="其他">其他（访谈中确认）</option>
+          </select>
+        </div>
+        <button class="btn block" id="btn-start" onclick="startChat()">开始顾问式问诊 →</button>
+        <div class="promise">
+          <span>≤10 轮问诊</span><span>五维评分雷达图</span><span>三阶路线图</span>
+          <span>ROI 可复算</span><span>风险清单</span><span>5 份交付物打包</span>
+        </div>
+      </div>
+      <div class="card">
+        <h3>您将得到什么</h3>
+        <ul class="steps">
+          <li><span class="n">1</span><span><b>诊断报告</b>：现状分析、五维成熟度评分（雷达图）、最大短板判定</span></li>
+          <li><span class="n">2</span><span><b>三阶落地路线图</b>：紧急优化(0-1月)→中期建设(1-3月)→长期升级(3-6月)，每项含步骤/工期/风险</span></li>
+          <li><span class="n">3</span><span><b>ROI 测算表</b>：分项投入、年化收益、静态/动态回本周期，公式透明可复核</span></li>
+          <li><span class="n">4</span><span><b>风险与应对清单</b>：数据/组织/供应商/成本四类风险，等级+规避措施</span></li>
+          <li><span class="n">5</span><span><b>工业制造专项</b>：排产/设备/质检/工艺/仓储五大场景专属方案（制造企业）</span></li>
+        </ul>
+        <p class="note">红线：AI 不做收益承诺；ROI 金额全部由确定性公式引擎计算（LLM 只给假设参数）；最终方案由数命 SPU 人才审核把关。</p>
+      </div>
+    </div>
+    <div class="card samples" style="margin-top:16px;">
+      <h3>样例诊断报告</h3>
+      <div id="sample-list" class="note">加载中…</div>
+    </div>
+  </div>
+
+  <!-- ===== 对话 ===== -->
+  <div id="v-chat" class="hidden">
+    <div class="chat-shell">
+      <div class="chat-head">
+        <div>
+          <span class="who">AI 转型顾问</span>
+          <span class="model" id="chat-model"></span>
+        </div>
+        <div class="turn">问诊进度 <b id="t-num">1</b> / <b id="t-max">10</b> 轮</div>
+      </div>
+      <div class="progress"><div id="t-bar"></div></div>
+      <div class="msgs" id="msgs"></div>
+      <div class="chips" id="chips"></div>
+      <div class="chat-in">
+        <textarea id="msg" placeholder="描述您的实际情况，越具体诊断越准（Enter 发送，Shift+Enter 换行）"
+          onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();send();}"></textarea>
+        <button class="btn" id="btn-send" onclick="send()">发送</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 分析中 ===== -->
+  <div id="v-analyzing" class="hidden">
+    <div class="card analyzing">
+      <div class="spin"></div>
+      <h3>正在生成全套诊断交付包</h3>
+      <p>五维评分 → 三阶方案拆解 → ROI 假设与确定性测算 → 行业风险识别</p>
+      <div class="stage" id="a-stage">深度分析中，约需 1-2 分钟，请勿关闭页面…</div>
+    </div>
+  </div>
+
+  <!-- ===== 结果 ===== -->
+  <div id="v-result" class="hidden">
+    <div class="rhead">
+      <h2 id="r-title">诊断完成</h2>
+      <div class="sub" id="r-sub"></div>
+      <div class="scoreline">
+        <div class="score"><b id="r-overall">--</b><small>综合成熟度</small></div>
+        <div class="score"><b id="r-level">--</b><small>成熟度等级</small></div>
+        <div class="score"><b id="r-payback">--</b><small>整体静态回本(月)</small></div>
+        <div class="score"><b id="r-price">--</b><small>实施报价区间</small></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3><span class="no">1</span>企业现状与核心痛点</h3>
+      <p id="r-situation" style="font-size:14px;line-height:1.8;margin:0 0 10px;"></p>
+      <ul id="r-pains" style="font-size:13.5px;line-height:1.9;margin:0;padding-left:20px;color:#374151;"></ul>
+    </div>
+
+    <div class="panel">
+      <h3><span class="no">2</span>五维成熟度诊断</h3>
+      <div class="grid2">
+        <div id="radar-box" style="text-align:center;"></div>
+        <div>
+          <table class="tbl mtable" id="r-dims"></table>
+          <div class="weak hidden" id="r-weak"></div>
+          <p class="note" id="r-matsum"></p>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3><span class="no">3</span>三阶落地路线图</h3>
+      <div id="r-roadmap"></div>
+    </div>
+
+    <div class="panel">
+      <h3><span class="no">4</span>ROI 投入产出测算 <span class="pill g">确定性引擎 · 公式可复核</span></h3>
+      <div class="roi-best hidden" id="r-roibest"></div>
+      <div style="overflow-x:auto;"><table class="tbl" id="r-roi"></table></div>
+      <details class="tech"><summary>查看测算假设与公式</summary>
+        <div id="r-roiassum"></div>
+        <div class="formula" id="r-formulas"></div>
+      </details>
+      <p class="note" id="r-roidisc"></p>
+    </div>
+
+    <div class="panel">
+      <h3><span class="no">5</span>转型风险与应对清单</h3>
+      <div style="overflow-x:auto;"><table class="tbl" id="r-risks"></table></div>
+    </div>
+
+    <div class="panel hidden" id="p-manu">
+      <h3><span class="no">6</span>工业制造专项诊断 <span class="pill a" id="r-manutype"></span></h3>
+      <div style="overflow-x:auto;"><table class="tbl" id="r-manu"></table></div>
+      <p class="note" id="r-manunote"></p>
+    </div>
+
+    <div class="panel">
+      <h3><span class="no">7</span>实施报价与 SPU 交付把关</h3>
+      <div style="overflow-x:auto;"><table class="tbl" id="r-cost"></table></div>
+      <p style="font-size:15px;font-weight:700;color:var(--navy);" id="r-total"></p>
+      <p class="note" id="r-assum"></p>
+      <p class="note" id="r-spu"></p>
+    </div>
+
+    <div class="panel">
+      <h3><span class="no">8</span>全套交付物下载</h3>
+      <div class="dl-grid" id="r-dl"></div>
+      <p class="note">交付包可直接用于企业内部汇报；所有 AI 结论以人工审核为准。</p>
+      <details class="tech"><summary>底座能力指标</summary><div id="r-tech"></div></details>
+    </div>
+
+    <div style="text-align:center;margin-top:8px;">
+      <button class="btn ghost" onclick="location.reload()">再诊断一家企业</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => (n ?? 0).toLocaleString('zh-CN');
+let sid = null, turn = 1, maxTurns = 10;
+
+function show(v){ ['v-start','v-chat','v-analyzing','v-result'].forEach(x => $(x).classList.toggle('hidden', x !== v)); }
+
+/* ===== 引擎探针 ===== */
+fetch('/api/enterprise/engine').then(r=>r.json()).then(d=>{
+  $('engine-badge').textContent = d.engine_live ? `● 诊断引擎在线 ${d.latency_s}s` : '● 引擎降级模式';
+}).catch(()=>{});
+
+/* ===== 样例 ===== */
+async function loadSamples(){
+  try{
+    const list = await (await fetch('/api/enterprise/samples')).json();
+    $('sample-list').innerHTML = list.length ? list.map(s=>`
+      <div class="cardrow">
+        <span><b>${esc(s.company_name)}</b>（${esc(s.industry)}）</span>
+        <span>
+          <a href="#" onclick="openSample('${s.session_id}');return false;">查看诊断</a>
+          &nbsp;·&nbsp;<a href="/api/enterprise/${s.session_id}/package">下载交付包 ↗</a>
+        </span>
+      </div>`).join('') : '（暂无样例）';
+  }catch(e){ $('sample-list').textContent = '（样例加载失败）'; }
+}
+function showSamples(){ show('v-start'); window.scrollTo(0, document.body.scrollHeight); }
+async function openSample(id){
+  const d = await (await fetch(`/api/enterprise/${id}`)).json();
+  sid = id; render(d);
+}
+loadSamples();
+
+/* ===== 对话 ===== */
+function bub(role, text){
+  const m = $('msgs'), d = document.createElement('div');
+  d.className = 'bub ' + role;
+  d.innerHTML = `<div class="av">${role==='ai'?'顾':'我'}</div><div class="tx">${esc(text)}</div>`;
+  m.appendChild(d); m.scrollTop = m.scrollHeight; return d;
+}
+function think(){
+  const m = $('msgs'), d = document.createElement('div');
+  d.className = 'bub ai';
+  d.innerHTML = '<div class="av">顾</div><span class="thinking">顾问思考中</span>';
+  m.appendChild(d); m.scrollTop = m.scrollHeight; return d;
+}
+function setTurn(t){
+  turn = t; $('t-num').textContent = t;
+  $('t-bar').style.width = Math.min(100, t/maxTurns*100) + '%';
+}
+function setChips(arr){
+  $('chips').innerHTML = (arr||[]).slice(0,8).map(c=>`<span>✓ ${esc(c)}</span>`).join('');
+}
+
+async function startChat(){
+  const company = $('f-company').value.trim() || '未命名企业';
+  const industry = $('f-industry').value || '';
+  $('btn-start').disabled = true;
+  show('v-chat');
+  const th = think();
+  try{
+    const d = await (await fetch('/api/enterprise/chat-start',{method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({company_name:company, industry})})).json();
+    sid = d.session_id; maxTurns = d.max_turns || 10;
+    $('t-max').textContent = maxTurns;
+    if(d.industry_model) $('chat-model').textContent = d.industry_model.label;
+    th.remove(); bub('ai', d.ai_reply); setTurn(1);
+  }catch(e){ th.remove(); bub('ai','顾问连线失败，请刷新重试。'); }
+  $('btn-start').disabled = false;
+}
+
+async function send(){
+  const el = $('msg'), text = el.value.trim();
+  if(!text || !sid) return;
+  el.value = ''; $('btn-send').disabled = true;
+  bub('user', text);
+  const th = think();
+  try{
+    const d = await (await fetch('/api/enterprise/chat-turn',{method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({session_id:sid, message:text})})).json();
+    th.remove(); bub('ai', d.ai_reply);
+    setTurn(Math.min(d.turn + 1, maxTurns));
+    setChips(d.collected);
+    if(d.done){ await analyze(); }
+  }catch(e){ th.remove(); bub('ai','消息发送失败，请再试一次。'); }
+  $('btn-send').disabled = false;
+}
+
+/* ===== 分析 ===== */
+const STAGES = ['正在梳理访谈事实与企业画像…','正在进行五维成熟度评分…','正在拆解三阶落地方案…','正在生成 ROI 假设并确定性测算…','正在识别行业转型风险…','正在汇编诊断交付包…'];
+async function analyze(){
+  show('v-analyzing');
+  let i = 0;
+  const timer = setInterval(()=>{ i = Math.min(i+1, STAGES.length-1); $('a-stage').textContent = STAGES[i]; }, 12000);
+  try{
+    const r = await fetch(`/api/enterprise/${sid}/chat-analyze`,{method:'POST'});
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const d = await r.json();
+    clearInterval(timer); render(d);
+  }catch(e){
+    clearInterval(timer);
+    $('a-stage').textContent = '分析失败：' + e.message + '，请返回重试。';
+  }
+}
+
+/* ===== 雷达图（SVG） ===== */
+function radarSVG(radar){
+  const labels = radar.labels || [], scores = radar.scores || [];
+  if(labels.length !== 5) return '';
+  const W=340,H=320,cx=W/2,cy=H/2+10,R=105;
+  const pt=(i,r)=>{const a=-Math.PI/2+i*2*Math.PI/5;return [cx+r*Math.cos(a), cy+r*Math.sin(a)];};
+  let grid='';
+  [0.2,0.4,0.6,0.8,1].forEach(f=>{
+    grid += `<polygon points="${[...Array(5)].map((_,i)=>pt(i,R*f).join(',')).join(' ')}" fill="none" stroke="#DDE3EE"/>`;
+  });
+  for(let i=0;i<5;i++){const p=pt(i,R);grid+=`<line x1="${cx}" y1="${cy}" x2="${p[0]}" y2="${p[1]}" stroke="#DDE3EE"/>`;}
+  const poly = scores.map((s,i)=>pt(i,R*Math.max(.03,s/100)));
+  let labs='';
+  labels.forEach((l,i)=>{
+    const p=pt(i,R+30);
+    labs+=`<text x="${p[0]}" y="${p[1]}" text-anchor="middle" font-size="12" fill="#1F2937">${esc(l)}</text>
+           <text x="${p[0]}" y="${p[1]+14}" text-anchor="middle" font-size="12" font-weight="700" fill="#1E3A8A">${scores[i]}</text>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:340px;">
+    ${grid}
+    <polygon points="${poly.map(p=>p.join(',')).join(' ')}" fill="rgba(37,99,235,.18)" stroke="#2563EB" stroke-width="2"/>
+    ${poly.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="#2563EB"/>`).join('')}
+    ${labs}
+    <text x="${cx}" y="20" text-anchor="middle" font-size="13" font-weight="700" fill="#1E3A8A">综合 ${radar.overall ?? '--'} 分</text>
+  </svg>`;
+}
+
+/* ===== 渲染 ===== */
+function scoreColor(s){ return s<40 ? '#DC2626' : s<60 ? '#B45309' : s<80 ? '#2563EB' : '#0E9F6E'; }
+const PHASE_NAME = {quick_win:'紧急优化（0-1个月）', mid_term:'中期建设（1-3个月）', long_term:'长期升级（3-6个月）'};
+
+function render(d){
+  show('v-result'); window.scrollTo(0,0);
+  const cs = typeof d.current_situation === 'string' ? d.current_situation : (d.current_situation?.text || '');
+  const mat = d.maturity || {}, roi = d.roi || {}, cr = d.cost_range || {};
+  $('r-title').textContent = `${d.company_name || '企业'} · AI 转型诊断交付包`;
+  $('r-sub').textContent = `行业：${d.industry || '--'} · 诊断模型：${d.industry_model?.label || '通用'} · 编号 ${d.session_id || sid}`;
+  $('r-overall').textContent = mat.overall ?? '--';
+  $('r-level').textContent = mat.level || '--';
+  $('r-payback').textContent = roi.totals?.payback_static_months ?? '—';
+  $('r-price').textContent = cr.low ? `¥${(cr.low/10000).toFixed(1)}-${(cr.high/10000).toFixed(1)}万` : '--';
+
+  $('r-situation').textContent = cs;
+  $('r-pains').innerHTML = (d.pain_points||[]).map(p=>`<li>${esc(p)}</li>`).join('');
+
+  /* 五维 */
+  $('radar-box').innerHTML = radarSVG(d.radar || {});
+  const dims = mat.dimensions || [];
+  $('r-dims').innerHTML = '<tr><th>维度</th><th>得分</th><th style="width:30%">水平</th><th>短板判定</th></tr>' +
+    dims.map(x=>`<tr><td><b>${esc(x.name)}</b></td>
+      <td style="color:${scoreColor(x.score)};font-weight:700;">${x.score}</td>
+      <td><div class="dimbar"><div style="width:${x.score}%;background:${scoreColor(x.score)};"></div></div></td>
+      <td>${esc(x.gap || x.evidence || '')}</td></tr>`).join('');
+  if(mat.weakest){
+    $('r-weak').classList.remove('hidden');
+    $('r-weak').innerHTML = `<b>最大短板：${esc(mat.weakest.name)}（${mat.weakest.score} 分）</b> — ${esc(mat.weakest.gap || '')}`;
+  }
+  $('r-matsum').textContent = mat.summary || '';
+
+  /* 路线图 + 项目明细 */
+  const agents = d.agent_suggestions || [];
+  const byName = {}; agents.forEach(a=>byName[a.name]=a);
+  $('r-roadmap').innerHTML = (d.roadmap||[]).map((ph,i)=>{
+    const projs = (ph.projects||[]).map(n=>{
+      const a = byName[n] || {name:n};
+      return `<div class="proj">
+        <h4>${esc(a.name)}</h4>
+        <div class="meta">
+          ${a.category?`<span class="pill">${esc(a.category)}</span>`:''}
+          ${a.estimated_duration?`<span class="pill g">工期 ${esc(a.estimated_duration)}</span>`:''}
+          ${a.cost_complexity?`<span class="pill a">复杂度 ${esc(a.cost_complexity)}</span>`:''}
+        </div>
+        ${a.solve_what?`<div class="fx"><b>解决：</b>${esc(a.solve_what)}</div>`:''}
+        ${(a.implementation_steps||[]).length?`<ol>${a.implementation_steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>`:''}
+        ${a.expected_effect?`<div class="fx"><b>预期效果：</b>${esc(a.expected_effect)}</div>`:''}
+        ${(a.risks||[]).length?`<div class="fx" style="color:#8C2B2B;"><b>对应风险：</b>${esc(a.risks.join('；'))}</div>`:''}
+        ${(a.prerequisites||[]).length?`<div class="fx" style="color:#6B7280;"><b>前置条件：</b>${esc(a.prerequisites.join('、'))}</div>`:''}
+      </div>`;
+    }).join('');
+    return `<div class="phase p${i}"><h4>${esc(ph.phase_name || PHASE_NAME[ph.phase] || '')}</h4>
+      <div class="goal">${esc(ph.goal||'')}</div>${projs}</div>`;
+  }).join('') || agents.map(a=>`<div class="proj"><h4>${esc(a.name)}</h4><div class="fx">${esc(a.solve_what||'')}</div></div>`).join('');
+
+  /* ROI */
+  const items = roi.items || [];
+  if(items.length){
+    $('r-roi').innerHTML = '<tr><th>项目</th><th>总投入</th><th>年运行成本</th><th>年化收益(测算)</th><th>年净收益</th><th>静态回本</th><th>动态回本</th><th>3年ROI</th></tr>' +
+      items.map(it=>`<tr>
+        <td><b>${esc(it.project)}</b>${roi.best_value_project===it.project?' <span class="pill g">性价比最优</span>':''}</td>
+        <td>¥${fmt(it.investment.total)}</td><td>¥${fmt(it.annual_cost.total)}</td>
+        <td>¥${fmt(it.annual_benefit)}</td><td style="color:${it.annual_net>0?'#0E9F6E':'#DC2626'};">¥${fmt(it.annual_net)}</td>
+        <td>${it.payback_static_months ?? '—'} 月</td><td>${it.payback_dynamic_months ?? '—'} 月</td>
+        <td>${it.roi_3y_percent ?? '—'}%</td></tr>`).join('') +
+      `<tr><td><b>合计</b></td><td><b>¥${fmt(roi.totals.investment)}</b></td><td><b>¥${fmt(roi.totals.annual_running_cost)}</b></td>
+       <td><b>¥${fmt(roi.totals.annual_benefit)}</b></td><td><b>¥${fmt(roi.totals.annual_net)}</b></td>
+       <td><b>${roi.totals.payback_static_months ?? '—'} 月</b></td><td>—</td><td>—</td></tr>`;
+    if(roi.recommendation){ $('r-roibest').classList.remove('hidden'); $('r-roibest').textContent = '📌 ' + roi.recommendation; }
+    $('r-roiassum').innerHTML = '<table class="tbl" style="margin-top:8px;"><tr><th>项目</th><th>人数</th><th>每人每周释放工时</th><th>时薪</th><th>采纳率</th><th>假设依据</th></tr>' +
+      items.map(it=>`<tr><td>${esc(it.project)}</td><td>${it.assumptions.affected_staff}</td>
+        <td>${it.assumptions.hours_saved_per_person_week} h</td><td>¥${it.assumptions.hourly_cost}</td>
+        <td>${Math.round(it.assumptions.adoption_rate*100)}%</td><td>${esc(it.assumptions.basis||'')}</td></tr>`).join('') + '</table>';
+    $('r-formulas').innerHTML = (roi.formulas||[]).map(f=>'· '+esc(f)).join('<br>');
+    $('r-roidisc').textContent = roi.disclaimer || '';
+  } else {
+    $('r-roi').innerHTML = '<tr><td>本次会话暂无 ROI 测算数据</td></tr>';
+  }
+
+  /* 风险 */
+  const risks = d.risk_register || [];
+  $('r-risks').innerHTML = risks.length ?
+    '<tr><th>类别</th><th>风险描述</th><th>等级</th><th>规避措施</th><th>责任角色</th></tr>' +
+    risks.map(r=>`<tr><td>${esc(r.category)}</td><td>${esc(r.risk)}</td>
+      <td><span class="lvl ${esc(r.level)}">${esc(r.level)}</span></td>
+      <td>${esc(r.mitigation)}</td><td>${esc(r.owner||'')}</td></tr>`).join('')
+    : '<tr><td>暂无风险数据</td></tr>';
+
+  /* 制造专项 */
+  const md = d.manufacturing_deep || {};
+  if(md.applicable){
+    $('p-manu').classList.remove('hidden');
+    $('r-manutype').textContent = {discrete:'离散制造',process:'流程制造',unknown:'类型待确认'}[md.manu_type] || '制造专项';
+    $('r-manu').innerHTML = '<tr><th>场景</th><th>现状</th><th>AI 专属方案</th><th>优先级</th></tr>' +
+      (md.scenes||[]).map(s=>`<tr><td><b>${esc(s.scene)}</b></td><td>${esc(s.current)}</td>
+        <td>${esc(s.ai_solution)}</td><td><span class="lvl ${esc(s.priority)}">${esc(s.priority)}</span></td></tr>`).join('');
+    $('r-manunote').textContent = md.note || '';
+  }
+
+  /* 报价 */
+  const brk = cr.breakdown || [];
+  $('r-cost').innerHTML = brk.length ?
+    '<tr><th>项目</th><th>复杂度</th><th>开发费</th><th>基础设施</th><th>小计</th></tr>' +
+    brk.map(b=>`<tr><td>${esc(b.agent)}</td><td>${esc(b.complexity)}</td>
+      <td>¥${fmt(b.dev_low)}-¥${fmt(b.dev_high)}</td><td>¥${fmt(b.infra)}</td>
+      <td>¥${fmt(b.dev_low+b.infra)}-¥${fmt(b.dev_high+b.infra)}</td></tr>`).join('') : '';
+  $('r-total').textContent = cr.low ? `合计报价区间：¥${fmt(cr.low)} - ¥${fmt(cr.high)}` : '';
+  $('r-assum').textContent = (cr.assumptions||[]).join(' ｜ ');
+  const spu = d.spu_match || {};
+  $('r-spu').innerHTML = spu.recommended_role ?
+    `<b>SPU 交付把关：</b>${esc(spu.recommended_role)} · 技能：${esc((spu.skills||[]).join('、'))}` : '';
+
+  /* 下载 */
+  const s = d.session_id || sid;
+  $('r-dl').innerHTML = `
+    <a class="dl main" href="/api/enterprise/${s}/package"><span class="ic">📦</span><b>一键打包全部交付物</b><small>ZIP · 5 份文件</small></a>
+    <a class="dl" href="/api/enterprise/${s}/pdf" target="_blank"><span class="ic">📄</span><b>诊断报告</b><small>PDF · 含雷达图/路线图/ROI/风险</small></a>
+    <a class="dl" href="/api/enterprise/${s}/roadmap.pdf" target="_blank"><span class="ic">🗺️</span><b>三阶落地路线图</b><small>PDF · 步骤/工期/SOP</small></a>
+    <a class="dl" href="/api/enterprise/${s}/roi.xlsx" target="_blank"><span class="ic">📊</span><b>ROI 测算表</b><small>Excel · 假设与公式可复核</small></a>
+    <a class="dl" href="/api/enterprise/${s}/risks.pdf" target="_blank"><span class="ic">⚠️</span><b>风险与应对清单</b><small>PDF · 等级+规避措施</small></a>
+    <a class="dl" href="/api/enterprise/${s}/radar.png" target="_blank"><span class="ic">🕸️</span><b>成熟度雷达图</b><small>PNG · 可直接插入汇报</small></a>`;
+  $('r-tech').innerHTML = `Strict 校验：${d.strict_pass===undefined?'—':(d.strict_pass?'✅ 通过':'⚠️ 降级')} · RAG 知识命中：${d.knowledge_hit_count ?? '—'} 条 · ROI 引擎：确定性公式（LLM 不算钱）`;
+}
+
+/* ===== 一键验收 ===== */
+async function runValidate(){
+  const w = window.open('', '_blank');
+  w.document.write('<meta charset="utf-8"><title>#31 一键验收</title><body style="font-family:sans-serif;padding:30px;">验收执行中…</body>');
+  try{
+    const d = await (await fetch('/api/enterprise/validate',{method:'POST'})).json();
+    w.document.body.innerHTML = `<h2>#31 一键验收自检 — ${d.pass?'✅ 全部通过':'⚠️ 存在未通过项'}</h2>` +
+      '<table border="1" cellpadding="8" cellspacing="0" style="border-collapse:collapse;font-size:14px;">' +
+      '<tr><th>验收项</th><th>结果</th><th>说明</th></tr>' +
+      Object.entries(d.checks).map(([k,v])=>`<tr><td>${k}</td><td>${v.pass?'✅':'❌'}</td><td>${JSON.stringify(v.detail??'')}</td></tr>`).join('') + '</table>';
+  }catch(e){ w.document.body.textContent = '验收请求失败：' + e.message; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,163 @@
+【项目前缀说明】本文档为 SAIG 赛项 #32 巴公房子住客助手的知识底座，供向量检索引用。
+
+===== 第一部分 · 巴公房子与黎黄陂路街区史实 =====
+
+巴公房子位于武汉市江岸区洞庭街 73 号（黎黄陂路与洞庭街交汇处），由俄国茶商巴诺夫兄弟出资建造，1901 年始建、1910 年建成，是当年汉口俄租界的标志性建筑，也是武汉早期高层公寓式建筑的代表。巴公房子现为武汉市文物保护单位（出处：武汉市江岸区文物保护名录）。注意：始建年份为 1901 年，1910 年为建成年份，两者不可混淆。
+
+黎黄陂路是一条为纪念民国大总统黎元洪（湖北黄陂人）而于 1946 年命名的街道，沿街保留大量近代历史建筑，被称为"街头博物馆"，是武汉著名的历史文化街区。巴公房子就位于黎黄陂路街区核心位置。
+
+巴公房子内部设有展示汉口茶叶贸易历史的"万里茶道博物馆"（规划中，建成后免费对公众开放，开放时间以现场公告为准）。出处：武汉市人民政府门户网站 2022-05。
+
+大楼一层（大巴公侧）已签约星巴克臻选门店，结合老建筑特色打造，住客与游客均可顺道体验。
+
+===== 第二部分 · 酒店服务问答口径（中英双语） =====
+
+【分类】入住
+【关键词】入住 / 几点 / 时间 / check in / checkin / arrival / what time
+【中文口径】入住时间为当日 14:00 后，退房为次日 12:00 前。如需提前入住或延迟退房，请在前台办理，视当日房态而定。
+【English】Check-in is from 2:00 PM, and check-out is by 12:00 noon. Early check-in or a late check-out can be arranged at the front desk, subject to availability.
+【出处】住宿须知（社区拟定）
+
+【分类】入住
+【关键词】押金 / deposit / 担保
+【中文口径】入住需办理登记并支付押金，退房时如无物品损坏或费用产生将原路退还。具体金额以入住当日前台告知为准。
+【English】A refundable deposit is required at check-in. It will be returned to your original payment method at check-out, provided there is no damage or outstanding charge. Please confirm the amount at the front desk.
+【出处】住宿须知（社区拟定）
+
+【分类】入住
+【关键词】证件 / 身份证 / 护照 / id card / passport / 登记
+【中文口径】抱歉，本助手不收集或存储您的证件信息。入住登记请在前台现场办理，我们仅保留必要的入住记录。
+【English】Sorry, this assistant does not collect or store any ID documents. Please complete registration in person at the front desk; only essential stay records are kept.
+【出处】隐私红线
+
+【分类】入住
+【关键词】wifi / wi-fi / 无线 / 网络 / 密码 / password / 上网
+【中文口径】房间覆盖免费无线网络，名称与密码见入住时发放的欢迎卡；如遗失可向前台索取。
+【English】Complimentary Wi-Fi is available in all rooms. The network name and password are on the welcome card given at check-in; the front desk can provide a replacement if needed.
+【出处】住宿须知（社区拟定）
+
+【分类】入住
+【关键词】行李 / luggage / 寄存 / bag / 存放
+【中文口径】可为住客提供行李寄存服务，退房后可将行李暂存前台，取件时间请与前台确认。
+【English】Luggage storage is available. After check-out you may leave your bags with the front desk; please confirm the collection time with them.
+【出处】住宿须知（社区拟定）
+
+【分类】设施
+【关键词】早餐 / breakfast / 几点 / 餐厅 / 用餐
+【中文口径】早餐供应时间为 7:00–9:30，地点在酒店一层餐厅。大巴公一楼还引入了星巴克臻选，可另行消费。
+【English】Breakfast is served from 7:00 to 9:30 AM in the ground-floor dining area. A Starbucks Reserve has also opened in the Da Bagong wing, available separately.
+【出处】住宿须知（社区拟定）；武汉市政府门户网站 2022-05
+
+【分类】设施
+【关键词】停车 / 车位 / parking / car / 停车费
+【中文口径】酒店周边公共停车位较为紧张，建议优先选择地铁或打车出行。具体停车安排请咨询前台。
+【English】On-street parking nearby is limited, so we recommend the metro or a ride-hailing service. Please check with the front desk about parking arrangements.
+【出处】住宿须知（社区拟定）
+
+【分类】设施
+【关键词】电梯 / lift / elevator / 楼层
+【中文口径】大楼为保护历史风貌，部分区域以楼梯为主。行动不便的住客请在入住时告知前台，以便安排低楼层房间。
+【English】To preserve the historic fabric, some areas are served mainly by stairs. If you have limited mobility, please let the front desk know at check-in so we can arrange a lower-floor room.
+【出处】住宿须知（社区拟定）
+
+【分类】设施
+【关键词】空调 / air condition / 暖气 / heating / 热水 / hot water
+【中文口径】客房配备空调与 24 小时热水。如设备异常，请联系前台安排维修。
+【English】Rooms are equipped with air conditioning and 24-hour hot water. If anything is not working, please contact the front desk for maintenance.
+【出处】住宿须知（社区拟定）
+
+【分类】设施
+【关键词】博物馆 / museum / 茶道 / 展览
+【中文口径】酒店规划展示汉口茶叶商贸历史的"万里茶道博物馆"，后期将向公众免费开放，开放时间请关注现场公告。
+【English】A "Ancient Tea Horse Road Museum" showcasing Hankou tea-trade history is planned within the hotel and will open free to the public. Please check on-site notices for opening times.
+【出处】武汉市人民政府门户网站 2022-05
+
+【分类】周边
+【关键词】景点 / 周边 / 附近 / attraction / nearby / what to see / 玩
+【中文口径】步行可达黎黄陂路街头博物馆、八七会议会址（鄱阳街139号）、江汉关博物馆和汉口江滩，均在老汉口历史风貌区内。
+【English】Within walking distance are the Lihuangpi Road open-air museum, the site of the August 7th Meeting (139 Poyang Street), the Hankow Customs House Museum, and the Hankou Riverside Park — all in the historic district.
+【出处】武汉地方志数字方志馆；《武汉春秋》文存
+
+【分类】周边
+【关键词】八七会议 / 八七 / 会议 / meeting
+【中文口径】八七会议会址位于鄱阳街139号（原三教街），1927年8月7日中共中央在此召开紧急会议。步行约数分钟可达。
+【English】The August 7th Meeting site is at 139 Poyang Street. It was here that the CPC Central Committee held its emergency meeting on 7 August 1927. It is only a few minutes’ walk away.
+【出处】《武汉春秋》文存 · 黎黄陂路优秀建筑物漫谈
+
+【分类】周边
+【关键词】咖啡 / coffee / 星巴克 / starbucks / 买
+【中文口径】大楼一层（大巴公侧）已签约星巴克臻选，结合老建筑特色打造，可在周边散步时顺道体验。
+【English】A Starbucks Reserve has signed on in the ground floor of the Da Bagong wing, designed around the historic architecture — worth a visit on your walk.
+【出处】武汉市人民政府门户网站 2022-05
+
+【分类】周边
+【关键词】购物 / shopping / 商场 / store / 超市
+【中文口径】周边为历史风貌街区，分布有文创店、买手店与便利店；大型商场可前往江汉路商圈，地铁数站可达。
+【English】The historic district has boutiques, cultural shops and convenience stores. For larger malls, head to the Jianghan Road shopping area, a few metro stops away.
+【出处】住宿须知（社区拟定）
+
+【分类】周边
+【关键词】江滩 / 江边 / 长江 / river / bund / hankou / 外滩
+【中文口径】汉口江滩距此步行约十余分钟，适合夜间散步看江景与灯光。若您指的是上海外滩，那不在武汉，需要乘高铁或飞机前往。
+【English】Hankou Riverside Park is about a 10–15 minute walk and is lovely for an evening stroll with river views and lights. If you meant the Bund in Shanghai, that is not in Wuhan and would require a train or flight.
+【出处】住宿须知（社区拟定）
+
+【分类】交通
+【关键词】地铁 / subway / metro / station / 轻轨
+【中文口径】附近地铁可乘武汉地铁 1 号线或 2 号线，站点步行可达；去往江汉路、武汉站、汉口站均较方便。
+【English】Nearby metro lines 1 and 2 are within walking distance, with convenient access to Jianghan Road, Wuhan Station and Hankou Station.
+【出处】住宿须知（社区拟定）
+
+【分类】交通
+【关键词】机场 / airport / 天河 / 飞机
+【中文口径】前往武汉天河国际机场建议打车或乘地铁 2 号线换乘机场线，车程约 40–60 分钟，请预留充足时间。
+【English】For Wuhan Tianhe International Airport, take a taxi or metro Line 2 connecting to the airport line; the journey takes roughly 40–60 minutes. Please allow ample time.
+【出处】住宿须知（社区拟定）
+
+【分类】交通
+【关键词】打车 / 出租 / taxi /  ride / 网约车 / 滴滴
+【中文口径】门口道路可叫车，高峰时段建议提前 10 分钟叫车。上车地点可告知司机"黎黄陂路巴公房子"。
+【English】You can hail a ride right outside the building. During peak hours, book about 10 minutes ahead and tell the driver "Bagu House on Lihuangpi Road".
+【出处】住宿须知（社区拟定）
+
+【分类】交通
+【关键词】高铁 / 火车站 / station / 武汉站 / 汉口站 / 武昌站
+【中文口径】汉口站最近，打车约 15–20 分钟；武汉站与武昌站稍远，建议地铁或打车并预留 40 分钟以上。
+【English】Hankou Station is the closest, about 15–20 minutes by taxi. Wuhan and Wuchang stations are farther; allow at least 40 minutes by metro or car.
+【出处】住宿须知（社区拟定）
+
+【分类】历史
+【关键词】历史 / 什么时候 / 建成 / built / history / 年代 / 哪年
+【中文口径】巴公房子由俄国茶商巴诺夫兄弟建造，1901年始建、1910年建成，是当年汉口俄租界的标志性建筑。
+【English】Bagu House was built by the Russian tea-merchant Banov brothers, beginning in 1901 and completed in 1910. It was a landmark of the former Russian concession in Hankou.
+【出处】武汉地方志数字方志馆 ·《巴公房子凝固的一段历史》；武汉市人民政府门户网站 2022-05
+
+【分类】历史
+【关键词】谁 / 巴诺夫 / 巴公 / banov / 主人 / 茶商 / 建造
+【中文口径】由"大巴公"J·K·巴诺夫与"小巴公"齐诺·巴诺夫兄弟合建。巴诺夫在汉经营茶叶贸易 52 年，曾任阜昌砖茶厂东主。
+【English】It was built by the brothers J. K. Banov ("Big Bagong") and Zino Banov ("Little Bagong"). The Banov family traded tea in Hankou for 52 years, and ran the Fuchang brick-tea factory.
+【出处】武汉地方志数字方志馆 ·《巴公房子凝固的一段历史》
+
+【分类】历史
+【关键词】面积 / 房间 / 多大 / size / rooms / 结构 / 建筑面积
+【中文口径】建筑面积约 4937 平方米，共 220 间房、9 个出入口；红砖砌筑、砖木结构，地下一层地上三层，呈独特的等腰三角形。
+【English】It covers about 4,937 m² with 220 rooms and nine entrances. Built of red brick in a brick-and-timber structure, it has one basement and three floors, and a distinctive triangular footprint.
+【出处】武汉地方志数字方志馆 ·《巴公房子凝固的一段历史》；《武汉春秋》文存
+
+【分类】历史
+【关键词】设计 / 设计师 / 建筑风格 / style / 景明 / architect / 古典
+【中文口径】由景明洋行设计、永茂昌与广大昌营造厂施工，为近代古典复兴式建筑，廊檐、露台、拱券与立柱都很精致。
+【English】Designed by the firm Jemson & Co. and built by Yongmaochang and Guangdachang contractors, it is a classical-revival style building with refined cornices, terraces, arches and columns.
+【出处】武汉地方志数字方志馆 ·《巴公房子凝固的一段历史》；武汉市人民政府门户网站 2022-05
+
+【分类】历史
+【关键词】保护 / 文物 / 世界遗产 / 遗产 / 文物单位 / protected / unesco / 万里茶道
+【中文口径】1993年列为武汉市首批一级优秀历史建筑，2019年作为"万里茶道"遗产点列入《中国世界文化遗产预备名单》，2021年列入第八批湖北省文物保护单位。
+【English】It was listed among Wuhan’s first-class protected historic buildings in 1993, inscribed on China’s UNESCO Tentative List in 2019 as part of the Ancient Tea Route, and designated a Hubei provincial cultural relic in 2021.
+【出处】武汉市人民政府门户网站 2022-05
+
+【分类】历史
+【关键词】卖 / 出售 / 广东银行 / 18万 / sold / bank
+【中文口径】1912年，巴诺夫以 18 万两白银将大楼售予广东银行，此后几经易主，现经保护性修缮活化利用。
+【English】In 1912 the Banovs sold the building to the Canton Bank for 180,000 taels of silver. It changed hands several times and has now been sensitively restored and revitalised.
+【出处】武汉地方志数字方志馆 ·《巴公房子凝固的一段历史》；武汉市人民政府门户网站 2022-05
