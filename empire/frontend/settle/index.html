@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>互助担保结算 · #13</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --s-blue:#2563eb;--s-blue-soft:#dbeafe;--s-green:#16a34a;--s-green-soft:#dcfce7;
+  --s-orange:#ea580c;--s-orange-soft:#ffedd5;--s-red:#dc2626;--s-red-soft:#fee2e2;
+  --s-gray:#64748b;--s-gray-soft:#f1f5f9;--s-gray-deep:#334155;
+  --s-bg:#f8fafc;--s-card:#ffffff;--s-border:#e2e8f0;
+  --radius:12px;--radius-sm:8px;
+  --shadow-sm:0 1px 3px rgba(0,0,0,.06);--shadow:0 4px 20px rgba(0,0,0,.08);
+}
+html,body{background:var(--s-bg);color:var(--s-gray-deep);font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;font-size:14px;line-height:1.5}
+.container{max-width:720px;margin:0 auto;padding:20px 16px 120px}
+
+/* Header */
+.header{display:flex;align-items:center;gap:12px;padding:14px 0 18px;border-bottom:1px solid var(--s-border);margin-bottom:20px}
+.header-logo{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,var(--s-blue),#7c3aed);display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px;font-weight:700}
+.header h1{font-size:18px;font-weight:700}
+.header-sub{font-size:12px;color:var(--s-gray)}
+
+/* Nav tabs */
+.tabs{display:flex;background:var(--s-gray-soft);border-radius:var(--radius);padding:4px;margin-bottom:16px}
+.tabs button{flex:1;padding:10px;border:none;background:transparent;font-size:13px;font-weight:600;color:var(--s-gray);border-radius:var(--radius-sm);cursor:pointer;transition:all .2s}
+.tabs button.active{background:#fff;color:var(--s-blue);box-shadow:var(--shadow-sm)}
+
+/* Cards */
+.card{background:var(--s-card);border-radius:var(--radius);box-shadow:var(--shadow-sm);padding:18px;margin-bottom:14px}
+.card h2{font-size:15px;font-weight:700;margin-bottom:14px;color:var(--s-gray-deep)}
+
+/* 进度条 */
+.progress-bar{display:flex;align-items:center;justify-content:space-between;margin:10px 0 20px;padding:0 4px}
+.progress-node{display:flex;flex-direction:column;align-items:center;gap:6px;flex:1;position:relative}
+.progress-icon{width:32px;height:32px;border-radius:50%;background:var(--s-gray-soft);color:var(--s-gray);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;border:2px solid transparent;transition:all .3s}
+.progress-node.active .progress-icon{background:var(--s-blue-soft);color:var(--s-blue);border-color:var(--s-blue);animation:pulse 1.6s infinite}
+.progress-node.done .progress-icon{background:var(--s-green-soft);color:var(--s-green);border-color:var(--s-green)}
+.progress-node.done .progress-icon::after{content:"✓"}
+.progress-node.active .progress-icon::after{content:"●"}
+.progress-label{font-size:11px;color:var(--s-gray);text-align:center;max-width:60px}
+.progress-node.active .progress-label{color:var(--s-blue);font-weight:600}
+.progress-node.done .progress-label{color:var(--s-green)}
+.progress-connector{flex:0 0 20px;height:2px;background:var(--s-gray-soft);margin:0 -2px}
+.progress-node.done .progress-connector{background:var(--s-green)}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(37,99,235,.4)}50%{box-shadow:0 0 0 6px rgba(37,99,235,0)}}
+
+/* 风控等级 badge */
+.risk-badge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:12px;font-size:12px;font-weight:600}
+.risk-low{background:var(--s-green-soft);color:var(--s-green)}
+.risk-medium{background:var(--s-orange-soft);color:var(--s-orange)}
+.risk-high{background:var(--s-red-soft);color:var(--s-red)}
+
+/* 输入表单 */
+.form-row{margin-bottom:14px}
+.form-row label{display:block;font-size:12px;font-weight:600;color:var(--s-gray);margin-bottom:6px}
+.form-row input,.form-row select,.form-row textarea{width:100%;padding:10px 12px;border:1px solid var(--s-border);border-radius:var(--radius-sm);font-size:14px;background:#fff;transition:border-color .2s;font-family:inherit}
+.form-row input:focus,.form-row select:focus,.form-row textarea:focus{outline:none;border-color:var(--s-blue);box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+.form-row textarea{min-height:70px;resize:vertical}
+.form-hint{font-size:11px;color:var(--s-gray);margin-top:4px}
+
+/* 按钮 */
+.btn{padding:12px 20px;border:none;border-radius:var(--radius-sm);font-size:14px;font-weight:600;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn-primary{background:var(--s-blue);color:#fff}
+.btn-primary:hover{background:#1d4ed8}
+.btn-primary:disabled{background:var(--s-gray);cursor:not-allowed}
+.btn-success{background:var(--s-green);color:#fff}
+.btn-success:hover{background:#15803d}
+.btn-ghost{background:transparent;color:var(--s-blue);border:1px solid var(--s-blue)}
+.btn-ghost:hover{background:var(--s-blue-soft)}
+.btn-danger{background:var(--s-red-soft);color:var(--s-red);border:1px solid var(--s-red)}
+.btn-block{width:100%}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+
+/* 卡片账单 */
+.bill-card{display:flex;gap:14px;padding:14px;background:var(--s-card);border-radius:var(--radius);margin-bottom:10px;box-shadow:var(--shadow-sm);border-left:4px solid transparent;position:relative;overflow:hidden}
+.bill-card.income{border-left-color:var(--s-green)}
+.bill-card.expense,.bill-card.freeze{border-left-color:var(--s-orange)}
+.bill-card.unfreeze{border-left-color:var(--s-blue)}
+.bill-card.refund{border-left-color:var(--s-green)}
+.bill-card.dispute{border-left-color:var(--s-red);border-style:dashed}
+.bill-icon{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.bill-card.income .bill-icon{background:var(--s-green-soft);color:var(--s-green)}
+.bill-card.expense .bill-icon,.bill-card.freeze .bill-icon{background:var(--s-orange-soft);color:var(--s-orange)}
+.bill-card.unfreeze .bill-icon{background:var(--s-blue-soft);color:var(--s-blue)}
+.bill-card.refund .bill-icon{background:var(--s-green-soft);color:var(--s-green)}
+.bill-main{flex:1;min-width:0}
+.bill-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:4px}
+.bill-note{font-weight:600;font-size:14px;word-break:break-all}
+.bill-amount{font-weight:700;font-size:18px}
+.bill-amount.income{color:var(--s-green)}
+.bill-amount.expense,.bill-amount.freeze{color:var(--s-orange)}
+.bill-amount.unfreeze{color:var(--s-blue)}
+.bill-amount.refund{color:var(--s-green)}
+.bill-meta{display:flex;gap:10px;font-size:11px;color:var(--s-gray);flex-wrap:wrap}
+.bill-meta span{display:inline-flex;align-items:center;gap:2px}
+
+/* 分析面板 */
+.analysis-box{background:linear-gradient(135deg,#f0f9ff,#faf5ff);border-radius:var(--radius);padding:16px;margin-bottom:16px;border:1px solid #e0e7ff}
+.analysis-summary{font-size:15px;font-weight:700;color:var(--s-gray-deep);margin-bottom:10px}
+.analysis-point{font-size:12px;color:var(--s-gray-deep);padding:4px 0;padding-left:14px;position:relative}
+.analysis-point::before{content:"✦";position:absolute;left:0;color:var(--s-blue)}
+.analysis-opt{font-size:12px;color:var(--s-orange);padding:6px 10px;background:var(--s-orange-soft);border-radius:6px;margin-top:8px}
+
+/* 温和提示 */
+.toast{position:fixed;top:20px;left:50%;transform:translateX(-50%) translateY(-100px);padding:12px 20px;border-radius:var(--radius-sm);box-shadow:var(--shadow);font-size:13px;font-weight:600;z-index:1000;transition:transform .3s}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.toast.ok{background:var(--s-green);color:#fff}
+.toast.warn{background:var(--s-orange);color:#fff}
+.toast.err{background:var(--s-red);color:#fff}
+
+/* 风控确认弹窗 */
+.modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;z-index:500;opacity:0;pointer-events:none;transition:opacity .2s}
+.modal-backdrop.show{opacity:1;pointer-events:auto}
+.modal{background:#fff;border-radius:var(--radius);padding:22px;max-width:340px;width:92%;box-shadow:var(--shadow)}
+.modal h3{font-size:16px;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.modal p{font-size:13px;color:var(--s-gray-deep);margin-bottom:16px}
+.modal .btn-row{margin-top:0}
+
+/* 成功仪式 */
+.ceremony{text-align:center;padding:10px}
+.ceremony-check{width:64px;height:64px;border-radius:50%;background:var(--s-green-soft);color:var(--s-green);font-size:36px;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;animation:ceremony-pop .4s ease-out}
+@keyframes ceremony-pop{0%{transform:scale(0)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
+.ceremony-amount{font-size:28px;font-weight:700;color:var(--s-gray-deep);margin-bottom:4px}
+.ceremony-text{font-size:13px;color:var(--s-gray)}
+
+/* 状态标签 */
+.tag{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600}
+.tag-frozen{background:#fef3c7;color:#92400e}
+.tag-released{background:var(--s-green-soft);color:var(--s-green)}
+.tag-refunded{background:var(--s-blue-soft);color:var(--s-blue)}
+.tag-mediating{background:var(--s-orange-soft);color:var(--s-orange)}
+.tag-escalated{background:var(--s-red-soft);color:var(--s-red)}
+
+/* 筛选 */
+.filters{display:flex;gap:8px;margin-bottom:12px;overflow-x:auto;padding-bottom:4px}
+.filters button{padding:6px 14px;border:1px solid var(--s-border);background:#fff;border-radius:16px;font-size:12px;color:var(--s-gray);white-space:nowrap;cursor:pointer;transition:all .2s}
+.filters button.active{background:var(--s-blue);color:#fff;border-color:var(--s-blue)}
+
+/* 配置面板 */
+.config-item{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--s-gray-soft)}
+.config-item:last-child{border-bottom:none}
+.config-label{font-size:13px;color:var(--s-gray-deep)}
+.config-value{font-size:13px;font-weight:600;color:var(--s-blue)}
+
+/* 小数字/徽标 */
+.muted{color:var(--s-gray);font-size:12px}
+.divider{height:1px;background:var(--s-gray-soft);margin:14px 0}
+
+/* 空态 */
+.empty{text-align:center;padding:40px 20px;color:var(--s-gray)}
+.empty-icon{font-size:48px;margin-bottom:8px;opacity:.3}
+
+/* 底部悬浮操作区 */
+.bottom-bar{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--s-border);padding:12px 16px;display:flex;gap:10px;z-index:100;box-shadow:0 -2px 10px rgba(0,0,0,.06)}
+.bottom-bar .btn{flex:1;padding:14px 16px}
+</style>
+</head>
+<body>
+<div class="container">
+<div class="header">
+  <div class="header-logo">担</div>
+  <div>
+    <h1>互助担保结算</h1>
+    <div class="header-sub">LLM 驱动的可信结算中枢 · #13</div>
+  </div>
+</div>
+
+<div class="tabs">
+  <button id="tabTrade" class="active">🔒 发起冻结</button>
+  <button id="tabBills">📋 账单流水</button>
+  <button id="tabConfig">⚙️ 设置</button>
+</div>
+
+<!-- ========== TAB: 发起冻结 ========== -->
+<div id="panelTrade">
+  <!-- 担保状态面板 -->
+  <div id="activeEscrowCard" class="card" style="display:none">
+    <h2>当前担保</h2>
+    <div id="escrowProgress"></div>
+    <div id="escrowMeta" class="muted" style="margin-bottom:12px"></div>
+    <div class="btn-row" id="escrowActions"></div>
+  </div>
+
+  <div class="card">
+    <h2>💠 发起担保冻结</h2>
+    <div class="form-row">
+      <label>求助方</label>
+      <input id="fOwner" value="同学小满" placeholder="你是谁">
+    </div>
+    <div class="form-row">
+      <label>接单方</label>
+      <input id="fWorker" value="同学豆豆" placeholder="谁帮你做">
+    </div>
+    <div class="form-row">
+      <label>互助内容</label>
+      <input id="fItem" value="热干面1碗" placeholder="代买热干面 / 取快递 ...">
+    </div>
+    <div class="form-row">
+      <label>送达地点</label>
+      <input id="fDeliver" value="3栋" placeholder="送到哪">
+    </div>
+    <div class="form-row">
+      <label>金额（元）</label>
+      <input id="fFee" type="number" value="8" min="1" max="999" step="1">
+      <div class="form-hint" id="feeHint">单笔上限 ¥<span id="cfgSingle">50</span>，每日上限 ¥<span id="cfgDaily">200</span></div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary btn-block" onclick="doFreeze()">🔒 发起冻结</button>
+    </div>
+  </div>
+
+  <!-- 争议调解 -->
+  <div class="card">
+    <h2>⚖️ 发起争议 · AI 前置调解</h2>
+    <div class="form-row">
+      <label>Task ID</label>
+      <input id="dTask" placeholder="VALIDATE-T... 或冻结返回的 task_id">
+    </div>
+    <div class="form-row">
+      <label>发起方</label>
+      <input id="dInit" value="同学小满">
+    </div>
+    <div class="form-row">
+      <label>争议类型</label>
+      <select id="dType">
+        <option value="延迟">⏱ 延迟送达</option>
+        <option value="质量">📦 质量问题</option>
+        <option value="未完成">❌ 未完成</option>
+        <option value="其他">其他</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <label>说明</label>
+      <textarea id="dDesc" placeholder="比如：约定12点送达，12:40才到，面都坨了"></textarea>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-danger btn-block" onclick="doDispute()">⚖️ 发起争议 + AI 调解</button>
+    </div>
+    <div id="disputeResult" style="margin-top:14px"></div>
+  </div>
+</div>
+
+<!-- ========== TAB: 账单 ========== -->
+<div id="panelBills" style="display:none">
+  <div id="analysisBox" class="analysis-box" style="display:none"></div>
+
+  <div class="filters">
+    <button class="active" data-filter="all">全部</button>
+    <button data-filter="income">收入</button>
+    <button data-filter="expense">支出</button>
+    <button data-filter="freeze">冻结</button>
+    <button data-filter="refund">退款</button>
+    <button data-filter="unfreeze">解冻</button>
+  </div>
+
+  <div id="billList"></div>
+</div>
+
+<!-- ========== TAB: 设置 ========== -->
+<div id="panelConfig" style="display:none">
+  <div class="card">
+    <h2>📊 当前统计</h2>
+    <div id="statBox"></div>
+  </div>
+  <div class="card">
+    <h2>💰 限额配置</h2>
+    <div class="form-row">
+      <label>单笔金额上限（元）</label>
+      <input id="cSingle" type="number" min="1" max="10000" value="50">
+    </div>
+    <div class="form-row">
+      <label>每日累计上限（元）</label>
+      <input id="cDaily" type="number" min="1" max="10000" value="200">
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="updateConfig()">💾 保存配置</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>🎯 一键验收</h2>
+    <p class="muted" style="margin-bottom:12px">逐条跑：冻结/放款/退款/争议+AI调解/账目对得上/限额可设/超限拦截/智能备注/账单解读</p>
+    <button class="btn btn-success btn-block" onclick="doValidate()">🚀 开始验收</button>
+    <div id="validateResult" style="margin-top:12px"></div>
+  </div>
+</div>
+</div>
+
+<!-- 风控二次确认弹窗 -->
+<div class="modal-backdrop" id="riskModal">
+  <div class="modal">
+    <h3>
+      <span class="risk-badge risk-medium">⚠️ 中风险提醒</span>
+    </h3>
+    <p id="riskModalText"></p>
+    <div class="btn-row" style="justify-content:flex-end">
+      <button class="btn btn-ghost" onclick="closeRiskModal()">再想想</button>
+      <button class="btn btn-primary" id="riskConfirmBtn" onclick="confirmRiskProceed()">我知道了，继续支付</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+const API = '/api/settle';
+let _pendingFreezeCall = null;  // 风控 medium 时缓存冻结调用
+let _currentEscrowTask = null;
+
+// ── 工具 ──
+function toast(msg, type='ok', duration=2200){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = 'toast show ' + type;
+  clearTimeout(toast._t); toast._t = setTimeout(()=>t.className='toast', duration);
+}
+function $id(id){return document.getElementById(id)}
+function fmtMoney(n){return (n>=0?'+':'')+'¥'+Math.abs(Number(n)).toFixed(0)}
+function fmtTime(ts){if(!ts)return''; return (ts.substring(5,16));}
+async function api(path, opts={}){
+  const r = await fetch(API+path, {
+    headers:{'Content-Type':'application/json'},
+    ...opts
+  });
+  const data = await r.json().catch(()=>({}));
+  if(!r.ok && !opts.silent) toast(data.detail || data.hint || ('HTTP '+r.status), 'err');
+  return {ok:r.ok, status:r.status, data};
+}
+
+// ── Tab 切换 ──
+['tabTrade','tabBills','tabConfig'].forEach(tid=>{
+  $id(tid).onclick = ()=>{
+    ['Trade','Bills','Config'].forEach(p=>{
+      $id('panel'+p).style.display = (tid==='tab'+p) ? '' : 'none';
+    });
+    document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));
+    $id(tid).classList.add('active');
+    if(tid==='tabBills') loadBills();
+    if(tid==='tabConfig') loadConfig();
+  };
+});
+
+// ── 加载配置 ──
+async function loadConfig(){
+  const r = await api('/config');
+  if(r.ok){
+    const c = r.data.config;
+    $id('cfgSingle').textContent = c.single_limit;
+    $id('cfgDaily').textContent = c.daily_limit;
+    $id('cSingle').value = c.single_limit;
+    $id('cDaily').value = c.daily_limit;
+    const s = r.data.stats;
+    $id('statBox').innerHTML = `
+      <div class="config-item"><span class="config-label">活跃担保</span><span class="config-value">${s.escrows} 条 · 冻结 ¥${s.frozen_total}</span></div>
+      <div class="config-item"><span class="config-label">AI 调解中</span><span class="config-value">${s.active_disputes} 起</span></div>
+      <div class="config-item"><span class="config-label">历史账单</span><span class="config-value">${s.bill_count} 条</span></div>
+      <div class="config-item"><span class="config-label">LLM 风控</span><span class="config-value">${c.risk_enabled?'🟢 开启':'⚪ 关闭'}</span></div>
+      <div class="config-item"><span class="config-label">智能备注</span><span class="config-value">${c.note_auto?'🟢 开启':'⚪ 关闭'}</span></div>
+    `;
+  }
+}
+async function updateConfig(){
+  const r = await api('/config', {method:'POST', body:JSON.stringify({
+    single_limit: parseInt($id('cSingle').value),
+    daily_limit: parseInt($id('cDaily').value),
+  })});
+  if(r.ok){toast('配置已保存', 'ok'); loadConfig(); $id('feeHint').innerHTML = '单笔上限 ¥<span id="cfgSingle">'+r.data.config.single_limit+'</span>，每日上限 ¥<span id="cfgDaily">'+r.data.config.daily_limit+'</span>';}
+}
+
+// ── 发起冻结 ──
+async function doFreeze(){
+  const payload = {
+    task_id: 'T-'+Math.random().toString(36).slice(2,10),
+    fee: parseFloat($id('fFee').value),
+    owner: $id('fOwner').value.trim(),
+    worker: $id('fWorker').value.trim(),
+    item: $id('fItem').value.trim(),
+    deliver_to: $id('fDeliver').value.trim(),
+  };
+
+  const r = await api('/freeze', {method:'POST', body:JSON.stringify(payload)});
+
+  if(r.ok){
+    const d = r.data;
+    // 风控 medium 需要二次确认
+    if(d.confirm_required){
+      _pendingFreezeCall = payload;
+      showRiskModal(d.risk);
+      return;
+    }
+    toast('✅ 冻结成功 · 风控'+riskLevelText(d.risk.level), 'ok', 2800);
+    renderEscrow(d.escrow);
+    _currentEscrowTask = d.escrow.task_id;
+  } else if(r.status === 422){
+    const e = r.data;
+    if(e.error === 'risk_blocked'){
+      toast('🚫 '+e.hint, 'err', 3500);
+    }
+  }
+}
+function riskLevelText(l){return ({low:'🟢低', medium:'🟠中', high:'🔴高'})[l]||l;}
+function showRiskModal(risk){
+  $id('riskModalText').innerHTML = `<div style="margin-bottom:8px">${risk.reason}</div><div class="muted">${risk.hint||''}</div>`;
+  $id('riskModal').classList.add('show');
+}
+function closeRiskModal(){ $id('riskModal').classList.remove('show'); }
+async function confirmRiskProceed(){
+  if(!_pendingFreezeCall){ closeRiskModal(); return; }
+  const r = await api('/freeze', {method:'POST', body:JSON.stringify(_pendingFreezeCall)});
+  closeRiskModal(); _pendingFreezeCall = null;
+  if(r.ok){
+    toast('✅ 已确认并冻结', 'ok');
+    renderEscrow(r.data.escrow);
+    _currentEscrowTask = r.data.escrow.task_id;
+  }
+}
+
+// ── 担保状态渲染 ──
+function renderEscrow(escrow){
+  $id('activeEscrowCard').style.display = '';
+  $id('escrowMeta').textContent = `${escrow.owner} → ${escrow.worker} · ¥${escrow.fee} · 冻结 ${escrow.frozen_at||''}`;
+
+  // 进度条状态映射
+  const state = escrow.status;
+  const nodes = [
+    {key:'created', label:'下单'},
+    {key:'frozen', label:'冻结'},
+    {key:'accepted', label:'接单'},
+    {key:'delivered', label:'交付'},
+    {key:'released', label:'放款'},
+  ];
+  let activeIdx = 0;
+  if(state==='frozen') activeIdx = 1;
+  else if(state==='released') activeIdx = 4;
+  else if(state==='refunded') activeIdx = 4;
+  else if(state==='mediating') activeIdx = 2;
+
+  let progressHTML = '<div class="progress-bar">';
+  nodes.forEach((n,i)=>{
+    const cls = i < activeIdx ? 'done' : (i === activeIdx ? 'active' : '');
+    progressHTML += `<div class="progress-node ${cls}">
+      <div class="progress-icon">${i<activeIdx?'':i+1}</div>
+      <div class="progress-label">${n.label}</div>
+    </div>`;
+    if(i < nodes.length-1) progressHTML += '<div class="progress-connector"></div>';
+  });
+  progressHTML += '</div>';
+  $id('escrowProgress').innerHTML = progressHTML + `<div style="text-align:center;margin-top:8px"><span class="tag tag-${state}">${stateLabel(state)}</span> · 风控 ${riskLevelText(escrow.risk?.level||'low')} · 备注「${escrow.note?.note||''}」</div>`;
+
+  // 操作按钮
+  let actions = '';
+  if(state === 'frozen'){
+    actions = `
+      <button class="btn btn-success" onclick="doRelease('${escrow.task_id}')">✅ 确认收货 → 放款</button>
+      <button class="btn btn-danger" onclick="doDisputeWithTask('${escrow.task_id}')">⚖️ 发起争议</button>
+      <button class="btn btn-ghost" onclick="doRefund('${escrow.task_id}')">↩️ 退款</button>
+    `;
+  } else if(state === 'mediating'){
+    actions = `
+      <button class="btn btn-success" onclick="acceptMediation('${escrow.dispute?.dispute_id}')">🤝 接受 AI 调解方案</button>
+      <button class="btn btn-danger" onclick="escalate('${escrow.dispute?.dispute_id}')">↗️ 转人工仲裁</button>
+    `;
+  } else {
+    actions = `<span class="muted">交易已结束</span>`;
+  }
+  $id('escrowActions').innerHTML = actions;
+}
+function stateLabel(s){return {frozen:'已冻结',released:'已放款',refunded:'已退款',mediating:'AI调解中',escalated:'转人工'}[s]||s}
+
+async function doRelease(task_id){
+  const r = await api('/release', {method:'POST', body:JSON.stringify({task_id})});
+  if(r.ok){
+    toast('💰 放款成功！', 'ok', 3000);
+    renderEscrow(r.data.escrow);
+  }
+}
+async function doRefund(task_id){
+  if(!confirm('确认退款吗？')) return;
+  const r = await api('/refund', {method:'POST', body:JSON.stringify({task_id, reason:'协商取消'})});
+  if(r.ok){ toast('💸 已退款', 'ok'); renderEscrow(r.data.escrow); }
+}
+async function acceptMediation(disp_id){
+  const r = await api('/dispute/accept', {method:'POST', body:JSON.stringify({dispute_id:disp_id})});
+  if(r.ok){ toast('🤝 调解方案已执行', 'ok', 3000); renderEscrow(r.data.escrow); }
+}
+async function escalate(disp_id){
+  const r = await api('/dispute/escalate', {method:'POST', body:JSON.stringify({dispute_id:disp_id})});
+  if(r.ok){ toast('↗️ 已转人工仲裁', 'ok'); renderEscrow(r.data.escrow); }
+}
+function doDisputeWithTask(tid){ $id('dTask').value = tid; $id('tabTrade').click(); /* stay on trade panel */ }
+
+// ── 争议 ──
+async function doDispute(){
+  const payload = {
+    task_id: $id('dTask').value.trim(),
+    initiator: $id('dInit').value.trim(),
+    dispute_type: $id('dType').value,
+    description: $id('dDesc').value.trim(),
+  };
+  if(!payload.task_id){ toast('请填 task_id', 'err'); return; }
+  const r = await api('/dispute', {method:'POST', body:JSON.stringify(payload)});
+  if(r.ok){
+    const med = r.data.dispute.mediation;
+    const srcBadge = med.source==='llm'?'🧠 LLM':'⚙️ 规则兜底';
+    $id('disputeResult').innerHTML = `
+      <div class="analysis-box">
+        <div class="analysis-summary">⚖️ AI 调解方案 ${srcBadge}</div>
+        <div class="analysis-point">建议金额：<b>¥${med.recommended_amount}</b> · 置信度 ${med.confidence}</div>
+        <div class="analysis-point">理由：${med.reasoning}</div>
+        <div class="analysis-point">求助方权利：${med.party_A_rights}</div>
+        <div class="analysis-point">接单方权利：${med.party_B_rights}</div>
+        <div class="analysis-opt">💡 ${med.suggestion}</div>
+        <div class="btn-row">
+          <button class="btn btn-success" onclick='acceptMediation("${r.data.dispute.dispute_id}")'>🤝 接受此方案</button>
+          <button class="btn btn-ghost" onclick='escalate("${r.data.dispute.dispute_id}")'>↗️ 协商不成转人工</button>
+        </div>
+      </div>
+    `;
+    renderEscrow(r.data.escrow);
+    toast('⚖️ AI 调解已生成', 'ok', 3000);
+  }
+}
+
+// ── 账单 ──
+let _billFilter = 'all';
+document.querySelectorAll('.filters button').forEach(b=>{
+  b.onclick = ()=>{
+    document.querySelectorAll('.filters button').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    _billFilter = b.dataset.filter;
+    renderBills();
+  };
+});
+let _billData = null;
+async function loadBills(){
+  const r = await api('/bills?days=30');
+  if(r.ok){
+    _billData = r.data;
+    renderAnalysis(r.data.analysis);
+    renderBills();
+  }
+}
+function renderAnalysis(a){
+  if(!a || !a.summary){ $id('analysisBox').style.display='none'; return; }
+  $id('analysisBox').style.display='';
+  let html = `<div class="analysis-summary">📊 ${a.summary}</div>`;
+  if(a.highlights) a.highlights.forEach(h=>{ html += `<div class="analysis-point">${h}</div>`; });
+  if(a.optimizations && a.optimizations.length>0){
+    html += a.optimizations.map(o=>`<div class="analysis-opt">💡 ${o}</div>`).join('');
+  }
+  $id('analysisBox').innerHTML = html;
+}
+function renderBills(){
+  if(!_billData) return;
+  const bills = _billFilter==='all' ? _billData.bills : _billData.bills.filter(b=>b.direction===_billFilter);
+  if(!bills.length){
+    $id('billList').innerHTML = `<div class="empty"><div class="empty-icon">📭</div>暂无${_billFilter==='all'?'':' '+_billFilter+' '}账单</div>`;
+    return;
+  }
+  $id('billList').innerHTML = bills.map(b=>`
+    <div class="bill-card ${b.direction}">
+      <div class="bill-icon">${iconFor(b.direction)}</div>
+      <div class="bill-main">
+        <div class="bill-top">
+          <div class="bill-note">${b.note||'—'}</div>
+          <div class="bill-amount ${b.direction}">${amountFor(b)}</div>
+        </div>
+        <div class="bill-meta">
+          <span>🕐 ${fmtTime(b.ts)}</span>
+          <span>🆔 ${b.bill_id.slice(-6)}</span>
+          ${b.trade_type?`<span>🏷 ${b.trade_type}</span>`:''}
+          ${b.risk_level?`<span class="risk-badge risk-${b.risk_level}">风控${b.risk_level}</span>`:''}
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+function iconFor(d){return {income:'↓',expense:'↓',freeze:'🔒',unfreeze:'🔓',refund:'↩️',dispute:'⚖️'}[d]||'·';}
+function amountFor(b){
+  if(b.direction==='income') return '+'+fmtMoney(b.amount);
+  if(b.direction==='expense') return '-'+fmtMoney(b.amount);
+  if(b.direction==='freeze') return '🏛 '+fmtMoney(b.amount);
+  if(b.direction==='unfreeze') return '🏛 '+fmtMoney(b.amount);
+  if(b.direction==='refund') return '+'+fmtMoney(b.amount);
+  return fmtMoney(b.amount);
+}
+
+// ── 一键验收 ──
+async function doValidate(){
+  $id('validateResult').innerHTML = '<div class="muted">⏳ 验收中...</div>';
+  const r = await api('/validate', {method:'POST'});
+  if(r.ok){
+    const d = r.data;
+    let html = `<div style="font-size:14px;font-weight:700;margin-bottom:10px">${d.summary} — ${d.pass?'🎯 全部通过':'⚠️ 有未通过项'}</div>`;
+    html += '<div style="display:flex;flex-direction:column;gap:6px">';
+    d.results.forEach(x=>{
+      const badge = x.pass?'✅':'❌';
+      const color = x.pass?'var(--s-green)':'var(--s-red)';
+      html += `<div style="display:flex;justify-content:space-between;padding:6px 10px;background:${x.pass?'var(--s-green-soft)':'var(--s-red-soft)'};border-radius:6px">
+        <span style="color:${color};font-weight:600">${badge} ${x.test}</span>
+        <span class="muted">${x.detail||''}</span>
+      </div>`;
+    });
+    html += '</div>';
+    $id('validateResult').innerHTML = html;
+    toast(d.pass?'🎯 全部通过！':'⚠️ 有未通过项', d.pass?'ok':'err', 4000);
+  }
+}
+
+// init
+loadConfig();
+</script>
+</body>
+</html>
