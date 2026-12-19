@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>#27 物料报价智能核算 · 工程级报价系统</title>
+<style>
+:root{
+  --blue:#2B579A; --blue-d:#1E4176; --red:#C82E2E; --green:#2E8B57;
+  --bg:#F7F9FC; --ink:#1E293B; --gray:#64748B; --line:#D0D7E2;
+  --card:#FFFFFF; --warn-bg:#FFF7ED; --err-bg:#FEF2F2; --ok-bg:#F0FDF4;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:"Source Han Sans SC","Noto Sans SC","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5}
+.serif{font-family:"Source Han Serif SC","Noto Serif SC","SimSun",serif}
+.num{font-family:"Barlow Semi Condensed","DIN Alternate","Arial Narrow",sans-serif;font-variant-numeric:tabular-nums}
+header{background:linear-gradient(135deg,var(--blue-d),var(--blue));color:#fff;padding:0 24px;position:relative}
+header::after{content:"";position:absolute;right:0;top:0;bottom:0;width:420px;max-width:40vw;background:url('/static/quote27/header.png') center/cover;opacity:.14;mix-blend-mode:screen;pointer-events:none}
+.hwrap{max-width:1440px;margin:0 auto;display:flex;align-items:center;gap:16px;padding:14px 0;flex-wrap:wrap}
+.hwrap h1{font-size:20px;font-weight:700;letter-spacing:.5px}
+.hwrap .sub{font-size:12px;opacity:.85}
+.badge{font-size:11px;padding:3px 10px;border-radius:20px;background:rgba(255,255,255,.16);white-space:nowrap}
+.badge.ok{background:rgba(46,139,87,.55)}
+.badge.warn{background:rgba(200,46,46,.55)}
+nav{background:#fff;border-bottom:1px solid var(--line)}
+.nwrap{max-width:1440px;margin:0 auto;display:flex;gap:2px;padding:0 24px}
+nav button{border:none;background:none;padding:12px 18px;font-size:14px;color:var(--gray);cursor:pointer;border-bottom:3px solid transparent}
+nav button.on{color:var(--blue);border-bottom-color:var(--blue);font-weight:700}
+main{max-width:1440px;margin:0 auto;padding:18px 24px 60px}
+.tab{display:none}.tab.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px}
+.card h3{font-size:15px;color:var(--blue);margin-bottom:10px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{border:1px solid var(--line);background:#fff;color:var(--ink);padding:7px 14px;border-radius:7px;cursor:pointer;font-size:13px;transition:.15s}
+.btn:hover{border-color:var(--blue);color:var(--blue)}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+.btn.pri:hover{background:var(--blue-d)}
+.btn.red{color:var(--red);border-color:#EFC3C3}
+.btn.green{background:var(--green);border-color:var(--green);color:#fff}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.sm{padding:3px 9px;font-size:12px}
+input,select,textarea{border:1px solid var(--line);border-radius:6px;padding:6px 8px;font-size:13px;color:var(--ink);background:#fff;font-family:inherit}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue)}
+label.f{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--gray)}
+.layout{display:grid;grid-template-columns:1fr 340px;gap:14px;align-items:start}
+@media(max-width:1100px){.layout{grid-template-columns:1fr}}
+table.grid{width:100%;border-collapse:collapse}
+table.grid th{background:var(--blue);color:#fff;font-size:12px;padding:8px 6px;font-weight:600;text-align:left;white-space:nowrap}
+table.grid td{border-bottom:1px solid var(--line);padding:4px 4px;vertical-align:middle}
+table.grid tr:nth-child(even) td{background:#FAFBFE}
+table.grid tr.err td{background:var(--err-bg)!important}
+table.grid tr.warn td{background:var(--warn-bg)!important}
+table.grid input,table.grid select{width:100%;border:1px solid transparent;background:transparent;padding:5px 6px}
+table.grid input:hover,table.grid select:hover{border-color:var(--line)}
+table.grid input:focus,table.grid select:focus{border-color:var(--blue);background:#fff}
+table.grid input.n{text-align:right}
+td.sub{font-weight:700;text-align:right;padding-right:10px!important;white-space:nowrap}
+td.idx{color:var(--gray);text-align:center;width:34px}
+.totals{display:flex;gap:26px;flex-wrap:wrap;align-items:baseline;padding:14px 16px;background:linear-gradient(90deg,#EEF3FA,#F7F9FC);border:1px solid var(--line);border-radius:10px;margin-top:10px}
+.totals .t label{font-size:12px;color:var(--gray);display:block}
+.totals .t b{font-size:20px;color:var(--ink)}
+.totals .t.grand b{font-size:26px;color:var(--blue)}
+.cnbar{margin-top:10px;padding:12px 16px;border:1px dashed var(--blue);border-radius:10px;background:#fff}
+.cnbar .cn{font-size:17px;font-weight:700;color:var(--blue)}
+.cnbar .fmt{font-size:12px;color:var(--gray);margin-top:4px;word-break:break-all}
+.pill{display:inline-block;font-size:11px;padding:2px 8px;border-radius:12px;margin-right:6px}
+.pill.err{background:var(--err-bg);color:var(--red);border:1px solid #EFC3C3}
+.pill.warn{background:var(--warn-bg);color:#B45309;border:1px solid #F5D9B0}
+.pill.ok{background:var(--ok-bg);color:var(--green);border:1px solid #BBE5C8}
+.diag-item{border:1px solid var(--line);border-left:4px solid var(--red);border-radius:8px;padding:10px 12px;margin-bottom:8px;background:#fff}
+.diag-item.warn{border-left-color:#D97706}
+.diag-item .t{font-weight:700;font-size:13px}
+.diag-item .d{font-size:12.5px;margin:4px 0;color:var(--ink)}
+.diag-item .s{font-size:12px;color:var(--gray)}
+.diag-item .src{font-size:10.5px;color:#94A3B8}
+.empty{padding:36px 10px;text-align:center;color:var(--gray)}
+.empty img{max-width:200px;border-radius:10px;margin-bottom:10px}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--blue);border-radius:50%;animation:sp 1s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.toast{position:fixed;top:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 22px;border-radius:8px;font-size:13px;z-index:99;opacity:0;transition:.3s;pointer-events:none;max-width:80vw}
+.toast.show{opacity:.95}
+.a4{background:#fff;width:794px;max-width:100%;margin:0 auto;padding:44px 48px;border:1px solid var(--line);box-shadow:0 4px 24px rgba(30,41,59,.08);position:relative;overflow:hidden}
+.a4 .wm{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;transform:rotate(-35deg);font-size:26px;color:rgba(100,116,139,.08);pointer-events:none;white-space:nowrap;font-weight:700}
+.a4 h2{color:var(--blue);font-size:22px}
+.a4 .deco{display:block;width:100%;height:64px;object-fit:cover;border-radius:4px;margin-bottom:14px;opacity:.9}
+.a4 .meta{font-size:12px;color:var(--gray);margin:8px 0 12px;display:flex;gap:24px;flex-wrap:wrap}
+.a4 table{width:100%;border-collapse:collapse;font-size:12.5px}
+.a4 th{background:var(--blue);color:#fff;padding:7px 6px;text-align:left;font-size:12px}
+.a4 td{border-bottom:1px solid var(--line);padding:6px}
+.a4 td.r,.a4 th.r{text-align:right}
+.a4 tr:nth-child(even) td{background:var(--bg)}
+.a4 .sums{margin-top:14px;font-size:13px}
+.a4 .sums .l{display:flex;justify-content:flex-end;gap:18px;padding:2px 0}
+.a4 .sums .grand{font-size:17px;color:var(--blue);font-weight:800}
+.a4 .cnline{margin-top:10px;font-weight:700}
+.a4 .remark{margin-top:14px;font-size:12px;color:var(--gray)}
+.a4 .seal{position:absolute;right:52px;bottom:56px;width:120px;height:120px;border:2px dashed var(--red);border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--red);font-size:12px;opacity:.75}
+.a4 .foot{margin-top:56px;font-size:11px;color:#94A3B8;text-align:center}
+.tpl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.tpl{border:1px solid var(--line);border-radius:10px;padding:16px;background:#fff;cursor:pointer;transition:.15s}
+.tpl:hover{border-color:var(--blue);box-shadow:0 4px 16px rgba(43,87,154,.12)}
+.tpl h4{color:var(--blue);font-size:15px;margin-bottom:6px}
+.tpl p{font-size:12px;color:var(--gray)}
+.tpl .n{font-size:11px;color:#94A3B8;margin-top:8px}
+.audit-item{border-bottom:1px dashed var(--line);padding:8px 2px;font-size:12.5px}
+.audit-item .ts{color:#94A3B8;font-size:11px;margin-right:8px}
+.help h4{color:var(--blue);margin:14px 0 6px;font-size:14px}
+.help p,.help li{font-size:13px;color:var(--ink);margin-bottom:4px}
+.help ul{padding-left:20px}
+.kbd{background:#EEF2F7;border:1px solid var(--line);border-radius:4px;padding:1px 6px;font-size:11px}
+@media print{header,nav,.no-print{display:none!important}main{padding:0}.a4{border:none;box-shadow:none;width:100%}}
+</style>
+</head>
+<body>
+<header>
+  <div class="hwrap">
+    <div>
+      <h1 class="serif">物料报价智能核算系统</h1>
+      <div class="sub">SAIG #27 · 物料智能录入 → 多维计价 → 税点核算 → 大小写联动 → 错漏诊断 → 专业报价单导出</div>
+    </div>
+    <span class="badge" id="engineBadge">引擎检测中…</span>
+    <span class="badge">qwen4-max 语义诊断</span>
+    <span class="badge">wan2.7-image-pro 视觉</span>
+    <span class="badge">SPU：人定价格 · AI执行核算</span>
+  </div>
+</header>
+<nav><div class="nwrap">
+  <button class="on" data-tab="edit">清单编辑</button>
+  <button data-tab="preview">报价单预览</button>
+  <button data-tab="templates">场景模板</button>
+  <button data-tab="audit">审计日志</button>
+  <button data-tab="help">说明与验收</button>
+</div></nav>
+<main>
+<!-- ==================== 清单编辑 ==================== -->
+<section class="tab on" id="tab-edit">
+  <div class="card no-print">
+    <div class="row" style="justify-content:space-between">
+      <div class="row">
+        <button class="btn pri" onclick="addRow()">＋ 新增行</button>
+        <button class="btn" onclick="document.getElementById('xlFile').click()">导入 Excel</button>
+        <input type="file" id="xlFile" accept=".xlsx,.xls" style="display:none" onchange="importExcel(this)">
+        <a class="btn" href="/api/quote/import/template" style="text-decoration:none">下载导入模板</a>
+        <button class="btn" onclick="exportExcel()">导出 Excel</button>
+        <button class="btn red" onclick="clearRows()">清空</button>
+        <button class="btn" onclick="loadTestcase()">载入5处错漏测试单</button>
+      </div>
+      <div class="row">
+        <label class="f" style="flex-direction:row;align-items:center;gap:6px">整单税率
+          <select id="taxRate" onchange="state.tax_rate=this.value;recalc()">
+            <option value="13">13%</option><option value="9">9%</option>
+            <option value="6">6%</option><option value="3">3%</option><option value="0">0%（免税）</option>
+          </select></label>
+        <label class="f" style="flex-direction:row;align-items:center;gap:6px">预算 ¥
+          <input id="budget" class="num" style="width:90px" placeholder="选填" onchange="state.budget=this.value;recalc()"></label>
+      </div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <span style="font-size:12px;color:var(--gray)">快捷操作：</span>
+      <button class="btn sm" onclick="batchOp('markup',10)">全单加价10%</button>
+      <button class="btn sm" onclick="batchOp('discount',9)">全单打9折</button>
+      <button class="btn sm" onclick="batchOp('round',100)">合计向上取整到百位</button>
+      <span style="font-size:11px;color:#94A3B8">表格内 <span class="kbd">Enter</span> 新增行 · 行级可设独立税率/阶梯价</span>
+    </div>
+  </div>
+  <div class="layout">
+    <div>
+      <div class="card" style="padding:10px;overflow-x:auto">
+        <table class="grid" id="grid">
+          <thead><tr>
+            <th>#</th><th style="min-width:130px">物料名称</th><th style="min-width:100px">规格</th>
+            <th style="width:64px">单位</th><th style="width:86px">计价</th>
+            <th style="width:74px">数量</th><th style="width:84px">单价¥</th>
+            <th style="width:90px;text-align:right">小计¥</th><th style="width:70px">税率</th><th style="width:88px"></th>
+          </tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+        <div class="empty" id="emptyState" style="display:none">
+          <img id="emptyImg" src="/static/quote27/empty.png" onerror="this.style.display='none'" alt="">
+          <div>清单为空 — 点击「新增行」或「导入 Excel」开始，也可从「场景模板」一键套用</div>
+        </div>
+      </div>
+      <div class="totals">
+        <div class="t"><label>不含税合计</label><b class="num" id="tSub">¥0.00</b></div>
+        <div class="t"><label>税额合计</label><b class="num" id="tTax">¥0.00</b></div>
+        <div class="t grand"><label>价税合计</label><b class="num" id="tGrand">¥0.00</b></div>
+        <div class="t" id="tBudgetWrap" style="display:none"><label>预算状态</label><b id="tBudget" style="font-size:15px"></b></div>
+        <div class="t" style="flex:1;min-width:200px"><label>分税率税额</label><span id="tGroups" style="font-size:12px;color:var(--gray)">—</span></div>
+      </div>
+      <div class="cnbar">
+        <div class="row" style="justify-content:space-between">
+          <div>
+            <div style="font-size:12px;color:var(--gray)">价税合计 · 财务标准大写（实时联动）</div>
+            <div class="cn serif" id="cnStd">零元整</div>
+          </div>
+          <div class="row">
+            <select id="cnFmt" onchange="renderCn()">
+              <option value="std">财务标准大写</option>
+              <option value="col">口语大写</option>
+              <option value="en">英文大写</option>
+            </select>
+            <button class="btn sm" onclick="speakCn()">🔊 语音播报</button>
+          </div>
+        </div>
+        <div class="fmt" id="cnAlt"></div>
+        <div class="row" style="margin-top:8px">
+          <input id="cnInput" style="flex:1;min-width:220px" placeholder="反向校验：输入大写金额，核对与数字是否一致" oninput="reverseCheck()">
+          <span id="cnRevResult" style="font-size:12px"></span>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <div class="row" style="justify-content:space-between;margin-bottom:8px">
+          <h3 style="margin:0">错漏智能诊断</h3>
+          <button class="btn pri sm" id="diagBtn" onclick="runDiagnose()">开始诊断</button>
+        </div>
+        <div id="diagSummary" style="font-size:12px;color:var(--gray);margin-bottom:8px">规则引擎 + qwen4-max 语义排查 + 核算复核，三路并行。</div>
+        <div id="diagList"><div class="empty" style="padding:20px">点击「开始诊断」检查清单错漏</div></div>
+        <div class="row" id="fixAllWrap" style="display:none;margin-top:8px">
+          <button class="btn green sm" onclick="fixAll()">一键修复全部可修复项</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>自定义校验规则</h3>
+        <div class="row">
+          <label class="f">单行小计上限¥<input id="ruleRow" class="num" style="width:100px" placeholder="0=不启用" onchange="saveRules()"></label>
+          <label class="f">总预算上限¥<input id="ruleBudget" class="num" style="width:100px" placeholder="0=不启用" onchange="saveRules()"></label>
+          <label class="f" style="flex-direction:row;align-items:center;gap:5px;margin-top:14px">
+            <input type="checkbox" id="ruleDup" checked onchange="saveRules()">查重</label>
+        </div>
+        <div style="font-size:11px;color:#94A3B8;margin-top:6px">规则热更新，立即生效，无需重启。</div>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- ==================== 报价单预览 ==================== -->
+<section class="tab" id="tab-preview">
+  <div class="card no-print">
+    <div class="row">
+      <label class="f">报价单位抬头<input id="pCompany" style="width:200px" value="巷口好物小店" onchange="state.company=this.value"></label>
+      <label class="f">致（客户）<input id="pCustomer" style="width:160px" placeholder="选填" onchange="state.customer=this.value"></label>
+      <label class="f">报价编号<input id="pNo" style="width:170px" onchange="state.quote_no=this.value"></label>
+      <label class="f">联系人<input id="pContact" style="width:130px" placeholder="选填" onchange="state.contact=this.value"></label>
+      <label class="f">有效期(天)<input id="pValid" class="num" style="width:70px" value="7" onchange="state.valid_days=this.value"></label>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <label class="f" style="flex:1;min-width:280px">备注说明（留空则由 qwen4-max 自动生成）
+        <textarea id="pRemark" rows="2" style="max-height:none" onchange="state.remark=this.value" placeholder="报价口径、结算方式、有效期说明…"></textarea></label>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn pri" onclick="renderPreview()">刷新预览</button>
+      <button class="btn pri" onclick="exportPDF(this)">导出 A4 报价单 PDF</button>
+      <button class="btn" onclick="exportExcel()">导出 Excel</button>
+      <button class="btn" onclick="window.print()">直接打印</button>
+      <span style="font-size:11px;color:#94A3B8">PDF 含水印「AI生成辅助，最终报价以人工审核为准」与盖章位</span>
+    </div>
+  </div>
+  <div id="previewWrap"><div class="empty">切换到本页自动渲染预览</div></div>
+</section>
+<!-- ==================== 模板 ==================== -->
+<section class="tab" id="tab-templates">
+  <div class="card"><h3>四套场景模板 · 一键套用</h3>
+    <p style="font-size:12.5px;color:var(--gray)">对应不同场景的抬头、物料分类与税率规则，联动 #18 小店备料 / #24 活动策划 / #22 文创打样。套用后可继续编辑。</p>
+  </div>
+  <div class="tpl-grid" id="tplGrid"></div>
+</section>
+<!-- ==================== 审计 ==================== -->
+<section class="tab" id="tab-audit">
+  <div class="card">
+    <div class="row" style="justify-content:space-between"><h3 style="margin:0">EventLog 审计（人决策 · AI执行 · 可追溯）</h3>
+      <button class="btn sm" onclick="loadAudit()">刷新</button></div>
+    <div id="auditList" style="margin-top:10px"><div class="empty">加载中…</div></div>
+  </div>
+</section>
+<!-- ==================== 说明 ==================== -->
+<section class="tab" id="tab-help">
+  <div class="card help">
+    <h3>功能说明与计算规则</h3>
+    <h4>计算规则（确定性 Decimal 内核，LLM 不参与算钱）</h4>
+    <ul>
+      <li>数量计价：小计 = 数量 × 单价；面积计价：小计 = 宽(m) × 高(m) × 数量 × 单价。</li>
+      <li>阶梯报价：按数量自动匹配档位单价（行编辑「阶梯」按钮配置）。</li>
+      <li>税额 = 行小计 × 行税率（行未设则用整单税率，默认13%）；多税率自动分组输出分项税额。</li>
+      <li>所有金额按「分」位四舍五入（ROUND_HALF_UP），价税合计 = 不含税合计 + 税额合计。</li>
+      <li>qwen4-max 对实算结果做二次复核比对，只校验不算钱，双保险确保零误差。</li>
+    </ul>
+    <h4>大小写金额</h4>
+    <ul>
+      <li>数字改动即时联动财务标准大写（精确到分，零角补零、连续零合并，符合财务规范）。</li>
+      <li>三种格式：财务标准 / 口语 / 英文（支票风格 SAY TOTAL … ONLY）；支持语音播报。</li>
+      <li>反向校验：输入大写金额自动解析并与数字比对，不一致标红。</li>
+    </ul>
+    <h4>错漏诊断（官方验收：现场改5处，找出≥4处）</h4>
+    <ul>
+      <li>规则层：漏项 / 价格为空 / 数量异常 / 大小写不一致 / 税点错误 / 重复物料 / 单位错误 / 合计不一致 / 预算超支 / 自定义规则。</li>
+      <li>AI 语义层（qwen4-max）：单位与物料语义匹配、单价明显偏离市场、配套物料遗漏推断。</li>
+      <li>每条错误定位到行、附修改建议；可修复项支持单条或一键批量修复（人确认后执行）。</li>
+    </ul>
+    <h4>操作指引</h4>
+    <ul>
+      <li>「场景模板」一键套用 → 编辑表格（<span class="kbd">Enter</span> 新增行）→ 右侧「开始诊断」→ 一键修复 → 「报价单预览」导出 PDF/Excel。</li>
+      <li>Excel 导入支持表头：物料名称/规格/单位/数量/单价/计价方式/宽/高/税率，本地解析不上传云端。</li>
+    </ul>
+    <h4>API 调用说明</h4>
+    <ul>
+      <li>文本：qwen4-max @ llm.markyin.com/v1/chat/completions（诊断/复核/备注生成，密钥仅存服务端 .env，不进代码与页面）。</li>
+      <li>图片：wan2.7-image-pro @ /images/generations（页眉装饰/空状态插画，生成后本地落盘复用）。</li>
+      <li>核心接口：/api/quote/calc · diagnose · fix · batch · import · export/pdf · export/excel · validate。</li>
+    </ul>
+    <h4>SPU 人机分工与合规声明</h4>
+    <p>人（SPU决策层）：制定单价/税率/预算规则、审核最终报价、对结果负责。AI（执行层）：计算、诊断、排版、导出。所有 AI 输出与导出单据均标注<b>「AI生成辅助，最终报价以人工审核为准」</b>。</p>
+    <h4>一键验收</h4>
+    <div class="row"><button class="btn pri" id="valBtn" onclick="runValidate()">运行标准错漏验收（5处找出≥4处）</button></div>
+    <div id="valResult" style="margin-top:10px"></div>
+  </div>
+</section>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+/* ================= 状态 ================= */
+let state = {company:'巷口好物小店',customer:'',quote_no:'',contact:'',valid_days:'7',
+  tax_rate:'13',budget:'',declared_total:'',amount_cn:'',remark:'',scene:'通用采购',rows:[]};
+let calc = null, diagErrors = [], templates = {};
+const $ = id => document.getElementById(id);
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2600);}
+async function api(path, body, method){
+  const opt = {method: method||(body?'POST':'GET'), headers:{'Content-Type':'application/json'}};
+  if(body) opt.body = JSON.stringify(body);
+  const r = await fetch(path, opt);
+  if(!r.ok){let d='';try{d=(await r.json()).detail||'';}catch(e){}throw new Error(d||('HTTP '+r.status));}
+  return r.json();
+}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+/* ================= Tab ================= */
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on');$('tab-'+b.dataset.tab).classList.add('on');
+  if(b.dataset.tab==='preview')renderPreview();
+  if(b.dataset.tab==='audit')loadAudit();
+});
+/* ================= 表格 ================= */
+function addRow(row){
+  state.rows.push(row||{name:'',spec:'',unit:'',qty:'',price:'',mode:'qty'});
+  renderGrid();recalc();
+  const inputs=$('tbody').querySelectorAll('tr:last-child input');if(inputs[0])inputs[0].focus();
+}
+function delRow(i){state.rows.splice(i,1);renderGrid();recalc();}
+function clearRows(){if(state.rows.length&&!confirm('确认清空全部物料行？'))return;state.rows=[];renderGrid();recalc();}
+function setCell(i,k,v){state.rows[i][k]=v;if(k==='mode')renderGrid();recalc();}
+function renderGrid(){
+  const tb=$('tbody');tb.innerHTML='';
+  $('emptyState').style.display=state.rows.length?'none':'block';
+  state.rows.forEach((r,i)=>{
+    const tr=document.createElement('tr');tr.dataset.row=i+1;
+    const area=r.mode==='area';
+    const qtyCell=area
+      ?`<input class="n" value="${esc(r.width||'')}" placeholder="宽m" onchange="setCell(${i},'width',this.value)" style="width:32%"><input class="n" value="${esc(r.height||'')}" placeholder="高m" onchange="setCell(${i},'height',this.value)" style="width:32%"><input class="n" value="${esc(r.qty||'1')}" placeholder="件" onchange="setCell(${i},'qty',this.value)" style="width:32%">`
+      :`<input class="n" value="${esc(r.qty)}" onchange="setCell(${i},'qty',this.value)" onkeydown="rowKey(event,${i})">`;
+    tr.innerHTML=`<td class="idx">${i+1}</td>
+      <td><input value="${esc(r.name)}" placeholder="物料名称" onchange="setCell(${i},'name',this.value)"></td>
+      <td><input value="${esc(r.spec)}" placeholder="规格" onchange="setCell(${i},'spec',this.value)"></td>
+      <td><input value="${esc(r.unit)}" placeholder="单位" onchange="setCell(${i},'unit',this.value)"></td>
+      <td><select onchange="setCell(${i},'mode',this.value)"><option value="qty"${area?'':' selected'}>数量</option><option value="area"${area?' selected':''}>面积</option></select></td>
+      <td>${qtyCell}</td>
+      <td><input class="n" value="${esc(r.price)}" onchange="setCell(${i},'price',this.value)" onkeydown="rowKey(event,${i})"></td>
+      <td class="sub num" id="sub-${i}">—</td>
+      <td><select onchange="setCell(${i},'tax_rate',this.value===''?undefined:this.value)">
+        <option value="">整单</option>${['13','9','6','3','0'].map(v=>`<option value="${v}"${String(r.tax_rate)===v?' selected':''}>${v}%</option>`).join('')}</select></td>
+      <td style="white-space:nowrap"><button class="btn sm" onclick="editTiers(${i})">阶梯${r.tiers?'●':''}</button> <button class="btn sm red" onclick="delRow(${i})">删</button></td>`;
+    tb.appendChild(tr);
+  });
+}
+function rowKey(e,i){if(e.key==='Enter'){e.preventDefault();if(i===state.rows.length-1)addRow();else{const nx=$('tbody').children[i+1];if(nx)nx.querySelector('input').focus();}}}
+function editTiers(i){
+  const r=state.rows[i];
+  const cur=(r.tiers||[]).map(t=>`${t.min}-${t.max||'∞'}:${t.price}`).join('\n');
+  const s=prompt('阶梯报价配置（每行一档：起始数量-结束数量:单价，结束留0或∞表示不封顶）\n例：\n0-100:10\n101-500:8\n501-0:6.5\n\n清空内容并确定 = 取消阶梯',cur);
+  if(s===null)return;
+  if(!s.trim()){delete r.tiers;renderGrid();recalc();return;}
+  const tiers=[];
+  for(const line of s.split('\n')){
+    const m=line.trim().match(/^(\d+(?:\.\d+)?)\s*[-~]\s*(\d+(?:\.\d+)?|∞)\s*[:：]\s*(\d+(?:\.\d+)?)$/);
+    if(m)tiers.push({min:m[1],max:m[2]==='∞'?'0':m[2],price:m[3]});
+  }
+  if(!tiers.length){toast('未识别到有效档位');return;}
+  r.tiers=tiers;renderGrid();recalc();toast(`已设置${tiers.length}档阶梯价`);
+}
+/* ================= 核算 ================= */
+let _calcTimer=null;
+function recalc(){clearTimeout(_calcTimer);_calcTimer=setTimeout(doCalc,120);}
+async function doCalc(){
+  try{
+    const res=await api('/api/quote/calc',payload());
+    calc=res.calc;renderTotals();
+    calc.rows.forEach((r,i)=>{
+      const el=$('sub-'+i);if(el)el.textContent=Number(r.subtotal).toLocaleString('zh-CN',{minimumFractionDigits:2});
+      if(r.tier_note){const tr=$('tbody').children[i];if(tr){const inputs=tr.querySelectorAll('input');const pi=inputs.length-1;
+        const inp=inputs[pi];if(inp&&document.activeElement!==inp){inp.value=r.price;inp.title=r.tier_note;inp.style.color='var(--blue)';}}}
+    });
+    renderCn();
+  }catch(e){toast('核算失败：'+e.message);}
+}
+function payload(){return {...state,rows:state.rows};}
+function renderTotals(){
+  if(!calc)return;
+  const f=v=>'¥'+Number(v).toLocaleString('zh-CN',{minimumFractionDigits:2});
+  $('tSub').textContent=f(calc.subtotal);$('tTax').textContent=f(calc.tax_total);$('tGrand').textContent=f(calc.grand_total);
+  $('tGroups').innerHTML=calc.tax_groups.map(g=>`${g.rate}：税¥${g.tax}（基数¥${g.base}）`).join('　')||'—';
+  if(calc.budget){$('tBudgetWrap').style.display='';
+    $('tBudget').innerHTML=calc.over_budget
+      ?`<span style="color:var(--red)">超支 ¥${calc.over_amount}</span>`
+      :`<span style="color:var(--green)">预算内（余 ¥${(Number(calc.budget)-Number(calc.grand_total)).toFixed(2)}）</span>`;
+  }else $('tBudgetWrap').style.display='none';
+}
+function renderCn(){
+  if(!calc)return;
+  const fmt=$('cnFmt').value;
+  const main=fmt==='std'?calc.grand_cn:fmt==='col'?calc.grand_cn_colloquial:calc.grand_en;
+  $('cnStd').textContent=main;
+  $('cnAlt').textContent=`财务：${calc.grand_cn} ｜ 口语：${calc.grand_cn_colloquial} ｜ EN：${calc.grand_en}`;
+}
+function speakCn(){
+  if(!calc)return;
+  const u=new SpeechSynthesisUtterance('价税合计，人民币，'+calc.grand_cn_colloquial);
+  u.lang='zh-CN';u.rate=.9;speechSynthesis.cancel();speechSynthesis.speak(u);
+}
+let _revTimer=null;
+function reverseCheck(){
+  clearTimeout(_revTimer);_revTimer=setTimeout(async()=>{
+    const v=$('cnInput').value.trim();const el=$('cnRevResult');
+    if(!v){el.textContent='';return;}
+    try{
+      const r=await api('/api/quote/amount',{cn:v,expect:calc?calc.grand_total:''});
+      if(!r.ok){el.innerHTML=`<span style="color:var(--red)">✗ ${esc(r.error)}</span>`;return;}
+      if(r.match===true)el.innerHTML=`<span style="color:var(--green)">✓ 解析 ¥${r.amount}，与价税合计一致</span>`;
+      else if(r.match===false)el.innerHTML=`<span style="color:var(--red)">✗ 解析 ¥${r.amount}，与价税合计 ¥${calc.grand_total} 不一致</span>`;
+      else el.innerHTML=`<span style="color:var(--gray)">解析 ¥${r.amount}</span>`;
+    }catch(e){el.textContent=e.message;}
+  },300);
+}
+/* ================= 诊断 ================= */
+async function runDiagnose(){
+  if(!state.rows.length){toast('清单为空');return;}
+  const btn=$('diagBtn');btn.disabled=true;btn.innerHTML='<span class="spin"></span>诊断中';
+  $('diagSummary').innerHTML='<span class="spin"></span>规则引擎 + qwen4-max 语义排查 + 核算复核（约10~40秒）…';
+  try{
+    const p=payload();
+    p.declared_total=state.declared_total||'';p.amount_cn=state.amount_cn||'';
+    const r=await api('/api/quote/diagnose',p);
+    calc=r.calc;renderTotals();renderCn();diagErrors=r.errors;
+    renderDiag(r);
+  }catch(e){toast('诊断失败：'+e.message);$('diagSummary').textContent='诊断失败：'+e.message;}
+  btn.disabled=false;btn.textContent='开始诊断';
+}
+function renderDiag(r){
+  $('diagSummary').innerHTML=
+    `<span class="pill ${r.error_count?'err':'ok'}">错误 ${r.error_count}</span>`+
+    `<span class="pill warn">提醒 ${r.warning_count}</span>`+
+    `<span class="pill ${r.ai.available?'ok':'warn'}">AI语义 ${r.ai.available?'已启用':'降级(规则仍有效)'}</span>`+
+    `<span class="pill ${r.verify.consistent===false?'err':'ok'}">复核 ${r.verify.consistent===false?'存在疑点':r.verify.available?'一致':'引擎为准'}</span>`+
+    (r.verify.comment?`<div style="margin-top:6px;font-size:11.5px;color:var(--gray)">复核结论：${esc(r.verify.comment)}</div>`:'');
+  const list=$('diagList');
+  document.querySelectorAll('#tbody tr').forEach(tr=>tr.classList.remove('err','warn'));
+  if(!r.errors.length){list.innerHTML='<div class="empty" style="color:var(--green)">✓ 未发现错漏，清单可导出</div>';$('fixAllWrap').style.display='none';return;}
+  list.innerHTML='';
+  r.errors.forEach((e,i)=>{
+    if(e.row>0){const tr=document.querySelector(`#tbody tr[data-row="${e.row}"]`);
+      if(tr)tr.classList.add(e.severity==='error'?'err':'warn');}
+    const div=document.createElement('div');
+    div.className='diag-item'+(e.severity==='error'?'':' warn');
+    div.innerHTML=`<div class="t">${e.severity==='error'?'⛔':'⚠️'} ${esc(e.type)} ${e.row?`<span style="color:var(--gray);font-weight:400">· 第${e.row}行</span>`:'· 整单'}</div>
+      <div class="d">${esc(e.description)}</div>
+      <div class="s">建议：${esc(e.suggestion)}</div>
+      <div class="row" style="justify-content:space-between;margin-top:5px">
+        <span class="src">${e.source==='ai'?'qwen4-max 语义诊断':'规则引擎'}</span>
+        <span>${e.row?`<button class="btn sm" onclick="locateRow(${e.row})">定位</button> `:''}${e.fix?`<button class="btn sm green" onclick='fixOne(${JSON.stringify(e.fix)})'>一键修复</button>`:''}</span>
+      </div>`;
+    list.appendChild(div);
+  });
+  $('fixAllWrap').style.display=r.errors.some(e=>e.fix)?'':'none';
+}
+function locateRow(n){
+  const tr=document.querySelector(`#tbody tr[data-row="${n}"]`);
+  if(tr){tr.scrollIntoView({behavior:'smooth',block:'center'});const inp=tr.querySelector('input');if(inp)inp.focus();}
+}
+async function fixOne(fix){await doFix([fix]);}
+async function fixAll(){
+  const fixes=diagErrors.filter(e=>e.fix).map(e=>e.fix);
+  if(!fixes.length)return;
+  if(!confirm(`将执行 ${fixes.length} 项修复（删除重复行/同步大小写/补税点等），确认？`))return;
+  await doFix(fixes);
+}
+async function doFix(actions){
+  try{
+    const r=await api('/api/quote/fix',{payload:payload(),actions});
+    state.rows=r.payload.rows;state.amount_cn=r.payload.amount_cn;state.declared_total=r.payload.declared_total;
+    calc=r.calc;renderGrid();renderTotals();renderCn();
+    toast('已修复：'+(r.applied.join('；')||'无'));
+    runDiagnose();
+  }catch(e){toast('修复失败：'+e.message);}
+}
+/* ================= 批量 / 规则 ================= */
+async function batchOp(op,value){
+  if(!state.rows.length){toast('清单为空');return;}
+  try{
+    const r=await api('/api/quote/batch',{payload:payload(),op,value:String(value)});
+    state.rows=r.payload.rows;state.amount_cn=r.payload.amount_cn;state.declared_total=r.payload.declared_total;
+    calc=r.calc;renderGrid();renderTotals();renderCn();
+    toast('批量操作完成，新合计 ¥'+calc.grand_total);
+  }catch(e){toast(e.message);}
+}
+async function saveRules(){
+  try{
+    await api('/api/quote/rules',{max_row_amount:$('ruleRow').value||0,max_budget:$('ruleBudget').value||0,dup_check:$('ruleDup').checked});
+    toast('规则已热更新');
+  }catch(e){toast(e.message);}
+}
+/* ================= Excel / PDF ================= */
+async function importExcel(inp){
+  const f=inp.files[0];if(!f)return;inp.value='';
+  const fd=new FormData();fd.append('file',f);
+  try{
+    const r=await fetch('/api/quote/import',{method:'POST',body:fd});
+    const d=await r.json();
+    if(!r.ok)throw new Error(d.detail||'导入失败');
+    state.rows=d.rows;renderGrid();recalc();toast(`已导入 ${d.count} 行物料`);
+  }catch(e){toast('导入失败：'+e.message);}
+}
+async function download(path,body,fname){
+  const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(!r.ok){let d='';try{d=(await r.json()).detail||'';}catch(e){}throw new Error(d||('HTTP '+r.status));}
+  const blob=await r.blob();const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download=fname;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+}
+async function exportExcel(){
+  if(!state.rows.length){toast('清单为空');return;}
+  try{await download('/api/quote/export/excel',payload(),'报价核算_'+Date.now()+'.xlsx');toast('Excel 已导出');}
+  catch(e){toast('导出失败：'+e.message);}
+}
+async function exportPDF(btn){
+  if(!state.rows.length){toast('清单为空');return;}
+  if(btn){btn.disabled=true;btn.innerHTML='<span class="spin"></span>生成中';}
+  try{await download('/api/quote/export/pdf',payload(),'报价单_'+Date.now()+'.pdf');toast('A4 报价单 PDF 已导出');}
+  catch(e){toast('导出失败：'+e.message);}
+  if(btn){btn.disabled=false;btn.textContent='导出 A4 报价单 PDF';}
+}
+/* ================= 预览 ================= */
+function renderPreview(){
+  if(!calc){doCalc().then(renderPreview);return;}
+  const c=calc;const f=v=>Number(v).toLocaleString('zh-CN',{minimumFractionDigits:2});
+  const now=new Date();const valid=new Date(now.getTime()+Number(state.valid_days||7)*864e5);
+  const rows=c.rows.map(r=>`<tr><td>${r.idx}</td><td>${esc(r.name)||'—'}</td><td>${esc(r.spec)||'—'}${r.mode==='area'?` ${r.width}×${r.height}m`:''}</td><td>${esc(r.unit)||'—'}</td><td class="r num">${r.qty}</td><td class="r num">${f(r.price)}</td><td class="r num">${f(r.subtotal)}</td><td>${r.tax_rate}</td></tr>`).join('');
+  $('previewWrap').innerHTML=`<div class="a4">
+    <div class="wm">AI生成辅助 最终报价以人工审核为准</div>
+    <img class="deco" src="/static/quote27/header.png" onerror="this.style.display='none'" alt="">
+    <div style="display:flex;justify-content:space-between;align-items:baseline">
+      <h2 class="serif">${esc(state.company||'报价单位')}</h2><b style="color:var(--blue)">物料报价单</b></div>
+    <div class="meta"><span>报价编号：${esc(state.quote_no||'BJ'+now.getTime())}</span><span>报价日期：${now.toISOString().slice(0,10)}</span><span>有效期至：${valid.toISOString().slice(0,10)}</span>${state.customer?`<span>致：${esc(state.customer)}</span>`:''}</div>
+    <table><thead><tr><th>序号</th><th>物料名称</th><th>规格</th><th>单位</th><th class="r">数量</th><th class="r">单价(元)</th><th class="r">小计(元)</th><th>税率</th></tr></thead><tbody>${rows}</tbody></table>
+    <div class="sums">
+      <div class="l"><span>不含税合计：</span><b class="num">¥ ${f(c.subtotal)}</b></div>
+      ${c.tax_groups.map(g=>`<div class="l" style="color:var(--gray);font-size:12px"><span>税额（${g.rate}，基数 ${f(g.base)}）：</span><span class="num">¥ ${f(g.tax)}</span></div>`).join('')}
+      <div class="l"><span>税额合计：</span><b class="num">¥ ${f(c.tax_total)}</b></div>
+      <div class="l grand"><span>价税合计：</span><span class="num">¥ ${f(c.grand_total)}</span></div>
+    </div>
+    <div class="cnline serif">大写金额：${c.grand_cn}</div>
+    ${c.over_budget?`<div style="color:var(--red);font-size:12.5px;margin-top:6px">▲ 预算预警：超出预算 ¥${f(c.budget)} 共 ¥${f(c.over_amount)}，请人工审批</div>`:''}
+    <div class="remark">备注说明：${esc(state.remark||'本报价为含税报价，税额按各行适用税率分项计算；报价有效期以单据标注为准，逾期请重新询价。结算方式与付款节点以双方合同约定为准。（导出PDF时可由 qwen4-max 自动生成专业备注）')}</div>
+    ${state.contact?`<div class="remark">联系人：${esc(state.contact)}</div>`:''}
+    <div style="margin-top:40px;font-size:12.5px">报价人（SPU决策）：________________　审核日期：${now.toISOString().slice(0,10)}</div>
+    <div class="seal">报价单位盖章处</div>
+    <div class="foot">AI生成辅助，最终报价以人工审核为准 · ${esc(state.quote_no||'')}</div>
+  </div>`;
+}
+/* ================= 模板 / 测试单 ================= */
+async function loadTemplates(){
+  const r=await api('/api/quote/templates');templates=r.templates;
+  $('tplGrid').innerHTML=Object.entries(templates).map(([k,t])=>`
+    <div class="tpl" onclick="applyTemplate('${k}')">
+      <h4>${esc(t.name)}</h4><p>${esc(t.scene)}</p>
+      <p style="margin-top:6px">默认税率 ${t.tax_rate}% · 预算 ¥${t.budget} · ${t.rows.length} 项示例物料</p>
+      <div class="n">${esc(t.remark_hint||'')}</div>
+    </div>`).join('');
+}
+function applyTemplate(k){
+  const t=templates[k];if(!t)return;
+  state={...state,company:t.company,tax_rate:t.tax_rate,budget:t.budget,scene:t.scene,
+    rows:JSON.parse(JSON.stringify(t.rows)),declared_total:'',amount_cn:'',remark:''};
+  $('taxRate').value=t.tax_rate;$('budget').value=t.budget;$('pCompany').value=t.company;
+  renderGrid();recalc();
+  document.querySelector('nav button[data-tab="edit"]').click();
+  toast(`已套用「${t.name}」模板`);
+}
+async function loadTestcase(){
+  const r=await api('/api/quote/testset');const tc=r.testcase;
+  state={...state,...JSON.parse(JSON.stringify(tc.payload))};
+  $('taxRate').value=state.tax_rate;$('budget').value=state.budget;$('pCompany').value=state.company;
+  renderGrid();recalc();toast('已载入含5处标准错漏的测试清单，点击「开始诊断」');
+}
+/* ================= 审计 / 验收 / 引擎 ================= */
+async function loadAudit(){
+  try{
+    const r=await api('/api/quote/audit?limit=30');
+    $('auditList').innerHTML=r.records.length?r.records.map(a=>`
+      <div class="audit-item"><span class="ts">${esc(a.ts)}</span><b>${esc(a.action)}</b>
+      <span style="color:var(--gray)"> · ${esc(a.operator)}</span><div style="color:var(--gray)">${esc(a.detail)}</div></div>`).join('')
+      :'<div class="empty">暂无审计记录</div>';
+  }catch(e){$('auditList').innerHTML='<div class="empty">'+esc(e.message)+'</div>';}
+}
+async function runValidate(){
+  const btn=$('valBtn');btn.disabled=true;btn.innerHTML='<span class="spin"></span>验收中（含AI诊断）';
+  try{
+    const r=await api('/api/quote/validate',{});
+    $('valResult').innerHTML=Object.entries(r.checks).map(([k,v])=>
+      `<div style="margin-bottom:6px"><span class="pill ${v.pass?'ok':'err'}">${v.pass?'PASS':'FAIL'}</span><b>${esc(k)}</b>
+      ${v.hit!==undefined?`　命中 ${v.hit}${v.total?'/'+v.total:v.need?'（要求≥'+v.need+'）':''}`:''}
+      ${v.note?`<span style="color:var(--gray);font-size:12px">　${esc(v.note)}</span>`:''}</div>`).join('')
+      +`<div style="margin-top:8px;font-weight:700;color:${r.pass?'var(--green)':'var(--red)'}">${r.pass?'✓ 一键验收全部通过':'✗ 存在未通过项'}</div>`;
+  }catch(e){$('valResult').textContent='验收失败：'+e.message;}
+  btn.disabled=false;btn.textContent='运行标准错漏验收（5处找出≥4处）';
+}
+async function initEngine(){
+  try{
+    const r=await api('/api/quote/engine');
+    const b=$('engineBadge');
+    b.textContent=r.configured?'引擎在线 · '+r.text_model:'引擎未配置密钥（规则层可用）';
+    b.classList.add(r.configured?'ok':'warn');
+    if(r.rules){$('ruleRow').value=r.rules.max_row_amount||'';$('ruleBudget').value=r.rules.max_budget||'';$('ruleDup').checked=!!r.rules.dup_check;}
+  }catch(e){$('engineBadge').textContent='引擎连接失败';$('engineBadge').classList.add('warn');}
+}
+/* ================= 启动 ================= */
+state.quote_no='BJ'+new Date().toISOString().slice(0,10).replace(/-/g,'')+'-'+Math.random().toString(36).slice(2,6).toUpperCase();
+$('pNo').value=state.quote_no;
+initEngine();loadTemplates();renderGrid();recalc();
+</script>
+</body>
+</html>

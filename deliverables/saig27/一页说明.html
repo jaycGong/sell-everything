@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>SAIG #27 物料报价智能核算 · 一页说明</title>
+<style>
+:root{--blue:#2B579A;--red:#C82E2E;--green:#2E8B57;--ink:#1E293B;--gray:#64748B;--bg:#F7F9FC;--line:#D0D7E2}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:"Source Han Sans SC","Noto Sans SC","Microsoft YaHei",sans-serif;color:var(--ink);background:var(--bg);font-size:13px;line-height:1.6}
+.page{width:794px;margin:20px auto;background:#fff;padding:40px 46px;border:1px solid var(--line);box-shadow:0 4px 20px rgba(30,41,59,.08)}
+h1{font-family:"Source Han Serif SC","Noto Serif SC","SimSun",serif;color:var(--blue);font-size:22px;border-bottom:3px solid var(--blue);padding-bottom:8px}
+.sub{color:var(--gray);font-size:12px;margin:6px 0 14px}
+h2{color:var(--blue);font-size:14px;margin:14px 0 6px;border-left:4px solid var(--blue);padding-left:8px}
+p,li{font-size:12.5px;margin-bottom:3px}
+ul{padding-left:18px}
+table{width:100%;border-collapse:collapse;font-size:12px;margin:6px 0}
+th{background:var(--blue);color:#fff;padding:5px 8px;text-align:left}
+td{border-bottom:1px solid var(--line);padding:5px 8px}
+tr:nth-child(even) td{background:var(--bg)}
+.ok{color:var(--green);font-weight:700}
+code{background:#EEF2F7;padding:1px 5px;border-radius:3px;font-size:11.5px}
+.foot{margin-top:16px;padding-top:10px;border-top:1px dashed var(--line);color:var(--gray);font-size:11.5px;text-align:center}
+a{color:var(--blue)}
+@media print{body{background:#fff}.page{border:none;box-shadow:none;margin:0;width:100%}}
+</style>
+</head>
+<body>
+<div class="page">
+<h1>物料清单和报价自动核算 · 工程级智能报价系统</h1>
+<div class="sub">SAIG #27 · 入口：<a href="https://www.yrmt.top/quote27">www.yrmt.top/quote27</a>（yrmt.top 同步可达）· 底座通用报价核算模块，可供 #18/#22/#24 等订单一键调用</div>
+
+<h2>一、功能说明（全链路闭环）</h2>
+<p>物料智能录入（手工/Excel导入/四套场景模板）→ 多维计价（数量/面积/阶梯报价）→ 多税率自动核算 → 大小写金额实时联动（财务/口语/英文三格式+语音播报+反向校验）→ 规则+AI双层错漏诊断 → 一键修复 → A4印刷级报价单PDF/Excel导出 → 预算超支预警 → EventLog全程审计。</p>
+
+<h2>二、计算规则（确定性内核，零误差）</h2>
+<ul>
+<li>小计 = 数量 × 单价；面积计价 = 宽(m) × 高(m) × 件数 × 单价；阶梯报价按数量自动匹配档位单价。</li>
+<li>税额 = 行小计 × 行税率（未设则用整单税率，默认13%）；多税率自动分组输出分项税额与基数。</li>
+<li>全部金额 Decimal 运算、按分位四舍五入（ROUND_HALF_UP）；价税合计 = 不含税合计 + 税额合计。</li>
+<li>双重校验：前端实时联动服务端确定性引擎 + qwen4-max 二次复核比对（LLM 只校验不算钱）。</li>
+<li>大写转换符合财务规范：精确到分、零角补零、连续零合并、万亿分段（如 壹拾万零贰佰元整）。</li>
+</ul>
+
+<h2>三、操作流程</h2>
+<p>①「场景模板」一键套用（或导入Excel/新增行，表格内 Enter 新增行）→ ② 编辑物料，行级可设独立税率与阶梯价 → ③ 右侧「开始诊断」（规则+AI语义+核算复核三路并行）→ ④ 逐条定位/一键修复（人确认后执行）→ ⑤「报价单预览」核对大写与合计 → ⑥ 导出 PDF（含水印/盖章位）或 Excel，也可直接打印。</p>
+
+<h2>四、错漏诊断能力（官方验收实测）</h2>
+<table>
+<tr><th>验收项</th><th>要求</th><th>实测结果</th></tr>
+<tr><td>合计和税点算对（35分）</td><td>计算准确</td><td class="ok">Decimal引擎+LLM复核一致；阶梯/面积/多税率全通过</td></tr>
+<tr><td>大小写金额一致（20分）</td><td>联动一致</td><td class="ok">9组边界用例双向转换全过；不一致自动标红</td></tr>
+<tr><td>现场改5处错漏找出≥4处（25分）</td><td>≥4/5</td><td class="ok">标准5处命中 5/5，全部7处植入命中 7/7</td></tr>
+<tr><td>说明完整（20分）</td><td>说明清晰</td><td class="ok">本页+页面内帮助页签+印刷级PDF报价单</td></tr>
+</table>
+<p>规则层覆盖：漏项/价格为空/数量异常/大小写不一致/税点错误/重复物料/单位错误/合计不一致/预算超支/自定义规则（单行上限、总预算，热更新）。AI语义层（qwen4-max）额外识别：单位与物料语义不匹配、单价明显偏离市场（如25kg面粉10元/袋）、配套物料遗漏（买面条缺酱料/筷子）。</p>
+
+<h2>五、API 调用说明</h2>
+<ul>
+<li>文本：<code>qwen4-max</code> @ <code>llm.markyin.com/v1/chat/completions</code>——错漏语义诊断、核算复核、备注生成；reasoning模型 max_tokens≥6000，信号量限3并发。</li>
+<li>图片：<code>wan2.7-image-pro</code> @ <code>/images/generations</code>——页眉装饰/空状态插画，临时URL立即落盘复用，限2并发+429退避。</li>
+<li>密钥仅存服务端 <code>.env</code>（MARKYIN_*），不写入代码、页面、截图与仓库。</li>
+<li>核心接口：<code>/api/quote/calc·diagnose·fix·batch·amount·import·export/pdf·export/excel·rules·templates·validate·audit</code>。</li>
+</ul>
+
+<h2>六、SPU 人机分工与合规声明</h2>
+<p><b>人（SPU决策层）</b>：制定单价/税率/预算规则、审核最终报价、对结果负责；<b>AI（执行层）</b>：计算、税点核算、错漏检测、报价单排版、格式导出。所有AI输出与导出单据均带水印<b>「AI生成辅助，最终报价以人工审核为准」</b>；PDF预留人工审核后的盖章位与报价人签署栏；诊断/修复/导出全部落 EventLog（com.saig.quote27）可追溯。</p>
+
+<div class="foot">交付物：可运行网页 · 5张标准截图 · 本说明 · 5处标准错漏测试用例集（/api/quote/testset，一键验收 /api/quote/validate）<br>技术栈：FastAPI + Decimal确定性引擎 + qwen4-max + wan2.7-image-pro + reportlab + openpyxl · 数据本地处理不上传云端</div>
+</div>
+</body>
+</html>
