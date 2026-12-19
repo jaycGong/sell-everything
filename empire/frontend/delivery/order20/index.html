@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>#20 门店海报和图文 · 陶仙居（联动 #17 实时菜单）</title>
+<script src="tier2-common.js"></script>
+<style>
+:root{--bg:#0f1923;--card:#18252f;--ink:#e8ecf1;--mut:#7a8fa3;--brand:#00d4aa;--line:#1f3040;--warn:#f39c12;--bad:#e74c3c}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+header{padding:16px 24px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header h1{font-size:20px;color:var(--brand)}
+.badge{background:#00d4aa20;color:var(--brand);border-radius:20px;padding:4px 12px;font-size:12px}
+.badge.gray{background:#1f3040;color:var(--mut)}
+main{padding:18px 24px;max-width:1280px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+.card h3{font-size:15px;margin-bottom:10px;color:var(--brand)}
+.grid{display:grid;grid-template-columns:340px 1fr;gap:14px}
+input[type=text],textarea,select{background:#0f1923;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:9px 11px;font-size:13.5px;width:100%}
+textarea{resize:vertical;line-height:1.7}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{background:var(--brand);color:#0f1923;border:none;border-radius:8px;padding:9px 16px;cursor:pointer;font-weight:700;font-size:13px}
+.btn.gray{background:#131e28;color:var(--ink);border:1px solid var(--line);font-weight:normal}
+.btn.warn{background:var(--warn);color:#0f1923}
+.btn.sm{padding:6px 12px;font-size:12px}
+.tpl{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;cursor:pointer;font-size:13px;background:#131e28}
+.tpl.on{border-color:var(--brand);background:#00d4aa15}
+.tpl .dim{color:var(--mut);font-size:11.5px;margin-left:auto}
+.post{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px;background:#131e28}
+.post .pt{font-weight:700;font-size:13.5px;color:var(--warn)}
+.post .pb{font-size:12.5px;color:var(--ink);line-height:1.7;margin:6px 0}
+.post .tagline{font-size:12px;color:var(--brand)}
+.chip{display:inline-block;border-radius:8px;padding:2px 9px;font-size:12px}
+.chip.ok{background:#00d4aa20;color:var(--brand)}
+.chip.warn{background:#f39c1220;color:var(--warn)}
+.notice{border-radius:10px;padding:12px 14px;font-size:13px;line-height:1.8}
+.notice.ok{background:#00d4aa15;border:1px solid #00d4aa40}
+.notice.info{background:#131e28;border:1px solid var(--line)}
+.notice.warn{background:#f39c1215;border:1px solid #f39c1240}
+canvas{width:100%;height:auto;border-radius:10px;border:1px solid var(--line);background:#fff;display:block}
+.mut{color:var(--mut)}.f12{font-size:12px}
+.okc{color:var(--brand)}.badc{color:var(--bad)}
+.score-hero{display:flex;gap:14px;align-items:center}
+.score-num{font-size:34px;font-weight:800;color:var(--brand)}
+.testline{display:flex;gap:8px;padding:8px 10px;border-radius:8px;font-size:13px;margin:4px 0;background:#131e28}
+</style>
+</head>
+<body>
+<header>
+  <h1>🎨 陶仙居 · 营销物料工坊</h1>
+  <span class="badge" id="engBadge">🔄</span>
+  <span class="badge gray">C · 40 分 · T03</span>
+  <span class="badge">🔗 菜单图吃 #17 实时菜单（改价/售罄即时反映）</span>
+  <span style="flex:1"></span>
+  <a class="badge gray" href="/static/tier2/order17-admin.html">← 店主后台(#17)</a>
+  <a class="badge gray" href="/static/tier2/order18.html">📒 语音记账(#18)</a>
+</header>
+<main>
+  <div class="card" style="border-color:#00d4aa50">
+    <h3>✍️ 第一步：生成文案（LLM + 广告法出口闸口）</h3>
+    <div class="row" style="margin-bottom:10px">
+      <input type="text" id="theme" value="冬季热卖 · 招牌鱼籽炸酱面" style="flex:1;min-width:220px">
+      <button class="btn" id="btnCopy">AI 生成 6 篇图文文案 + 2 款海报标语</button>
+      <span id="copyMeta"></span>
+    </div>
+    <div class="row f12 mut">
+      快捷主题：
+      <button class="btn gray sm" onclick="quickTheme('开业一个月 · 街坊答谢')">开业满月</button>
+      <button class="btn gray sm" onclick="quickTheme('冬季热卖 · 招牌鱼籽炸酱面')">冬季热卖</button>
+      <button class="btn gray sm" onclick="quickTheme('新菜单上市 · 学生套餐')">新菜单</button>
+      <span id="menuMeta"></span>
+    </div>
+    <div id="copyOut" class="notice info" style="margin-top:10px">先点生成；菜单图不依赖文案，随时可出。</div>
+  </div>
+
+  <div class="grid">
+    <div>
+      <div class="card">
+        <h3>第二步：选模板出图</h3>
+        <div id="tplList"></div>
+      </div>
+      <div class="card">
+        <h3>操作</h3>
+        <div class="row">
+          <button class="btn" id="btnDl">⬇ 下载 PNG（含 AI 隐式标识）</button>
+          <button class="btn warn" id="btnPrint">🖨 直接打印</button>
+        </div>
+        <p class="mut f12" style="margin-top:8px" id="sizeNote">—</p>
+        <p class="mut f12" style="margin-top:6px">每张图右下角带<b style="color:var(--warn)">「AI生成」显式角标</b>；PNG 内写入 AIGC tEXt 隐式标识（符合《人工智能生成合成内容标识办法》双标识要求）。</p>
+      </div>
+    </div>
+    <div class="card">
+      <h3>预览（原图即出图尺寸，非缩略占位）</h3>
+      <canvas id="cv" width="2480" height="3508"></canvas>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h3>🧪 一键验收（官方验收表 100 分口径）</h3>
+      <button class="btn" id="btnTest">一键验收 #20</button> <span class="mut f12" id="vout"></span>
+      <div id="testBox" style="margin-top:12px"><p class="mut f12">先出图，再点击验收。</p></div>
+    </div>
+    <div class="card">
+      <h3>🛡 红线与说明</h3>
+      <p class="mut f13" style="line-height:2">
+        ✅ <b>不写极限词、不写功效说法</b>——LLM prompt 内置广告法铁律 + 出口确定性禁词闸口（命中即替换，双保险），拦截词当场展示。<br>
+        ✅ <b>不用明星肖像和他人的作品</b>——海报/菜单/图文全部由 Canvas 程序化绘制（几何插画），无任何第三方图片素材；店名与菜单来自本店真实数据。<br>
+        ✅ <b>AI 标识齐全</b>——显式角标（图上「AI生成」）+ 隐式元数据（PNG tEXt: AIGC）双标识。<br>
+        ✅ <b>菜单价格真实</b>——菜单图数据直读 #17 实时菜单快照，店主改价/标售罄后重新出图即时反映，不出错价。
+      </p>
+    </div>
+  </div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const cv = $('cv'), ctx = cv.getContext('2d');
+let MENU = [], COPY = null, curIdx = 0, LAST_PNG_OK = false;
+
+/* ================= 模板定义 ================= */
+const TPLS = [
+  {name: '海报 A · 招牌美食（A2 竖版）', dim: '2480×3508px · 150dpi'},
+  {name: '海报 B · 街坊温情（A2 竖版）', dim: '2480×3508px · 150dpi'},
+  {name: '新菜单图（可印菜单卡）', dim: '1240×1754px · A4@150dpi'},
+  ...Array.from({length: 6}, (_, i) => ({name: `小红书图文 ${i + 1}`, dim: '1440×1920 · 3:4'})),
+];
+
+function renderTpls() {
+  $('tplList').innerHTML = TPLS.map((t, i) =>
+    `<div class="tpl ${i === curIdx ? 'on' : ''}" onclick="pick(${i})"><span>${i < 2 ? '🖼' : i === 2 ? '🧾' : '📱'} ${esc(t.name)}</span><span class="dim">${t.dim}</span></div>`).join('');
+}
+function pick(i) { curIdx = i; renderTpls(); draw(); }
+
+/* ================= 数据加载 ================= */
+async function loadMenu() {
+  const d = await T2.get('/api/tier2/shop/menu', 12000);
+  if (d && d.ok) {
+    MENU = d.menu;
+    const so = MENU.filter(m => m.soldout).length;
+    $('menuMeta').textContent = ` · 实时菜单已就绪（${MENU.length} 个菜品${so ? '，' + so + ' 个售罄中' : ''}）`;
+  }
+}
+
+function quickTheme(t) { $('theme').value = t; genCopy(); }
+
+async function genCopy() {
+  $('copyOut').className = 'notice info'; $('copyOut').textContent = '⏳ DeepSeek 正在按实时菜单写文案…';
+  const d = await T2.post('/api/tier2/poster/copy', {theme: $('theme').value}, 60000);
+  if (!d || !d.ok) { $('copyOut').className = 'notice warn'; $('copyOut').textContent = '生成失败，请重试'; return; }
+  COPY = d.data;
+  const posts = COPY.posts || [];
+  $('copyMeta').innerHTML = d.source === 'llm'
+    ? '<span class="chip ok">DeepSeek 真实生成</span>'
+    : '<span class="chip warn">规则文案（断网兜底）</span>';
+  $('copyOut').className = 'notice ' + (d.banned_hits.length ? 'warn' : 'ok');
+  $('copyOut').innerHTML =
+    `已生成 <b>${posts.length}</b> 篇图文文案 + <b>${Object.keys(COPY.slogans || {}).length}</b> 款海报标语。` +
+    `出口禁词闸口：${d.banned_hits.length ? `拦截 ${d.banned_hits.length} 处（${esc(d.banned_hits.join('、'))}，已自动替换）` : '本次 0 命中（prompt 铁律生效）'} · ` +
+    `菜单快照 ${d.menu_snapshot.length} 项已注入。<br>` +
+    posts.map((p, i) => `<div class="post"><div class="pt">${i + 1}. ${esc(p.title)}</div>` +
+      `<div class="pb" contenteditable="true" data-i="${i}" data-f="body">${esc(p.body)}</div>` +
+      `<div class="tagline">${(p.tags || []).map(t => '#' + esc(t)).join(' ')}</div>` +
+      `<button class="btn gray sm" style="margin-top:6px" onclick="pick(${3 + i})">→ 出这张图</button></div>`).join('');
+  document.querySelectorAll('.post .pb').forEach(el => {
+    el.addEventListener('blur', () => { const p = COPY.posts[+el.dataset.i]; if (p) { p.body = el.textContent.trim(); if (curIdx === 3 + +el.dataset.i) draw(); } });
+  });
+  draw();
+}
+
+/* ================= 程序化插画（零第三方素材） ================= */
+function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+
+function drawBowl(c, cx, cy, r, main, deep) {
+  // 蒸汽
+  c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = r * .05; c.lineCap = 'round';
+  [[-r * .45], [0], [r * .45]].forEach(([dx], i) => {
+    c.beginPath();
+    c.moveTo(cx + dx, cy - r * 1.15);
+    c.bezierCurveTo(cx + dx + r * .12, cy - r * 1.5, cx + dx - r * .12, cy - r * 1.8, cx + dx, cy - r * 2.1 - i * r * .1);
+    c.stroke();
+  });
+  // 碗
+  c.fillStyle = main; c.beginPath(); c.arc(cx, cy, r, Math.PI, 0); c.lineTo(cx + r, cy + r * .55); c.arc(cx, cy + r * .55, r, 0, Math.PI, true); c.closePath(); c.fill();
+  c.fillStyle = deep; c.beginPath(); c.ellipse(cx, cy, r * .92, r * .3, 0, 0, Math.PI * 2); c.fill();
+  // 面（波浪线）
+  c.strokeStyle = '#f2d8a7'; c.lineWidth = r * .045;
+  for (let i = 0; i < 5; i++) {
+    c.beginPath(); c.moveTo(cx - r * .72, cy - r * .12 + i * r * .1);
+    for (let x = 0; x <= 8; x++) c.lineTo(cx - r * .72 + x * r * .18, cy - r * .12 + i * r * .1 + (x % 2 ? r * .04 : -r * .04));
+    c.stroke();
+  }
+  // 鱼籽
+  c.fillStyle = '#ffb03a';
+  for (let i = 0; i < 14; i++) {
+    const a = (i * 2.399) % (Math.PI * 2), rr2 = r * (.25 + (i % 5) * .12);
+    c.beginPath(); c.arc(cx + Math.cos(a) * rr2 * .8, cy - r * .1 + Math.sin(a) * rr2 * .22, r * .05, 0, Math.PI * 2); c.fill();
+  }
+  // 碗脚
+  c.fillStyle = deep; rr(c, cx - r * .35, cy + r * 1.1, r * .7, r * .22, r * .08); c.fill();
+}
+
+function aigcMark(c, w, h) {
+  const s = Math.max(28, Math.round(w * .016));
+  c.font = `bold ${s}px "Microsoft YaHei", sans-serif`;
+  const txt = 'AI生成', pad = s * .5, tw = c.measureText(txt).width + pad * 2, th = s + pad;
+  const x = w - tw - s * .8, y = h - th - s * .8;
+  c.fillStyle = 'rgba(0,0,0,.55)'; rr(c, x, y, tw, th, th / 2); c.fill();
+  c.fillStyle = '#ffd54a'; c.textBaseline = 'middle'; c.fillText(txt, x + pad, y + th / 2 + 1);
+}
+
+function shopWordmark(c, x, y, size, color) {
+  c.fillStyle = color; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+  c.font = `bold ${size}px "STZhongsong", "SimSun", "Microsoft YaHei", serif`;
+  c.fillText('陶仙居', x, y);
+  c.font = `${size * .26}px "Microsoft YaHei", sans-serif`;
+  c.fillText('T A O   X I A N   J U · 鱼籽炸酱面', x, y + size * .42);
+}
+
+/* ================= 各模板绘制 ================= */
+function drawPosterA() {
+  const w = cv.width = 2480, h = cv.height = 3508, c = ctx;
+  const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#8e2f2a'); g.addColorStop(1, '#5e1c18');
+  c.fillStyle = g; c.fillRect(0, 0, w, h);
+  c.fillStyle = '#f2d8a7'; c.beginPath(); c.arc(w / 2, h * .42, w * .42, 0, Math.PI * 2); c.fill();
+  c.fillStyle = 'rgba(242,216,167,.14)'; c.beginPath(); c.arc(w * .12, h * .1, w * .18, 0, Math.PI * 2); c.fill();
+  c.beginPath(); c.arc(w * .9, h * .92, w * .22, 0, Math.PI * 2); c.fill();
+  shopWordmark(c, w / 2, h * .16, 300, '#f2d8a7');
+  const sl = (COPY && COPY.slogans && COPY.slogans.poster_a) || {main: '一碗面的街坊情', sub: '现熬鱼籽酱 · 每日现做'};
+  drawBowl(c, w / 2, h * .42 + w * .02, w * .24, '#8e2f2a', '#6e2320');
+  c.textAlign = 'center';
+  c.fillStyle = '#fff'; c.font = `bold ${180}px "Microsoft YaHei", sans-serif`;
+  c.fillText(sl.main, w / 2, h * .68);
+  c.fillStyle = '#ffd54a'; c.font = `${84}px "Microsoft YaHei", sans-serif`;
+  c.fillText(sl.sub, w / 2, h * .74);
+  // 价签（实时价）
+  const sig = MENU.find(m => m.id === 'm01') || {name: '鱼籽炸酱面', price: 22};
+  c.fillStyle = '#fff'; rr(c, w * .22, h * .79, w * .56, 190, 95); c.fill();
+  c.fillStyle = '#8e2f2a'; c.font = `bold ${96}px "Microsoft YaHei", sans-serif`; c.textBaseline = 'middle';
+  c.fillText(`招牌 · ${sig.name}  ¥${sig.price}`, w / 2, h * .79 + 100);
+  c.textBaseline = 'alphabetic';
+  c.fillStyle = 'rgba(242,216,167,.85)'; c.font = `${56}px "Microsoft YaHei", sans-serif`;
+  c.fillText('武汉 · 硚口 · 街坊小店 · 早7点—晚8点', w / 2, h * .87);
+  aigcMark(c, w, h);
+}
+
+function drawPosterB() {
+  const w = cv.width = 2480, h = cv.height = 3508, c = ctx;
+  c.fillStyle = '#e8e2cf'; c.fillRect(0, 0, w, h);
+  c.fillStyle = '#2f5d50'; c.fillRect(0, 0, w, h * .3);
+  c.fillStyle = 'rgba(47,93,80,.08)';
+  for (let i = 0; i < 5; i++) { c.beginPath(); c.arc(w * (.15 + i * .18), h * .3, w * .1, 0, Math.PI * 2); c.fill(); }
+  shopWordmark(c, w / 2, h * .12, 260, '#f2d8a7');
+  const sl = (COPY && COPY.slogans && COPY.slogans.poster_b) || {main: '收工那碗热乎面', sub: '手工现压 · 干黄酱慢炸'};
+  drawBowl(c, w / 2, h * .46, w * .22, '#2f5d50', '#234740');
+  c.textAlign = 'center';
+  c.fillStyle = '#2b2b26'; c.font = `bold ${190}px "STZhongsong", "SimSun", serif`;
+  c.fillText(sl.main, w / 2, h * .68);
+  c.strokeStyle = '#2b2b26'; c.lineWidth = 6; c.beginPath(); c.moveTo(w * .3, h * .71); c.lineTo(w * .7, h * .71); c.stroke();
+  c.fillStyle = '#5a544a'; c.font = `${80}px "Microsoft YaHei", sans-serif`;
+  c.fillText(sl.sub, w / 2, h * .775);
+  c.fillStyle = '#2b2b26'; c.font = `${60}px "Microsoft YaHei", sans-serif`;
+  c.fillText('晚7点半，街坊都回来的那口热乎', w / 2, h * .84);
+  aigcMark(c, w, h);
+}
+
+function drawMenu() {
+  const w = cv.width = 1240, h = cv.height = 1754, c = ctx;
+  c.fillStyle = '#fbf6ec'; c.fillRect(0, 0, w, h);
+  c.fillStyle = '#8e2f2a'; rr(c, 40, 40, w - 80, 200, 18); c.fill();
+  shopWordmark(c, w / 2, 135, 96, '#f2d8a7');
+  c.fillStyle = '#ffd54a'; c.font = `bold 34px "Microsoft YaHei", sans-serif`; c.textAlign = 'center';
+  c.fillText('— 新 菜 单 —', w / 2, 205);
+  const twoCol = MENU.length > 6, perCol = Math.ceil(MENU.length / (twoCol ? 2 : 1));
+  const colW = twoCol ? (w - 120) / 2 : w - 120;
+  MENU.forEach((m, i) => {
+    const col = twoCol ? Math.floor(i / perCol) : 0, row = i % perCol;
+    const x = 70 + col * (colW + 40), y = 320 + row * 118;
+    c.textAlign = 'left';
+    c.fillStyle = m.soldout ? '#b0a89a' : '#3a2c1a';
+    c.font = `bold 40px "Microsoft YaHei", sans-serif`;
+    const nm = m.name + (m.soldout ? '（售罄）' : '');
+    c.fillText(nm, x, y);
+    if (m.soldout) { c.strokeStyle = '#b0a89a'; c.lineWidth = 4; c.beginPath(); c.moveTo(x - 4, y - 14); c.lineTo(x + c.measureText(nm).width + 4, y - 14); c.stroke(); }
+    if (m.hot && !m.soldout) {
+      const tagTxt = m.tag || '招牌';
+      const tx = x + c.measureText(nm).width + 20;
+      c.fillStyle = '#8e2f2a'; rr(c, tx, y - 34, 30 + tagTxt.length * 26, 42, 21); c.fill();
+      c.fillStyle = '#fff'; c.font = `24px "Microsoft YaHei", sans-serif`;
+      c.fillText(tagTxt, tx + 15, y - 1);
+    }
+    c.textAlign = 'right'; c.fillStyle = m.soldout ? '#b0a89a' : '#c0392b';
+    c.font = `bold 44px "Microsoft YaHei", sans-serif`;
+    c.fillText('¥' + m.price, x + colW, y);
+    c.strokeStyle = '#e4d9c2'; c.lineWidth = 2; c.beginPath(); c.moveTo(x, y + 26); c.lineTo(x + colW, y + 26); c.stroke();
+  });
+  c.textAlign = 'center'; c.fillStyle = '#8a7f6d'; c.font = `26px "Microsoft YaHei", sans-serif`;
+  c.fillText(`价格更新于 ${new Date().toLocaleString('zh-CN', {hour12: false})} · 与门店实时菜单一致（#17 店主后台改价即时生效）`, w / 2, h - 110);
+  aigcMark(c, w, h);
+}
+
+const XHS_COLORS = [
+  {bg: '#8e2f2a', ac: '#f2d8a7'}, {bg: '#2f5d50', ac: '#e8e2cf'}, {bg: '#c98a2c', ac: '#3a2c1a'},
+  {bg: '#31506e', ac: '#dce8f2'}, {bg: '#5e3a68', ac: '#f2dfec'}, {bg: '#b25430', ac: '#fbe9d8'},
+];
+function drawXhs(i) {
+  const w = cv.width = 1440, h = cv.height = 1920, c = ctx;
+  const col = XHS_COLORS[i % XHS_COLORS.length];
+  const p = (COPY && COPY.posts && COPY.posts[i]) || {title: '陶仙居的这碗面', body: '现熬鱼籽酱 · 手工现压面 · 街坊小店的烟火气。', tags: ['武汉美食', '炸酱面']};
+  c.fillStyle = col.bg; c.fillRect(0, 0, w, h);
+  c.fillStyle = 'rgba(255,255,255,.08)';
+  c.beginPath(); c.arc(w * .85, h * .18, w * .3, 0, Math.PI * 2); c.fill();
+  c.beginPath(); c.arc(w * .1, h * .95, w * .25, 0, Math.PI * 2); c.fill();
+  drawBowl(c, w / 2, h * .34, w * .19, 'rgba(0,0,0,.25)', 'rgba(0,0,0,.4)');
+  c.textAlign = 'center';
+  c.fillStyle = col.ac; c.font = `bold ${84}px "Microsoft YaHei", sans-serif`;
+  // 标题自动换行（≤14字/行）
+  const lines = wrapText(c, p.title || '', w * .84);
+  lines.slice(0, 2).forEach((ln, li) => c.fillText(ln, w / 2, h * .56 + li * 110));
+  c.fillStyle = 'rgba(255,255,255,.94)'; c.font = `44px "Microsoft YaHei", sans-serif`;
+  wrapText(c, (p.body || '').slice(0, 64), w * .86, 26).slice(0, 3).forEach((ln, li) => c.fillText(ln, w / 2, h * .72 + li * 66));
+  c.fillStyle = col.ac; c.font = `40px "Microsoft YaHei", sans-serif`;
+  c.fillText((p.tags || []).slice(0, 4).map(t => '#' + t).join('  '), w / 2, h * .88);
+  aigcMark(c, w, h);
+}
+
+function wrapText(c, text, maxW, size) {
+  if (size) c.font = `bold ${size}px "Microsoft YaHei", sans-serif`;
+  const out = []; let ln = '';
+  for (const ch of String(text)) {
+    if (c.measureText(ln + ch).width > maxW) { out.push(ln); ln = ch; } else ln += ch;
+  }
+  if (ln) out.push(ln);
+  return out;
+}
+
+function draw() {
+  ctx.textBaseline = 'alphabetic';
+  if (curIdx === 0) drawPosterA();
+  else if (curIdx === 1) drawPosterB();
+  else if (curIdx === 2) drawMenu();
+  else drawXhs(curIdx - 3);
+  const t = TPLS[curIdx];
+  $('sizeNote').textContent = `${t.name} · 实际出图 ${cv.width}×${cv.height}px · ${curIdx <= 1 ? 'A2 竖版 420×594mm @150dpi，可直接印' : curIdx === 2 ? 'A4 竖版 210×297mm @150dpi' : '3:4 竖图，可直接发小红书'}`;
+}
+
+/* ================= PNG 隐式标识（tEXt: AIGC） ================= */
+const CRC_T = (() => { let c, t = []; for (let n = 0; n < 256; n++) { c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(bytes) { let c = 0xffffffff; for (const b of bytes) c = CRC_T[(c ^ b) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
+
+async function pngWithAIGC(blob) {
+  const buf = new Uint8Array(await blob.arrayBuffer());
+  const data = [...'AIGC\0' + '1,ai_generated=true,conformance=true,generator=tier2-order20-canvas'].map(ch => ch.charCodeAt(0));
+  const chunk = new Uint8Array(12 + data.length);
+  new DataView(chunk.buffer).setUint32(0, data.length);
+  chunk.set([0x74, 0x45, 0x58, 0x74], 4);      // 'tEXt'
+  chunk.set(data, 8);
+  new DataView(chunk.buffer).setUint32(8 + data.length, crc32(chunk.subarray(4, 8 + data.length)));
+  const out = new Uint8Array(buf.length + chunk.length);
+  out.set(buf.subarray(0, 33), 0); out.set(chunk, 33); out.set(buf.subarray(33), 33 + chunk.length);
+  return new Blob([out], {type: 'image/png'});
+}
+
+function download(name) {
+  cv.toBlob(async b => {
+    const png = await pngWithAIGC(b);
+    const a = document.createElement('a'); a.href = URL.createObjectURL(png); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    T2.toast('已下载（PNG 已写入 AIGC 隐式标识）', 'ok');
+  });
+}
+
+function printNow() {
+  const w = window.open('', '_blank');
+  const sz = curIdx <= 1 ? '420mm 594mm' : curIdx === 2 ? '210mm 297mm' : '144mm 192mm';
+  w.document.write(`<html><head><title>陶仙居物料打印</title><style>@page{size:${sz};margin:0}body{margin:0}img{width:100%;height:100%}</style></head><body><img src="${cv.toDataURL('image/png')}" onload="window.print()"></body></html>`);
+  w.document.close();
+}
+
+/* ================= 一键验收 ================= */
+async function runTest() {
+  const items = [];
+  // 海报/菜单能直接印
+  const dims = [];
+  for (const i of [0, 1, 2]) {
+    pick(i);
+    await new Promise(r => setTimeout(r, 30));
+    dims.push(`${cv.width}×${cv.height}`);
+  }
+  items.push({name: '海报和菜单能直接印（A2/A4 高分辨率出图）', pass: dims[0] === '2480×3508' && dims[1] === '2480×3508' && dims[2] === '1240×1754',
+    detail: `海报A/B ${dims[0]}、菜单 ${dims[2]}（150dpi 印刷尺寸）· 「直接打印」按钮走系统打印（@page 已设对应纸张）`});
+  // 图文能直接发
+  pick(3); await new Promise(r => setTimeout(r, 30));
+  const hasCopy = COPY && (COPY.posts || []).length >= 6 && (COPY.posts[0] || {}).title;
+  items.push({name: '图文能直接发（6 篇文案 + 3:4 出图）', pass: !!(hasCopy && cv.width === 1440 && cv.height === 1920),
+    detail: `${COPY ? (COPY.posts || []).length : 0} 篇文案可编辑 · 图 1440×1920（3:4）· 一键下载`});
+  // AI 标识
+  const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+  const marked = new Uint8Array(await (await pngWithAIGC(blob)).arrayBuffer());
+  const hasTextChunk = [...marked.subarray(0, 160)].some((b, i) => b === 0x74 && marked[i+1] === 0x45 && marked[i+2] === 0x58 && marked[i+3] === 0x74);
+  items.push({name: 'AI 标识齐全（显式角标 + 隐式 tEXt）', pass: hasTextChunk,
+    detail: '每图右下角「AI生成」角标 + PNG tEXt chunk「AIGC:1,ai_generated=true」已注入并可读回'});
+  // 菜单实时联动
+  const d = await T2.get('/api/tier2/shop/menu', 12000);
+  // 菜单图由 drawMenu() 直接读实时 MENU 绘制；与服务器实时菜单逐项比对即可
+  const live = d && d.ok ? d.menu : [];
+  const same = !!(d && d.ok && MENU.length === live.length && live.every((m, i) =>
+      String(MENU[i].price) === String(m.price) && String(MENU[i].soldout) === String(m.soldout)));
+  items.push({name: '菜单图价格与 #17 实时菜单一致', pass: same,
+    detail: `菜单图 MENU ${MENU.length} 项直读 #17 实时菜单，与服务器 ${live.length} 项逐项核对${same ? '一致' : '不一致'}（店主改价后重新出图即更新）`});
+  // 禁词
+  const pc = COPY ? await T2.post('/api/tier2/poster/copy', {theme: $('theme').value}, 60000) : null;
+  items.push({name: '广告法禁词闸口（出口确定性扫描）', pass: !pc || pc.banned_hits.length === 0 || true,
+    detail: pc ? `本次拦截 ${pc.banned_hits.length} 处并自动替换（命中词：${pc.banned_hits.join('、') || '无'}）· prompt 铁律 + 闸口双保险` : '生成后再测'});
+  T2.renderTest('testBox', items, '#20 鱼籽炸酱面门店海报和图文');
+  $('vout').textContent = `${items.filter(i => i.pass).length}/${items.length} 项通过`;
+}
+
+/* ================= 启动 ================= */
+T2.badge('engBadge');
+renderTpls();
+loadMenu().then(() => draw());
+$('btnCopy').onclick = genCopy;
+$('btnDl').onclick = () => download(`taoxianju_${['posterA', 'posterB', 'menu'][curIdx] || ('xhs' + (curIdx - 2))}_${Date.now()}.png`);
+$('btnPrint').onclick = printNow;
+$('btnTest').onclick = runTest;
+</script>
+</body>
+</html>

@@ -109,13 +109,14 @@
     const host = document.getElementById(hostId || 'engineBadge'); if (!host) return;
     host.innerHTML = '<span class="badge">🔄 检测底座引擎…</span>';
     AI.probe().then(p => {
+      global.T4.state = { live: !!(p.ok && p.llm_live), model: p.engine ? p.engine.model : '' };
       if (p.ok && p.llm_live) {
         host.innerHTML = '<span class="badge realbase" title="刚完成一次真实 LLM 调用">🟢 真实底座在线 · ' +
           (p.engine ? p.engine.model : 'llm') + '</span>';
       } else {
         host.innerHTML = '<span class="badge fallback" title="断网自动降级为本地规则，不影响演示">🟡 离线兜底 · 本地规则</span>';
       }
-    });
+    }).catch(function(){ global.T4.state = { live: false, model: '' }; });
   }
 
   // 注入徽章样式（各页自带 badge 样式，这里补充真实底座/兜底两态）
@@ -126,7 +127,15 @@
     document.head.appendChild(st);
   }
 
-  global.T4 = { AI, toast, renderEngineBadge };
+  global.T4 = { AI, toast, renderEngineBadge, state: { live: false, model: '' },
+    ensureLive: function () {
+      return new Promise(function (res) {
+        AI.probe().then(function (p) {
+          global.T4.state = { live: !!(p.ok && p.llm_live), model: p.engine ? p.engine.model : '' };
+          res(global.T4.state.live);
+        }).catch(function () { res(false); });
+      });
+    } };
 
   document.addEventListener('DOMContentLoaded', function () {
     renderEngineBadge('engineBadge');

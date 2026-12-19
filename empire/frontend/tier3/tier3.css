@@ -153,3 +153,19 @@ table.tbl tr:hover td{background:#ffffff05}
 .hidden{display:none!important}
 hr{border:none;border-top:1px solid var(--line);margin:18px 0}
 canvas{max-width:100%}
+
+/* ===== 移动端适配安全网（2026-12-19 · 真实用户交付级：店主在手机上用）=====
+   修复：topbar 徽章组溢出产生横向滚动、按钮行挤压、表格撑破容器 */
+@media (max-width: 640px){
+  .topbar{flex-wrap:wrap;row-gap:8px;padding:10px 12px}
+  .topbar .title{font-size:14px}
+  .badge-grp{flex-wrap:wrap;max-width:100%}
+  .row{flex-wrap:wrap}
+  .row input[type=text]{min-width:0;flex:1 1 140px}
+  .wrap{padding:12px}
+  h1{font-size:20px}
+  .grid{grid-template-columns:1fr!important}
+  .grid.c3{grid-template-columns:1fr 1fr!important}
+  table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
+  .cards{grid-template-columns:1fr 1fr!important}
+}

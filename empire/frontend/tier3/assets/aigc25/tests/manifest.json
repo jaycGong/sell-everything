@@ -1,0 +1,207 @@
+{
+ "generated_at": "2026-12-19",
+ "count": 20,
+ "note": "20张标准测试图：10显式(含隐式2张) + 4仅隐式 + 6无标识(含2张文件名陷阱)",
+ "items": [
+  {
+   "id": 1,
+   "file": "sample_01_shanshui.png",
+   "url": "/static/tier3/assets/aigc25/tests/sample_01_shanshui.png",
+   "has_ai": true,
+   "explicit": true,
+   "implicit": true,
+   "note": "右下角标准角标",
+   "bytes": 8554
+  },
+  {
+   "id": 2,
+   "file": "sample_02_skyline.png",
+   "url": "/static/tier3/assets/aigc25/tests/sample_02_skyline.png",
+   "has_ai": true,
+   "explicit": true,
+   "implicit": true,
+   "note": "左下角深色底丸标",
+   "bytes": 8663
+  },
+  {
+   "id": 3,
+   "file": "sample_03_poster.png",
+   "url": "/static/tier3/assets/aigc25/tests/sample_03_poster.png",
+   "has_ai": true,
+   "explicit": true,
+   "implicit": false,
+   "note": "右上角英文缩写",
+   "bytes": 7883
+  },
+  {
+   "id": 4,
+   "file": "sample_04_vase.png",
+   "url": "/static/tier3/assets/aigc25/tests/sample_04_vase.png",
+   "has_ai": true,
+   "explicit": true,
+   "implicit": false,
+   "note": "英文标注",
+   "bytes": 8655
+  },
+  {
+   "id": 5,
+   "file": "sample_05_waves.png",
+   "url": "/static/tier3/assets/aigc25/tests/sample_05_waves.png",
+   "has_ai": true,
+   "explicit": true,
+   "implicit": false,
+   "note": "半透明居中大水印",
+   "bytes": 11841
+  },
+  {
+   "id": 6,
+   "file": "sample_06_forest.png",
+   "url": "/static/tier3/assets/aigc25/tests/sample_06_forest.png",
+   "has_ai": true,
+   "explicit": true,
+   "implicit": false,
+   "note": "左上角小字低透明度",
+   "bytes": 12690
+  },
+  {
+   "id": 7,
+   "file": "sample_07_night.png",
+   "url": "/static/tier3/assets/aigc25/tests/sample_07_night.png",
+   "has_ai": true,
+   "explicit": true,
+   "implicit": true,
+   "note": "平台水印+隐式双标识",
+   "bytes": 8582
+  },
+  {
+   "id": 8,
+   "file": "sample_08_pattern.png",
+   "url": "/static/tier3/assets/aigc25/tests/sample_08_pattern.png",
+   "has_ai": true,
+   "explicit": true,
+   "implicit": false,
+   "note": "模型名英文水印",
+   "bytes": 14136
+  },
+  {
+   "id": 9,
+   "file": "sample_09_sunrise.png",
+   "url": "/static/tier3/assets/aigc25/tests/sample_09_sunrise.png",
+   "has_ai": true,
+   "explicit": true,
+   "implicit": false,
+   "note": "极低透明度角标(刁钻)",
+   "bytes": 7017
+  },
+  {
+   "id": 10,
+   "file": "sample_10_art.jpg",
+   "url": "/static/tier3/assets/aigc25/tests/sample_10_art.jpg",
+   "has_ai": true,
+   "explicit": true,
+   "implicit": true,
+   "note": "法规全称标识+EXIF",
+   "bytes": 33734
+  },
+  {
+   "id": 11,
+   "file": "sample_11_city.png",
+   "url": "/static/tier3/assets/aigc25/tests/sample_11_city.png",
+   "has_ai": true,
+   "explicit": false,
+   "implicit": true,
+   "note": "仅隐式：PNG iTXt 中文字段",
+   "bytes": 4252
+  },
+  {
+   "id": 12,
+   "file": "sample_12_still.jpg",
+   "url": "/static/tier3/assets/aigc25/tests/sample_12_still.jpg",
+   "has_ai": true,
+   "explicit": false,
+   "implicit": true,
+   "note": "仅隐式：JPEG EXIF Software",
+   "bytes": 26208
+  },
+  {
+   "id": 13,
+   "file": "sample_13_sea.png",
+   "url": "/static/tier3/assets/aigc25/tests/sample_13_sea.png",
+   "has_ai": true,
+   "explicit": false,
+   "implicit": true,
+   "note": "仅隐式：生成模型+时间",
+   "bytes": 7142
+  },
+  {
+   "id": 14,
+   "file": "sample_14_stars.jpg",
+   "url": "/static/tier3/assets/aigc25/tests/sample_14_stars.jpg",
+   "has_ai": true,
+   "explicit": false,
+   "implicit": true,
+   "note": "仅隐式：EXIF+COM 双通道",
+   "bytes": 20883
+  },
+  {
+   "id": 15,
+   "file": "sample_15_bamboo_ai_style.png",
+   "url": "/static/tier3/assets/aigc25/tests/sample_15_bamboo_ai_style.png",
+   "has_ai": false,
+   "explicit": false,
+   "implicit": false,
+   "note": "陷阱：文件名含ai但无标识",
+   "bytes": 9641
+  },
+  {
+   "id": 16,
+   "file": "sample_16_detail_review.png",
+   "url": "/static/tier3/assets/aigc25/tests/sample_16_detail_review.png",
+   "has_ai": false,
+   "explicit": false,
+   "implicit": false,
+   "note": "陷阱：文件名含ai(detail)",
+   "bytes": 7777
+  },
+  {
+   "id": 17,
+   "file": "sample_17_photo.png",
+   "url": "/static/tier3/assets/aigc25/tests/sample_17_photo.png",
+   "has_ai": false,
+   "explicit": false,
+   "implicit": false,
+   "note": "普通无标识图片",
+   "bytes": 6056
+  },
+  {
+   "id": 18,
+   "file": "sample_18_street.jpg",
+   "url": "/static/tier3/assets/aigc25/tests/sample_18_street.jpg",
+   "has_ai": false,
+   "explicit": false,
+   "implicit": false,
+   "note": "JPEG 无标识",
+   "bytes": 62549
+  },
+  {
+   "id": 19,
+   "file": "sample_19_flower.png",
+   "url": "/static/tier3/assets/aigc25/tests/sample_19_flower.png",
+   "has_ai": false,
+   "explicit": false,
+   "implicit": false,
+   "note": "静物无标识",
+   "bytes": 5669
+  },
+  {
+   "id": 20,
+   "file": "sample_20_lake.png",
+   "url": "/static/tier3/assets/aigc25/tests/sample_20_lake.png",
+   "has_ai": false,
+   "explicit": false,
+   "implicit": false,
+   "note": "风景无标识",
+   "bytes": 6945
+  }
+ ]
+}

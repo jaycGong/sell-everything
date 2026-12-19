@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>🎬 武汉数命SPU · 城市AI接待员</title>
+<script src="orders.config.js"></script>
+<script src="tier3-common.js"></script>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">⚡ SPU 交付流水线</div><div class="sep"></div>
+  <div class="title">🎬 城市AI接待员 · 小蓝（线上赛核心交付）</div>
+  <div class="spacer"></div>
+  <div class="badge-grp">
+    <span id="engineBadge"><span class="badge">🔄 检测引擎…</span></span>
+    <a href="index.html" class="badge">← 批次控制台</a>
+    <span class="badge ok">RAG 知识库</span>
+    <span class="badge info">甲方四项功能全覆盖</span>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="page-head">
+    <h1>👋 你好，我是小蓝 — 武汉数命SPU城市AI接待员</h1>
+    <p>基于 <b>江小蓝 RAG 知识库</b>（武汉概览 · 2026旅游手册 · 数命SPU说明 · 社区说明 · SAIG大赛说明，本地 pgvector 检索）+ 真实底座 DeepSeek 生成。
+    <b style="color:var(--bad)">诚实性铁律：只依据资料回答、冲突取新、不足明说禁止编造</b>，每条回答标注引用出处。</p>
+    <div class="meta">
+      <span class="badge ok">介绍武汉</span><span class="badge ok">介绍数命SPU社区</span>
+      <span class="badge ok">武汉旅游规划</span><span class="badge ok">介绍SPU与SAIG比赛</span>
+      <span class="badge ok">中英双语</span><span class="badge bad">不编造 · 带出处</span>
+    </div>
+  </div>
+
+  <div class="row" style="margin-bottom:14px">
+    <span class="f13 muted">快捷功能：</span>
+    <button class="btn sm primary" onclick="quick('city')" id="m-city">🏙️ 介绍武汉</button>
+    <button class="btn sm" onclick="quick('community')" id="m-community">🏘️ 数命SPU社区</button>
+    <button class="btn sm" onclick="quick('tour')" id="m-tour">🗺️ 旅游规划</button>
+    <button class="btn sm" onclick="quick('competition')" id="m-competition">🏆 SPU与SAIG比赛</button>
+    <span class="spacer" style="flex:1"></span>
+    <span class="f13 muted">语言：</span>
+    <button class="btn sm primary" id="langZh">中文</button>
+    <button class="btn sm" id="langEn">EN</button>
+  </div>
+
+  <div id="tourBox" style="display:none;margin-bottom:14px">
+    <div class="notice ok f13">🗺️ 选择天数，小蓝会按「上午 / 下午 / 晚上」给出结构化行程（含地点、交通衔接、餐饮与贴士）：</div>
+    <div class="row mt8">
+      <button class="btn sm" onclick="tourAsk(1)">1 日游</button>
+      <button class="btn sm" onclick="tourAsk(2)">2 日游</button>
+      <button class="btn sm" onclick="tourAsk(3)">3 日深度游</button>
+      <button class="btn sm" onclick="tourAsk(1,'美食主题')">🍜 美食一日线</button>
+      <button class="btn sm" onclick="tourAsk(2,'亲子主题')">👨‍👩‍👧 亲子两日线</button>
+    </div>
+  </div>
+
+  <div class="grid" style="grid-template-columns:1fr 300px;gap:16px">
+    <div class="card" style="display:flex;flex-direction:column;min-height:480px">
+      <div id="chat" style="flex:1;overflow:auto;max-height:480px"></div>
+      <div class="row mt14" style="border-top:1px solid var(--line);padding-top:14px">
+        <input type="text" id="qInput" placeholder="问我武汉、社区、旅游、大赛… / Ask me anything about Wuhan…" onkeydown="if(event.key==='Enter')ask()">
+        <button class="btn primary" onclick="ask()" id="btnAsk">发送</button>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div class="card">
+        <h3 style="margin:0 0 8px">📡 本次回答证据链</h3>
+        <div id="srcBox" class="f13 muted">还没有提问。每次回答会在这里展示：<br>· RAG 命中的知识文档<br>· 相似度分数<br>· 是否走了真实 LLM</div>
+      </div>
+      <div class="card">
+        <h3 style="margin:0 0 8px">🧭 小蓝能做什么</h3>
+        <ul class="f13" style="padding-left:18px;line-height:1.9;margin:0">
+          <li>介绍武汉的历史、美食、景点</li>
+          <li>数命SPU社区与 AI 工坊</li>
+          <li>按天数的旅游行程规划</li>
+          <li>SPU 理念与 SAIG 大赛</li>
+          <li>中英双语接待全球来宾</li>
+        </ul>
+        <div class="f13 muted mt8">💡 试试：「武汉两天怎么玩？」「什么是 SPU？」「智民里在哪？」</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let LANG='zh', MODE='';
+const Q_ZH={city:'请介绍武汉这座城市：城市气质、历史底蕴、特色美食与必去景点。',community:'请介绍数命SPU社区：它是什么、在哪、AI工坊做什么、能为创业者提供什么。',tour:'给我一个武汉旅游规划。',competition:'什么是SPU？SAIG数命SPU国际AI大赛是怎样的比赛？'};
+const Q_EN={city:'Introduce Wuhan as a city: its character, history, food culture and must-see spots.',community:'Introduce the Shuming SPU Community: what it is, where it is, what the AI Workshop does.',tour:'Please plan a Wuhan trip for me.',competition:'What is SPU? Tell me about the SAIG competition.'};
+function addMsg(html, who){const c=document.getElementById('chat');const d=document.createElement('div');d.className=who==='me'?'row':'row';d.style.marginBottom='10px';d.innerHTML=`<div style="max-width:88%;background:${who==='me'?'var(--card2,#18252f)':'#eef6f1'};border-radius:10px;padding:10px 14px;${who==='me'?'margin-left:auto;color:#cfe3f2;':'color:#123'}">${html}</div>`;c.appendChild(d);c.scrollTop=c.scrollHeight;return d;}
+function setMode(m){MODE=m;['city','community','tour','competition'].forEach(k=>{const b=document.getElementById('m-'+k);if(b)b.className='btn sm'+(k===m?' primary':'');});document.getElementById('tourBox').style.display=(m==='tour')?'block':'none';}
+function quick(m){setMode(m);const q=(LANG==='zh'?Q_ZH:Q_EN)[m];document.getElementById('qInput').value=q;ask();}
+function tourAsk(days,theme){const t=theme?theme+' ':'';document.getElementById('qInput').value=(LANG==='zh'?`请给我一个武汉${t}${days}日游行程规划`:`Plan a ${days}-day Wuhan trip (${t})`);MODE='tour';ask();}
+async function ask(){
+  const inp=document.getElementById('qInput');const q=inp.value.trim();if(!q)return;
+  inp.value='';addMsg(`<b>${LANG==='zh'?'我':'Me'}：</b>${q}`,'me');
+  const thinking=addMsg('🤔 小蓝检索知识库并生成中…','bot');
+  document.getElementById('btnAsk').disabled=true;
+  try{
+    const r=await fetch('/api/tier3/receptionist/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({q,lang:LANG,mode:MODE})});
+    const d=await r.json();thinking.remove();
+    if(!d.ok){addMsg(`⚠️ ${d.note||'接待员暂时不可用'}`,'bot');return;}
+    const badge=d.kb_used?'<span class="badge ok">📚 RAG 命中</span>':'<span class="badge warn">⚠️ 降级模式(知识库未命中)</span>';
+    const eng=`<span class="badge info">${d.engine?.model||''}</span>`;
+    const src=(d.sources||[]).map(s=>`<span class="badge" title="相似度 ${s.similarity}">📄 ${s.title} · ${s.similarity}</span>`).join(' ');
+    addMsg(`<div style="white-space:pre-wrap">${d.answer}</div><div class="row mt8 f13">${badge}${eng}</div>`,'bot');
+    document.getElementById('srcBox').innerHTML =
+      (d.sources&&d.sources.length? d.sources.map((s,i)=>`<div>📄 <b>${s.title}</b> · ${s.category} · 相似度 <b>${s.similarity}</b></div>`).join('') : '<div>⚠️ 本次未命中知识库（RAG 未返回），回答走通识降级。</div>')
+      + `<div class="mt8">source=<b>${d.source}</b> · engine=<b>${d.engine?.model||''}</b> · intent=${d.intent||'-'}</div>`;
+  }catch(e){thinking.remove();addMsg('⚠️ 服务未连通：'+e.message,'bot');}
+  finally{document.getElementById('btnAsk').disabled=false;}
+}
+document.getElementById('langZh').onclick=()=>{LANG='zh';document.getElementById('langZh').className='btn sm primary';document.getElementById('langEn').className='btn sm';};
+document.getElementById('langEn').onclick=()=>{LANG='en';document.getElementById('langEn').className='btn sm primary';document.getElementById('langZh').className='btn sm';};
+// 引擎徽章
+(async()=>{try{const e=await fetch('/api/tier3/engine').then(r=>r.json());const b=document.getElementById('engineBadge');b.innerHTML=`<span class="badge ${e.llm_live?'ok':'warn'}">${e.llm_live?'🟢':'🟡'} ${e.engine?.model||''} · RAG桥 17188</span>`;}catch(x){document.getElementById('engineBadge').innerHTML='<span class="badge warn">🟡 引擎离线</span>';}})();
+// 开场白
+addMsg(`👋 ${LANG==='zh'?'欢迎来到武汉！我是小蓝——武汉数命SPU城市AI接待员。点上方四个快捷功能，或直接问我任何关于武汉、社区、旅游、SAIG大赛的问题。':'Welcome to Wuhan! I am Xiaolan, your city AI receptionist. Try the quick buttons above, or ask me anything.'}`,'bot');
+// URL 参数直连：receptionist.html?m=city|community|tour|competition
+(function(){const m=new URLSearchParams(location.search).get('m');if(m&&Q_ZH[m]){setTimeout(()=>quick(m),300);}})();
+</script>
+</body>
+</html>

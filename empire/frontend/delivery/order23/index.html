@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>#23 江岸老街故事讲解智能体 · T04 墨以文化</title>
+<link rel="stylesheet" href="tier5.css">
+<script src="tier5-common.js"></script>
+</head>
+<body>
+<header>
+  <h1>🏛️ #23 江岸老街故事讲解智能体</h1>
+  <span class="badge" id="engBadge">🔄</span>
+  <span class="badge purple">B · 60 分 · T04</span>
+  <span class="badge gray">10 栋老建筑 · 每条史实有出处 · 不编造</span>
+  <span style="flex:1"></span>
+  <a class="badge gray" href="/spu">← SPU 控制台</a>
+  <a class="badge gray" href="交付说明.md">📖 交付说明</a>
+</header>
+<main>
+  <div class="card" style="border-color:#b48cf560">
+    <h3>① 站在老房子前，问一句</h3>
+    <div id="chips" style="margin:8px 0"></div>
+    <div class="row">
+      <input type="text" id="q" value="巴公房子是什么时候建的？有什么故事？" style="flex:1;min-width:260px" placeholder="说建筑名，或按右侧话筒直接语音提问">
+      <select id="lang" style="width:130px"><option value="zh">中文回答</option><option value="en">English</option></select>
+      <button class="btn purple" id="btnAsk">问讲解员</button>
+      <button class="btn gray" id="btnVoice" title="浏览器语音识别">🎤 语音提问</button>
+      <button class="btn gray" id="btnSpeak" title="朗读回答">🔊 朗读</button>
+    </div>
+    <div id="heard" class="f12 mut" style="margin-top:6px"></div>
+  </div>
+
+  <div class="card">
+    <div id="answer" class="bubble ai">点「问讲解员」开始。回答只依据《2026武汉旅游产品手册》等公开资料，每条史实带〔出处N〕；资料不足会直说「暂无确切资料」。</div>
+    <div id="sources" style="margin-top:10px"></div>
+    <div id="meta" class="f12 mut" style="margin-top:8px"></div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <h3 style="margin:0">② 出处清单（10 栋建筑逐条可查）</h3>
+        <button class="btn gray sm" id="btnSrc">刷新</button>
+      </div>
+      <div id="srcList" style="margin-top:8px"></div>
+    </div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <h3 style="margin:0">③ 官方验收（35 + 30 + 20 + 15）</h3>
+        <button class="btn gray sm" id="btnVerify">🧪 20 问答验收</button>
+      </div>
+      <div id="verifyOut" style="margin-top:10px"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>5 分钟演示脚本</h3>
+    <pre class="notice info">0:00 场景：游客站在黎黄陂路老房子前，想知道靠谱的故事。
+0:40 点「巴公房子」芯片 → 讲解员回答带〔出处1〕，右侧显示手册第65页。
+1:40 点 🎤 语音提问（或输入英文）→ 选 English → 同出处、英文自然回答。
+2:40 点 🔊 朗读，展示语音输出链路可用。
+3:20 故意问「火星上的歌剧院」→ 讲解员诚实回答「暂无确切资料」，证明不编造。
+4:00 点 20 问答验收 → ≥17 问通过，出处清单 10 栋逐条列出。
+4:40 收尾：同一 RAG + 底座 LLM，换城市/换建筑只需换知识库——SPU 可复制。</pre>
+  </div>
+</main>
+<script>
+let BUILDINGS=[], LAST=null, REC=null;
+function esc(s){return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function qFor(b){return b.name+'是什么时候建的？有什么故事？';}
+async function loadBuildings(){
+  const r=await T5.get('/api/tier5/story/buildings');
+  if(!r.ok) return;
+  BUILDINGS=r.buildings;
+  document.getElementById('chips').innerHTML=BUILDINGS.map(b=>
+    `<span class="chip" onclick="pick(${JSON.stringify(b).replace(/"/g,'&quot;')})">${esc(b.name)}</span>`).join('');
+  document.getElementById('srcList').innerHTML=r.source_list.map(s=>
+    `<div class="src"><b>${s.n}. ${esc(s.building)}</b><br><span class="f12 mut">${esc(s.title)}</span></div>`).join('');
+}
+function pick(b){ document.getElementById('q').value=qFor(b); document.getElementById('lang').value='zh'; ask(); }
+async function ask(){
+  const btn=document.getElementById('btnAsk'); btn.disabled=true;
+  document.getElementById('answer').textContent='讲解员正在查资料…';
+  try{
+    const r=await T5.post('/api/tier5/story/ask',{q:document.getElementById('q').value,lang:document.getElementById('lang').value});
+    LAST=r;
+    document.getElementById('answer').textContent=r.answer;
+    document.getElementById('sources').innerHTML=(r.sources||[]).map(s=>
+      `<div class="src">〔出处${s.n}〕<b>${esc(s.title)}</b> <span class="f12 mut">${esc(s.address||'')}</span></div>`).join('');
+    document.getElementById('meta').textContent=`source=${r.source} · kb=${r.kb_used} · verified=${r.verified} · ${(r.engine&&r.engine.model)||'确定性出处闸'}`;
+    if(r.verified) T5.toast('有出处的回答已生成','ok'); else T5.toast('诚实拒答：暂无确切资料','warn');
+  }catch(e){ document.getElementById('answer').textContent='服务暂不可用：'+e.message; }
+  finally{ btn.disabled=false; }
+}
+function speak(){
+  if(!LAST){ T5.toast('请先问一句','warn'); return; }
+  if(!window.speechSynthesis){ T5.toast('浏览器不支持语音朗读','bad'); return; }
+  const u=new SpeechSynthesisUtterance(LAST.answer);
+  u.lang=document.getElementById('lang').value==='en'?'en-US':'zh-CN'; u.rate=0.95;
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+  T5.toast('正在朗读回答','ok');
+}
+function voice(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){ T5.toast('此浏览器不支持语音识别，请用 Chrome/Edge 或手动输入','warn'); return; }
+  REC=new SR(); REC.lang=document.getElementById('lang').value==='en'?'en-US':'zh-CN';
+  REC.interimResults=false; REC.maxAlternatives=1;
+  document.getElementById('heard').textContent='请对着话筒说…';
+  REC.onresult=e=>{
+    const t=e.results[0][0].transcript;
+    document.getElementById('heard').textContent='识别到：'+t;
+    document.getElementById('q').value=t; ask();
+  };
+  REC.onerror=e=>{ document.getElementById('heard').textContent='识别失败：'+e.error; T5.toast('语音识别失败：'+e.error,'bad'); };
+  REC.start();
+}
+async function verify(){
+  T5.renderTest('verifyOut',[],'20 问答验收');
+  try{
+    const r=await T5.post('/api/tier5/story/verify',{},90000);
+    T5.renderTest('verifyOut',r.results.map(x=>({name:x.q,pass:x.ok,detail:x.answer})),'#23 官方验收 '+r.passed+'/20');
+  }catch(e){ T5.toast('验收失败：'+e.message,'bad'); }
+}
+document.getElementById('btnAsk').onclick=ask;
+document.getElementById('btnVoice').onclick=voice;
+document.getElementById('btnSpeak').onclick=speak;
+document.getElementById('btnVerify').onclick=verify;
+document.getElementById('btnSrc').onclick=loadBuildings;
+T5.badge('engBadge'); loadBuildings();
+</script>
+</body>
+</html>

@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SAIG 全场总控台 · SPU 规模化交付流水线</title>
+<style>
+  :root{
+    --bg:#0b1020; --panel:#131a2e; --panel2:#1a2340; --line:#26304f;
+    --txt:#e8ecf7; --sub:#93a0c0; --blue:#4d8dff; --green:#37d67a;
+    --amber:#ffb020; --red:#ff5c5c; --purple:#a77bff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1200px 700px at 15% -10%,#1c2848 0%,var(--bg) 55%);color:var(--txt);
+    font:15px/1.6 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif;padding:28px 22px 70px}
+  .wrap{max-width:1360px;margin:0 auto}
+  header{margin-bottom:26px}
+  h1{font-size:27px;margin:0 0 8px;letter-spacing:.5px}
+  h1 small{font-size:14px;color:var(--sub);font-weight:400;margin-left:10px}
+  .lead{color:var(--sub);font-size:14px;max-width:960px}
+  .stats{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin:22px 0 26px}
+  .stat{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);
+    border-radius:12px;padding:14px 15px}
+  .stat .n{font-size:24px;font-weight:700;letter-spacing:.5px}
+  .stat .l{font-size:12px;color:var(--sub);margin-top:3px}
+  .stat.g .n{color:var(--green)} .stat.b .n{color:var(--blue)}
+  .stat.a .n{color:var(--amber)} .stat.p .n{color:var(--purple)}
+  .bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px;align-items:center}
+  .btn{background:var(--panel2);border:1px solid var(--line);color:var(--txt);border-radius:9px;
+    padding:9px 17px;font-size:13.5px;cursor:pointer;transition:.15s}
+  .btn:hover{border-color:var(--blue);background:#1f2a4d}
+  .btn.primary{background:linear-gradient(135deg,#2f6fe0,#4d8dff);border-color:transparent;font-weight:600}
+  .btn.primary:hover{filter:brightness(1.12)}
+  .badge{font-size:12px;padding:4px 11px;border-radius:20px;border:1px solid var(--line);color:var(--sub)}
+  .badge.live{color:var(--green);border-color:#1f5c3a;background:#0f2a1c}
+  .tier{margin-bottom:30px}
+  .tier-h{display:flex;align-items:center;gap:12px;margin:0 0 13px}
+  .tier-h h2{font-size:17px;margin:0}
+  .tier-h .tag{font-size:11.5px;padding:3px 10px;border-radius:6px;font-weight:600}
+  .tag.t1{background:#2a1f4d;color:var(--purple);border:1px solid #4a3585}
+  .tag.t2{background:#0f2a1c;color:var(--green);border:1px solid #1f5c3a}
+  .tag.t3{background:#2a2410;color:var(--amber);border:1px solid #5c4a1f}
+  .tag.t4{background:#101f2a;color:var(--blue);border:1px solid #1f3a5c}
+  .tier-h .meta{font-size:12.5px;color:var(--sub);margin-left:auto}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:13px}
+  .card{background:linear-gradient(180deg,#161e35,#111827);border:1px solid var(--line);
+    border-radius:12px;padding:15px 16px;display:flex;flex-direction:column;gap:9px;transition:.15s}
+  .card:hover{border-color:#3a4a7a;transform:translateY(-2px)}
+  .card-top{display:flex;align-items:flex-start;gap:9px}
+  .oid{font-family:ui-monospace,Consolas,monospace;font-size:12px;color:var(--sub);
+    background:#0d1428;padding:3px 8px;border-radius:6px;border:1px solid var(--line);white-space:nowrap}
+  .card h3{font-size:15px;margin:0;flex:1;line-height:1.35}
+  .lv{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:5px;white-space:nowrap}
+  .lv.S{background:#3d1030;color:#ff7bd1;border:1px solid #6d2050}
+  .lv.A{background:#2a1f4d;color:#b394ff;border:1px solid #4a3585}
+  .lv.B{background:#0f2a3a;color:#63c9ff;border:1px solid #1f4a6d}
+  .lv.C{background:#2a2410;color:#ffcb52;border:1px solid #5c4a1f}
+  .desc{font-size:12.8px;color:var(--sub);line-height:1.55;min-height:38px}
+  .row{display:flex;gap:7px;flex-wrap:wrap;margin-top:2px}
+  .run{font-size:12.5px;padding:7px 12px;border-radius:7px;text-decoration:none;
+    background:#1c2647;border:1px solid var(--line);color:#bcd0ff}
+  .run:hover{border-color:var(--blue);color:#fff}
+  .chk{font-size:12.5px;padding:7px 12px;border-radius:7px;cursor:pointer;
+    background:#12301f;border:1px solid #1f5c3a;color:#7fe0a5}
+  .chk:hover{filter:brightness(1.2)}
+  .res{font-size:12.2px;margin-top:5px;padding:7px 10px;border-radius:7px;display:none;
+    background:#0d1428;border:1px solid var(--line);font-family:ui-monospace,Consolas,monospace}
+  .res.show{display:block}
+  .ok{color:var(--green)} .bad{color:var(--red)}
+  footer{margin-top:34px;padding-top:18px;border-top:1px solid var(--line);
+    color:var(--sub);font-size:12.5px}
+  .story{background:linear-gradient(135deg,#15203a,#101728);border:1px solid var(--line);
+    border-left:3px solid var(--purple);border-radius:10px;padding:16px 20px;margin:26px 0 0}
+  .story b{color:#fff}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>SAIG 全场总控台 <small>SPU 规模化交付流水线 · sell-everything 底座</small></h1>
+    <div class="lead">
+      同一套底座（DeepSeek LLM + EventLog 审计 + QR/PDF 交付 + 三级降级），两天交付 17 张订单、横跨 6 个导师席。
+      高价值单做深度闭环，标准单走配置化批量交付 —— 这正是 SPU 模式「人做决策、AI 做执行」的真实产能验证。
+    </div>
+  </header>
+
+  <div class="stats">
+    <div class="stat g"><div class="n">17</div><div class="l">已交付订单</div></div>
+    <div class="stat b"><div class="n">1140</div><div class="l">基础分合计</div></div>
+    <div class="stat a"><div class="n">12/12</div><div class="l">全部验收一档</div></div>
+    <div class="stat p"><div class="n">6</div><div class="l">覆盖导师席</div></div>
+    <div class="stat"><div class="n" id="engState">检测中</div><div class="l">底座 LLM 引擎</div></div>
+    <div class="stat"><div class="n" id="liveCount">—</div><div class="l">本次已验订单</div></div>
+  </div>
+
+  <div class="bar">
+    <button class="btn primary" onclick="verifyAll()">▶ 一键全量验收（11 单）</button>
+    <button class="btn" onclick="location.reload()">↻ 刷新</button>
+    <span class="badge" id="engBadge">引擎探针…</span>
+    <span class="badge" id="runBadge">待命</span>
+    <span class="badge" id="sumBadge"></span>
+  </div>
+
+  <div id="tiers"></div>
+
+  <div class="story">
+    <b>这套流水线怎么讲：</b>本次我带来的不是 17 个作业，而是<b>一条 SPU 交付产线</b>。
+    高价值订单（#11 S 级、#30/#31/#17 A 级）我做深度闭环，交付可直接商用的方案；
+    标准订单（#19/#25 等）我通过配置化模板批量交付，验证 SPU 的规模化产能。
+    两天 17 单、全部一档 —— 人负责决策与创新，AI 负责执行与复用，既能做深单，也能做多单。
+  </div>
+
+  <footer>
+    底座：<code>sell-everything / empire</code> · LLM <code>empire.common.llm.chat_json</code> ·
+    审计 <code>EventLog</code>（CloudEvents）· 交付物 QR/PDF 真实生成 ·
+    降级三级：云端 LLM → 本地规则 → 静态包（断网也能演示）
+  </footer>
+</div>
+
+<script>
+const ORDERS = [
+  { t:"🎬 线上赛核心交付 · 城市AI接待员", cls:"t1", meta:"甲方点名四项功能 · RAG知识库+底座LLM · 中英双语", items:[
+    { id:"#RB", lv:"S", title:"武汉数命SPU城市AI接待员「小蓝」", base:100,
+      desc:"①介绍武汉 ②介绍数命SPU社区 ③旅游规划（按天/时段结构化）④介绍SPU与SAIG大赛。江小蓝 RAG 知识库（武汉概览/旅游手册/SPU说明/社区说明/大赛说明，本地pgvector）检索 + DeepSeek 生成，回答标注出处、禁止编造，中英双语，全程审计落库。",
+      demo:[["接待员全功能页","/static/tier3/receptionist.html"],["SPU控制台","/spu"]] },
+  ]},
+  { t:"梯度一 · 标杆单", cls:"t1", meta:"深度定制 · 沉淀通用底座", items:[
+    { id:"#30", lv:"A", title:"OPC 市集摊主一句话开店", base:80,
+      desc:"三句话生成店铺页+商品卡+智能客服+扫码分享，附一键营销素材与数据看板。",
+      demo:[["店铺生成页","/opc"],["统一控制台","/spu"]] },
+    { id:"#31", lv:"A", title:"企业 AI 转型快速诊断", base:80,
+      desc:"≤10 问对话式问诊，输出诊断报告（现状+3个智能体建议+工期+价格区间），可下载 PDF。",
+      demo:[["诊断入口","/enterprise"],["统一控制台","/spu"]] },
+  ]},
+  { t:"梯度二 · 核心高分攻坚", cls:"t2", meta:"复用底座保一档 · 建立断层优势", items:[
+    { id:"#17", lv:"A", title:"扫码点单智能体", base:80,
+      desc:"扫码→选品→下单→后厨收单全流程，店主后台改价/售罄即时生效，内置老人友好模式。",
+      demo:[["顾客点单页","/static/tier2/order17.html"],["店主后台","/static/tier2/order17-admin.html"]] },
+    { id:"#11", lv:"S", title:"豚豚 A2A 互助单全流程", base:100,
+      desc:"一句话拆任务卡→派单≤3人→预筛→协商→主人确认→冻结放款→互评，3 豚豚同时在线。",
+      demo:[["A2A 演示台","/static/tier2/order11.html"],["协议文档","/static/tier2/A2A协议文档.md"]] },
+    { id:"#18", lv:"B", title:"小店经营智能中枢（语音记账+智能备料）", base:60,
+      desc:"多页H5：记账/看板/备料/报表/生态/说明。qwen4-max懂武汉行话+wan2.7-image-pro统一视觉；五维备料×三级方案；打通#17/19/20/21全链路。",
+      demo:[["经营中枢(多页)","/static/tier2/order18.html"],["记账首页","/static/tier2/order18/index.html"],["经营看板","/static/tier2/order18/dashboard.html"],["独立版(兜底)","/static/tier3/order18.html"]] },
+    { id:"#20", lv:"C", title:"鱼籽炸酱面门店海报和图文", base:40,
+      desc:"菜单图直读 #17 实时菜单；LLM 6 篇小红书文案 + 2 款 A2 海报标语；广告法禁词闸口双保险；AI 显式角标+PNG 隐式标识。",
+      demo:[["营销物料工坊","/static/tier2/order20.html"]] },
+  ]},
+  { t:"梯度三 · 批量冲量快单", cls:"t3", meta:"配置化复用 · 达标即交抢先后系数", items:[
+    { id:"#19", lv:"C", title:"外卖评价回复助手", base:40,
+      desc:"50 条评价自动分类（好评/中评/差评），逐条生成个性化回复草稿，店主确认后才发出。",
+      demo:[["演示页","/static/tier3/order19.html"]] },
+    { id:"#25", lv:"C", title:"AIGC 作品标识和版权自查", base:40,
+      desc:"检测显式 AI 标识，读写 PNG tEXt / JPEG COM 二进制元数据，登记素材来源。",
+      demo:[["演示页","/static/tier3/order25.html"]] },
+    { id:"#32", lv:"B", title:"巴公房子中英文住客助手", base:60,
+      desc:"入住/设施/周边/交通中英双语问答，讲历史标出处，需人工时一键转前台。",
+      demo:[["演示页","/static/tier3/order32.html"]] },
+    { id:"#21", lv:"B", title:"老顾客复购助手", base:60,
+      desc:"自愿入会、积分生日券、按同意方式触达、随时退订，店主可见复购率。",
+      demo:[["演示页","/static/tier3/order21.html"]] },
+    { id:"#33", lv:"B", title:"Mark印时间胶囊", base:60,
+      desc:"陪聊 3 分钟整理成写给十年后的话，配图 + 生成可写入 NFC 卡页面，本人确认才保存。",
+      demo:[["演示页","/static/tier3/order33.html"]] },
+  ]},
+  { t:"梯度四 · 随缘补漏单", cls:"t4", meta:"极简复用 · 进一步拉开差距", items:[
+    { id:"#12", lv:"A", title:"主人授权和隐私边界", base:80,
+      desc:"授权设置定边界，花钱/见面/位置三类闸口必须先问主人，防骚扰三件套，全程留痕。",
+      demo:[["演示页","/static/tier4/order12.html"]] },
+    { id:"#13", lv:"A", title:"互助单担保结算（沙盒）", base:80,
+      desc:"下单冻结跑腿费、确认收到后放款、超时自动退回、争议转人工，复式记账全流水。",
+      demo:[["演示页","/static/tier4/order13.html"]] },
+    { id:"#27", lv:"A", title:"物料清单和报价自动核算", base:80,
+      desc:"算面积/数量/单价/税点/合计，自动核对大写金额，对照点位清单提示漏项。",
+      demo:[["演示页","/static/tier4/order27.html"]] },
+  ]},
+  { t:"T04 · 文化创意与内容席", cls:"t4", meta:"甲方墨以文化三单联动 · 图案/讲解/活动全链路", items:[
+    { id:"#22", lv:"A", title:"老街文创图案设计助手", base:80,
+      desc:"主题→3套图案，自动套明信片/帆布袋/冰箱贴印刷稿（3mm出血+裁切线），PDF可直接打样；素材来源表逐条可查。",
+      demo:[["图案工坊","/static/tier5/order22.html"],["SPU控制台","/spu"]] },
+    { id:"#23", lv:"B", title:"江岸老街故事讲解智能体", base:60,
+      desc:"10栋老建筑问答，语音+中英双语；每条史实标手册出处，没把握就说暂无确切资料。",
+      demo:[["讲解台","/static/tier5/order23.html"],["SPU控制台","/spu"]] },
+    { id:"#24", lv:"B", title:"文化活动策划和报名助手", base:60,
+      desc:"主题→策划案/文案/海报；报名去重与名额上限代码保证，自动提醒+签到+活动后一页小结PDF。",
+      demo:[["活动工作台","/static/tier5/order24.html"],["SPU控制台","/spu"]] },
+  ]},
+];
+
+const API_ORDER = {
+  "#30":"#30","#31":"#31","#17":"#17","#11":"#11","#18":"#18","#20":"#20",
+  "#19":"T3","#25":"T3","#32":"T3","#21":"T3","#33":"T3",
+  "#12":"#12","#13":"#13","#27":"#27",
+  "#22":"#22","#23":"#23","#24":"#24",
+};
+
+function render(){
+  const host = document.getElementById("tiers");
+  host.innerHTML = ORDERS.map(tier => `
+    <section class="tier">
+      <div class="tier-h">
+        <h2>${tier.t}</h2>
+        <span class="tag ${tier.cls}">${tier.items.length} 单</span>
+        <span class="meta">${tier.meta} · 基础分 ${tier.items.reduce((s,i)=>s+i.base,0)}</span>
+      </div>
+      <div class="grid">
+        ${tier.items.map(o => `
+          <article class="card" id="card-${o.id.slice(1)}">
+            <div class="card-top">
+              <span class="oid">${o.id}</span>
+              <h3>${o.title}</h3>
+              <span class="lv ${o.lv}">${o.lv} · ${o.base}</span>
+            </div>
+            <div class="desc">${o.desc}</div>
+            <div class="row">
+              ${o.demo.map(([n,u])=>`<a class="run" href="${u}" target="_blank" rel="noopener">↗ ${n}</a>`).join("")}
+              ${API_ORDER[o.id] && API_ORDER[o.id].startsWith("#") ? `<span class="chk" onclick="verifyOne('${o.id}',${o.base})">✓ 验收</span>` : ``}
+            </div>
+            <div class="res" id="res-${o.id.slice(1)}"></div>
+          </article>`).join("")}
+      </div>
+    </section>`).join("");
+}
+
+async function probe(){
+  const b = document.getElementById("engBadge");
+  const s = document.getElementById("engState");
+  try{
+    const r = await fetch("/api/tier3/engine");
+    const j = await r.json();
+    const e = j.engine || {};
+    b.className = "badge live";
+    b.textContent = `引擎在线 · ${e.provider || "?"} / ${e.model || "?"}`;
+    s.textContent = e.model || "在线";
+  }catch(err){
+    b.className = "badge";
+    b.textContent = "引擎探针失败（仍可离线演示）";
+    s.textContent = "离线";
+  }
+}
+
+let done = 0;
+function bump(ok){
+  done++;
+  document.getElementById("liveCount").textContent = done;
+  document.getElementById("sumBadge").textContent = `本次已验 ${done} 单`;
+}
+
+async function verifyOne(oid, base){
+  const el = document.getElementById("res-" + oid.slice(1));
+  el.className = "res show";
+  el.innerHTML = `验收中… <span class="ok">${oid}</span>`;
+  // 验收内含真实 LLM / 真实生图调用，单张订单最长 60~90s。
+  // 用 AbortController 给足 180s，避免浏览器默认超时导致 "Failed to fetch"。
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 180000);
+  try{
+    const r = await fetch("/api/order/validate", {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({ order: oid }), signal: ctrl.signal
+    });
+    clearTimeout(timer);
+    const j = await r.json();
+    const pass = j.score >= 90;
+    el.innerHTML = `<span class="${pass?'ok':'bad'}">${j.score} 分 · ${j.grade}</span>` +
+      (j.checks||[]).map(c=>`<div>${c.结果} ${c.标准} <span style="color:#6c7899">(${c.分值})</span></div>`).join("");
+    bump(pass);
+    return pass;
+  }catch(err){
+    clearTimeout(timer);
+    const why = err.name === "AbortError" ? "超时（服务仍在处理，请稍后单独重试）" : err.message;
+    el.innerHTML = `<span class="bad">验收失败：${why}</span>`;
+    return false;
+  }
+}
+
+async function verifyAll(){
+  const btn = document.querySelector(".btn.primary");
+  const badge = document.getElementById("runBadge");
+  btn.disabled = true; btn.textContent = "验收中…";
+  done = 0;
+  const ids = ["#11","#30","#31","#17","#18","#20","#12","#13","#27","#22","#23","#24"];
+  let ok = 0;
+  for(const id of ids){
+    badge.textContent = `正在验 ${id} …`;
+    // 严格串行：上一单完全结束再发下一单，避免并发把服务打满
+    const pass = await verifyOne(id, 0);
+    if(pass) ok++;
+    badge.textContent = `已验 ${done} 单 · 通过 ${ok} 单`;
+  }
+  badge.textContent = `全部完成 · 通过 ${ok}/${ids.length}`;
+  btn.disabled = false; btn.textContent = "▶ 重新全量验收";
+}
+
+render();
+probe();
+</script>
+</body>
+</html>
