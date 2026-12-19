@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>#22 老街文创图案设计助手 · T04 墨以文化</title>
+<link rel="stylesheet" href="tier5.css">
+<script src="tier5-common.js"></script>
+</head>
+<body>
+<header>
+  <h1>🎨 #22 老街文创图案设计助手</h1>
+  <span class="badge" id="engBadge">🔄</span>
+  <span class="badge purple">A · 80 分 · T04</span>
+  <span class="badge gray">发单方：江岸区墨以文化</span>
+  <span style="flex:1"></span>
+  <a class="badge gray" href="/spu">← SPU 控制台</a>
+  <a class="badge gray" href="/static/tier5/交付说明.md">📖 交付说明</a>
+</header>
+<main>
+  <div class="card" style="border-color:#b48cf560">
+    <h3>① 输入主题 → 3 套文创图案（LLM 生成语义 · 矢量代码绘制）</h3>
+    <div class="row">
+      <input type="text" id="theme" value="黎黄陂路·巴公房子" style="flex:1;min-width:240px">
+      <button class="btn purple" id="btnGen">生成 3 套图案</button>
+      <span id="genMeta" class="f12 mut"></span>
+    </div>
+    <div class="row f12 mut" style="margin-top:8px">
+      快捷主题：
+      <button class="btn gray sm" onclick="quick('咸安坊·石库门')">咸安坊</button>
+      <button class="btn gray sm" onclick="quick('江汉关·钟声')">江汉关</button>
+      <button class="btn gray sm" onclick="quick('平和打包厂·工业遗存')">平和打包厂</button>
+    </div>
+  </div>
+
+  <div id="designs" class="grid"></div>
+
+  <div class="card" style="margin-top:14px">
+    <h3>② 印刷尺寸稿（成品尺寸 + 3mm 出血 + 裁切标记 · 可直接打样）</h3>
+    <div id="printSpecs" class="grid"></div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn" id="btnPdf">⬇ 下载印刷 PDF（3 产品 × 3 方案）</button>
+      <span class="f12 mut">reportlab 矢量出图 · 300dpi 口径 · 每页含出血底色与四角裁切线</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>③ 素材来源表（手册要求：只用自摄 / AI 生成 / 公有领域素材）</h3>
+    <table id="sourceTable"><thead><tr><th>编号</th><th>类型</th><th>素材</th><th>说明</th><th>许可</th></tr></thead><tbody></tbody></table>
+    <div class="notice info" style="margin-top:10px">红线：不含他人摄影作品、不使用明星肖像、不复制 IP 图案；建筑年代与风格只引用公开文旅手册事实。</div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="justify-content:space-between">
+      <h3 style="margin:0">④ 官方验收（35 + 25 + 20 + 20）</h3>
+      <button class="btn gray" id="btnVerify">🧪 一键验收</button>
+    </div>
+    <div id="verifyOut" style="margin-top:10px"></div>
+  </div>
+
+  <div class="card">
+    <h3>5 分钟演示脚本</h3>
+    <pre class="notice info">0:00 说需求：墨以文化要一批能卖的江岸文创，不提供素材。
+0:40 输入「黎黄陂路·巴公房子」→ 点生成，指出 3 套方案（LLM 语义 + 原创矢量）。
+1:40 看素材来源表：公开手册事实 + 原创程序化绘制 + 公有领域元素，逐条有许可。
+2:30 点「下载印刷 PDF」→ 翻开三页：明信片 100×150、帆布袋 300×350、冰箱贴 50×70，每页四边 3mm 出血 + 裁切标记，可直接送打样。
+4:00 点「一键验收」→ 4 项 100 分，展示审计 CSV 可回放。
+4:40 收尾：同一条产线，换主题只改一句话——这就是 SPU 的复用产能。</pre>
+  </div>
+</main>
+<script>
+let CUR = null;
+function quick(t){ document.getElementById('theme').value = t; generate(); }
+function esc(s){ return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+function motifSVG(d, w, h){
+  const p = d.palette || ['#B4553C','#F2E3C6','#2E4A45'];
+  const m = d.motif || 'arches', cx = w/2, cy = h*0.42;
+  const s = Math.min(w,h);
+  if(m === 'arches') return `<g fill="${p[0]}" stroke="${p[2]}" stroke-width="${s*0.008}">`+
+    [0,1,2].map(i=>`<path d="M ${cx-s*(0.34-i*0.22)} ${cy+s*0.16} V ${cy-s*0.02} A ${s*0.12} ${s*0.12} 0 0 1 ${cx-s*(0.10-i*0.22)} ${cy-s*0.02} V ${cy+s*0.16} Z"/>`).join('')+`</g>`;
+  if(m === 'ship') return `<g fill="${p[0]}" stroke="${p[2]}" stroke-width="${s*0.006}">`+
+    `<path d="M ${cx-s*0.32} ${cy+s*0.10} L ${cx+s*0.32} ${cy+s*0.10} L ${cx+s*0.20} ${cy+s*0.22} L ${cx-s*0.20} ${cy+s*0.22} Z"/>`+
+    `<rect x="${cx-s*0.01}" y="${cy-s*0.26}" width="${s*0.02}" height="${s*0.36}"/>`+
+    `<path d="M ${cx+s*0.01} ${cy-s*0.24} L ${cx+s*0.20} ${cy-s*0.06} L ${cx+s*0.01} ${cy-s*0.06} Z"/></g>`;
+  if(m === 'clock') return `<g><circle cx="${cx}" cy="${cy}" r="${s*0.24}" fill="${p[0]}" stroke="${p[2]}" stroke-width="${s*0.008}"/>`+
+    `<line x1="${cx}" y1="${cy}" x2="${cx}" y2="${cy-s*0.15}" stroke="${p[1]}" stroke-width="${s*0.014}"/>`+
+    `<line x1="${cx}" y1="${cy}" x2="${cx+s*0.12}" y2="${cy}" stroke="${p[1]}" stroke-width="${s*0.012}"/></g>`;
+  if(m === 'wave') return `<g fill="none" stroke-width="${s*0.022}">`+
+    [0,1,2].map(i=>`<path d="M ${cx-s*0.34} ${cy-s*0.10+i*s*0.10} Q ${cx-s*0.16} ${cy-s*0.22+i*s*0.10} ${cx} ${cy-s*0.10+i*s*0.10} T ${cx+s*0.34} ${cy-s*0.10+i*s*0.10}" stroke="${p[i%3]}"/>`).join('')+`</g>`;
+  return `<g fill="${p[0]}" stroke="${p[2]}" stroke-width="${s*0.006}">`+
+    [0,1,2].map(i=>`<ellipse cx="${cx-s*0.18+i*s*0.18}" cy="${cy+(i%2?s*0.08:-s*0.06)}" rx="${s*0.09}" ry="${s*0.045}"/>`).join('')+`</g>`;
+}
+
+function svgFor(d, spec, idx){
+  const w = spec.art_mm[0], h = spec.art_mm[1], b = spec.bleed_mm;
+  const fs = Math.max(3, Math.min(11, w*0.085));
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w*2}" height="${h*2}" viewBox="0 0 ${w} ${h}">`+
+    `<rect width="${w}" height="${h}" fill="#F5EEDC"/>`+
+    `<rect x="${b}" y="${b}" width="${w-2*b}" height="${h-2*b}" fill="none" stroke="#111" stroke-width="0.4" stroke-dasharray="2 1.5"/>`+
+    motifSVG(d,w,h)+
+    `<text x="${w/2}" y="${h*0.72}" text-anchor="middle" font-size="${fs}" font-family="Microsoft YaHei" fill="#1C2B33">${esc(d.name)}</text>`+
+    `<text x="${w/2}" y="${h*0.81}" text-anchor="middle" font-size="${fs*0.55}" font-family="Microsoft YaHei" fill="#44515c">${esc(d.tagline)}</text>`+
+    `<text x="${w/2}" y="${h*0.93}" text-anchor="middle" font-size="${fs*0.38}" font-family="Microsoft YaHei" fill="#7a8fa3">${spec.name} ${spec.trim_mm[0]}×${spec.trim_mm[1]}mm + ${b}mm出血 · 方案${idx}</text></svg>`;
+}
+
+function render(){
+  const d = CUR; if(!d) return;
+  document.getElementById('genMeta').textContent = `source=${d.source} · ${d.engine.model} · ${d.designs.length} 套方案`;
+  document.getElementById('engBadge').textContent = '🟢 ' + d.engine.model;
+  document.getElementById('designs').innerHTML = d.designs.map((x,i)=>
+    `<div class="design"><h4>方案 ${i+1} · ${esc(x.name)}</h4><div class="row">`+
+    x.palette.map(c=>`<span class="swatch" style="background:${c}"></span>`).join('')+
+    `<span class="f12 mut">${x.palette.join(' / ')}</span></div>`+
+    `<div class="f12" style="margin:6px 0;color:var(--warn)">${esc(x.tagline)}</div>`+
+    `<div class="f12 mut">${esc(x.story)}</div></div>`).join('');
+  document.getElementById('printSpecs').innerHTML = d.specs.map(s=>
+    `<div class="design"><h4>${s.name} · ${s.trim_mm[0]}×${s.trim_mm[1]}mm</h4>`+
+    `<div class="f12 mut">成品 + ${s.bleed_mm}mm 出血 = ${s.art_mm[0]}×${s.art_mm[1]}mm · ${s.dpi}dpi</div>`+
+    `<div class="f12">${s.note}</div>`+
+    `<div id="prev-${s.id}" style="margin-top:8px"></div>`+
+    `<button class="btn gray sm" style="margin-top:8px" onclick="downloadSvg('${s.id}')">⬇ 下载 SVG（打印矢量）</button></div>`).join('');
+  d.specs.forEach(s=>{
+    document.getElementById('prev-'+s.id).innerHTML = svgFor(d.designs[0], s, 1);
+  });
+  document.querySelector('#sourceTable tbody').innerHTML = d.sources.map(s=>
+    `<tr><td>${s.id}</td><td>${s.type}</td><td><b>${esc(s.name)}</b></td><td class="f12">${esc(s.detail)}</td><td class="f12">${esc(s.license)}</td></tr>`).join('');
+}
+function downloadSvg(sid){
+  const s = CUR.specs.find(x=>x.id===sid); if(!s) return;
+  CUR.designs.forEach((d,i)=>{
+    const blob = new Blob([svgFor(d,s,i+1)],{type:'image/svg+xml;charset=utf-8'});
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+    a.download=`${CUR.theme}_${s.name}_方案${i+1}_${s.art_mm[0]}x${s.art_mm[1]}mm.svg`; a.click();
+  });
+  T5.toast('已下载 3 份 ' + s.name + ' 矢量稿（含出血）','ok');
+}
+async function generate(){
+  const btn=document.getElementById('btnGen'); btn.disabled=true;
+  document.getElementById('genMeta').textContent='生成中…';
+  try{
+    const r=await T5.post('/api/tier5/culture/design',{theme:document.getElementById('theme').value});
+    if(!r.ok) throw new Error('生成失败'); CUR=r; render(); T5.toast('3 套图案已生成','ok');
+  }catch(e){ T5.toast('生成失败：'+e.message,'bad'); }
+  finally{ btn.disabled=false; }
+}
+async function verify(){
+  T5.renderTest('verifyOut',[],'官方验收');
+  try{
+    const r=await T5.post('/api/tier5/validate',{order:'#22'},90000);
+    T5.renderTest('verifyOut',r.checks,'#22 官方验收');
+  }catch(e){ T5.toast('验收失败：'+e.message,'bad'); }
+}
+document.getElementById('btnGen').onclick=generate;
+document.getElementById('btnVerify').onclick=verify;
+document.getElementById('btnPdf').onclick=async()=>{
+  if(!CUR){ T5.toast('请先生成图案','warn'); return; }
+  const b=document.getElementById('btnPdf'); b.disabled=true;
+  try{
+    const size=await T5.postBlob('/api/tier5/culture/print',{designs:CUR.designs},'江岸文创_印刷稿_含出血.pdf');
+    T5.toast('印刷 PDF 已下载 '+size+' 字节','ok');
+  }catch(e){ T5.toast('导出失败：'+e.message,'bad'); }
+  finally{ b.disabled=false; }
+};
+T5.badge('engBadge');
+generate();
+</script>
+</body>
+</html>
