@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>#17 店主后台 · 陶仙居鱼籽炸酱面</title>
+<script src="tier2-common.js"></script>
+<style>
+:root{--bg:#0f1923;--card:#18252f;--ink:#e8ecf1;--mut:#7a8fa3;--brand:#00d4aa;--line:#1f3040;--warn:#f39c12;--bad:#e74c3c}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+header{padding:16px 24px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:14px}
+header h1{font-size:20px;color:var(--brand)}
+.badge{background:#00d4aa20;color:var(--brand);border-radius:20px;padding:4px 12px;font-size:12px}
+.tabs{display:flex;gap:8px;padding:12px 24px;border-bottom:1px solid var(--line)}
+.tab{padding:9px 18px;border-radius:10px;background:var(--card);cursor:pointer;border:1px solid var(--line)}
+.tab.on{background:var(--brand);color:#0f1923;font-weight:700;border-color:var(--brand)}
+main{padding:18px 24px;max-width:1150px;margin:0 auto}
+.panel{display:none}.panel.on{display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.mcard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.mcard h3{font-size:15px;margin-bottom:6px}
+.mcard .row{display:flex;align-items:center;gap:8px;margin-top:8px}
+.mcard input{width:76px;background:#0f1923;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:7px 9px;font-size:14px}
+.so{border:1px solid var(--warn);color:var(--warn);background:transparent;border-radius:8px;padding:7px 12px;cursor:pointer;font-size:13px}
+.so.on{background:var(--bad);border-color:var(--bad);color:#fff}
+.sv{background:var(--brand);color:#0f1923;border:none;border-radius:8px;padding:7px 12px;cursor:pointer;font-weight:700}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:12px;overflow:hidden}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);font-size:13px}
+th{color:var(--mut);font-weight:normal;background:#131e28}
+.st{border-radius:8px;padding:2px 10px;font-size:12px}
+.st.待接单{background:#f39c1230;color:var(--warn)}
+.st.待支付{background:#8e44ad25;color:#9b59b6}
+.st.制作中{background:#3498db30;color:#5dade2}
+.st.已完成{background:#00d4aa30;color:var(--brand)}
+.st.已退单{background:#e74c3c25;color:var(--bad)}
+button.act{background:var(--brand);color:#0f1923;border:none;border-radius:8px;padding:6px 12px;cursor:pointer;font-size:12px;font-weight:700}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.kpi .num{font-size:26px;font-weight:800;color:var(--brand)}
+.kpi .lab{font-size:12px;color:var(--mut);margin-top:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+.card h3{font-size:15px;margin-bottom:10px;color:var(--brand)}
+.mut{color:var(--mut)}.f12{font-size:12px}
+.pill{display:inline-block;background:#f39c1220;color:var(--warn);border-radius:8px;padding:3px 10px;font-size:12px;margin:2px 4px 2px 0}
+.testline{display:flex;gap:8px;padding:8px 10px;border-radius:8px;font-size:13px;margin:4px 0;background:#131e28}
+.score-hero{display:flex;gap:14px;align-items:center}
+.score-num{font-size:34px;font-weight:800;color:var(--brand)}
+.okc{color:var(--brand)}.warnc{color:var(--warn)}.badc{color:var(--bad)}
+.toastbox{position:fixed;right:18px;bottom:18px}
+</style>
+</head>
+<body>
+<header><h1>🏪 陶仙居 · 店主后台</h1><span class="badge" id="engBadge">🔄</span>
+  <span class="mut f12">改价 / 售罄 <b style="color:var(--brand)">即时生效</b> · 订单自动发后厨 · 数据只存本店</span></header>
+<div class="tabs">
+  <div class="tab on" onclick="tab('kitchen',this)">🍳 后厨收单</div>
+  <a class="tab" style="text-decoration:none;color:var(--warn);border-color:var(--warn)" href="/static/tier2/order17-cashier.html" target="_blank">💰 收银工作台 ↗</a>
+  <div class="tab" onclick="tab('menu',this)">🧾 菜单管理</div>
+  <div class="tab" onclick="tab('ledger',this)">📒 语音记账 #18</div>
+  <div class="tab" onclick="tab('poster',this)">🎨 营销物料 #20</div>
+  <div class="tab" onclick="tab('report',this)">📊 日报与备料</div>
+  <div class="tab" onclick="tab('member',this)">💝 会员复购</div>
+  <div class="tab" onclick="tab('test',this)">🧪 一键验收</div>
+  <div class="tab" onclick="tab('qr',this)">📱 点单二维码</div>
+</div>
+<main>
+  <section id="p-kitchen" class="panel on">
+    <div class="card"><h3>实时订单流（顾客下单自动出现 · 3秒刷新）　<button class="act" id="sndBtn" style="background:#131e28;color:var(--brand);border:1px solid var(--line)" onclick="toggleSound()">🔔 提示音：关</button></h3>
+      <table id="ordTable"><thead><tr><th>订单号</th><th>取餐号</th><th>时间</th><th>内容</th><th>堂/包</th><th>备注</th><th>金额</th><th>状态</th><th>操作</th></tr></thead><tbody></tbody></table>
+    </div>
+  </section>
+  <section id="p-menu" class="panel">
+    <div class="card"><h3>菜单管理 —— 改价 / 标售罄，点保存即时生效（下一单按新价计算）</h3><div class="grid" id="menuGrid"></div></div>
+  </section>
+  <section id="p-ledger" class="panel">
+    <iframe src="/static/tier2/order18.html" style="width:100%;height:calc(100vh - 170px);border:1px solid var(--line);border-radius:12px;background:var(--bg)" title="#18 语音记账与备料"></iframe>
+  </section>
+  <section id="p-poster" class="panel">
+    <iframe src="/static/tier2/order20.html" style="width:100%;height:calc(100vh - 170px);border:1px solid var(--line);border-radius:12px;background:var(--bg)" title="#20 营销物料工坊"></iframe>
+  </section>
+  <section id="p-report" class="panel">
+    <div class="kpis" id="rptKpis"></div>
+    <div class="card"><h3>今日销量排行</h3><div id="rptTop" class="mut">—</div></div>
+    <div class="card"><h3>明日备料建议（联动 #18 记账模块的销量×损耗公式，可解释）</h3><div id="rptPrep"></div></div>
+  </section>
+  <section id="p-member" class="panel">
+    <div class="card"><h3>会员（联动 #21 老顾客复购 · 顾客自愿入会）</h3>
+      <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+        <input id="mId" placeholder="会员手机尾号/昵称" style="background:#0f1923;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:8px 10px">
+        <input id="mName" placeholder="称呼" style="width:100px;background:#0f1923;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:8px 10px">
+        <label class="mut f12" style="align-self:center">出生日期</label>
+        <input id="mBirth" type="date" style="background:#0f1923;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:7px 10px">
+        <button class="sv" onclick="addMember()">自愿入会（同意后才能发消息）</button>
+        <span class="mut f12" style="align-self:center">红线：未经同意不发任何消息 · <b style="color:var(--warn)">大于60岁自动开启老人友好模式</b></span>
+      </div>
+      <table id="memTable"><thead><tr><th>会员</th><th>出生日期/年龄</th><th>老人模式</th><th>积分</th><th>到店次数</th><th>最近</th><th>生日券</th></tr></thead><tbody></tbody></table>
+    </div>
+  </section>
+  <section id="p-qr" class="panel">
+    <div class="card"><h3>📱 扫码点单二维码（每桌一张，扫码直达点单页并自动带桌号）</h3>
+      <div style="display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start">
+        <div style="text-align:center">
+          <img id="qrImg" src="/api/tier2/shop/qrcode?table=T1" alt="点单二维码"
+               style="width:220px;height:220px;border-radius:12px;border:1px solid var(--line);background:#fff">
+          <div class="f12 mut" id="qrTarget" style="margin-top:8px;max-width:220px;word-break:break-all">—</div>
+          <div style="margin-top:8px;display:flex;gap:8px;justify-content:center">
+            <button class="sv" onclick="downloadQr()">下载 PNG</button>
+            <a class="sv" style="text-decoration:none" href="/static/tier2/qrcode-poster.html" target="_blank">🖨 打印桌贴（T1-T8）</a>
+          </div>
+        </div>
+        <div style="flex:1;min-width:220px">
+          <div style="margin-bottom:10px">选择桌号：
+            <select id="qrTable" onchange="updateQr()" style="background:#0f1923;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px">
+              <option>T1</option><option>T2</option><option>T3</option><option>T4</option>
+              <option>T5</option><option>T6</option><option>T7</option><option selected>T8</option>
+            </select>
+          </div>
+          <div class="f12 mut" style="line-height:1.9">
+            · 二维码由底座 qrcode 库实时生成，<b style="color:var(--brand)">本地访问自动兜底公网域名 www.yrmt.top</b>：<br>
+            &nbsp;&nbsp;本地打开后台 → 二维码仍编入公网地址（手机扫码直接点餐，不会再扫出 localhost）<br>
+            · 顾客扫码落地到点单页，桌号自动带入订单（后厨知道哪桌点的）<br>
+            · 页面里还能让顾客直接和 <b style="color:var(--brand)">AI 店员陶小仙</b> 对话点单（问菜单/听推荐/下单，下单前会复述确认）
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section id="p-test" class="panel">
+    <div class="card"><h3>官方验收标准 → 可执行断言（真实跑底座）</h3>
+      <button class="sv" onclick="runVerify()">🧪 一键验收 #17</button> <span id="vout" class="mut f12"></span>
+      <div id="vbox" style="margin-top:12px"></div>
+      <div class="f12 mut" style="margin-top:12px">验收口径：扫码→后厨收单≤1分钟(30) · 金额与菜单完全一致(25) · 售罄改价即时生效(20) · 老人也会用(15) · 说明完整(10)</div>
+    </div>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+function tab(name, el) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('on'));
+  $('p-' + name).classList.add('on');
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('on')); el.classList.add('on');
+  if (name === 'report') loadReport(); if (name === 'member') loadMembers(); if (name === 'menu') loadMenu();
+  if (name === 'qr') updateQr();
+}
+async function updateQr() {
+  const t = document.getElementById('qrTable').value;
+  const img = document.getElementById('qrImg');
+  const url = '/api/tier2/shop/qrcode?table=' + encodeURIComponent(t) + '&t=' + Date.now();
+  img.src = url;
+  const lab = document.getElementById('qrTarget');
+  lab.textContent = '解析二维码真实落地地址…';
+  try {
+    const r = await fetch(url);
+    const target = decodeURIComponent(r.headers.get('X-Target-Url') || '');
+    lab.innerHTML = target
+      ? '扫码落地：<b style="color:var(--brand)">' + target + '</b>' +
+        (/localhost|127\.0\.0\.1/.test(target) ? '<br><span class="badc">⚠️ 这是本机地址，手机扫码打不开！请经公网域名访问本页再生成</span>' : '<br><span class="okc">✅ 公网地址，手机扫码直接点餐</span>')
+      : '（未取到落地地址）';
+  } catch (e) { lab.textContent = '二维码地址解析失败：' + e.message; }
+}
+function downloadQr() {
+  const t = document.getElementById('qrTable').value;
+  fetch('/api/tier2/shop/qrcode?table=' + t).then(r => r.blob()).then(b => {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(b);
+    a.download = 'taoxianju_qr_' + t + '.png';
+    document.body.appendChild(a); a.click(); a.remove();
+    T2.toast('已下载 ' + a.download, 'ok');
+  });
+}
+let MENU = [];
+async function loadMenu() {
+  const d = await T2.get('/api/tier2/shop/menu'); MENU = d.menu || [];
+  $('menuGrid').innerHTML = MENU.map(m => `
+    <div class="mcard"><h3>${m.name} <span class="pill">${m.tag}</span>${m.soldout ? '<span class="pill" style="background:#e74c3020;color:var(--bad)">售罄中</span>' : ''}</h3>
+      <div class="row">¥ <input id="pr-${m.id}" value="${m.price}"> <button class="sv" onclick="savePrice('${m.id}')">改价</button>
+      <button class="so ${m.soldout ? 'on' : ''}" onclick="toggleSold('${m.id}',${!m.soldout})">${m.soldout ? '补货恢复' : '标记售罄'}</button></div>
+    </div>`).join('');
+}
+async function savePrice(id) {
+  const v = parseInt($('pr-' + id).value); if (isNaN(v) || v < 0) { T2.toast('价格不合法', 'bad'); return; }
+  const d = await T2.post('/api/tier2/shop/menu', { id, price: v });
+  T2.toast((d.changes || []).join('；') || '无变更 · 即时生效', 'ok');
+}
+async function toggleSold(id, to) {
+  const d = await T2.post('/api/tier2/shop/menu', { id, soldout: to });
+  T2.toast((d.changes || []).join('；') + ' · 已即时生效', 'ok'); loadMenu();
+}
+let ordTimer = setInterval(loadOrders, 3000);
+let SND_ON = false, PREV_ORDS = {};
+function toggleSound() {
+  SND_ON = !SND_ON;
+  document.getElementById('sndBtn').textContent = '🔔 提示音：' + (SND_ON ? '开' : '关');
+  if (SND_ON) beep(); T2.toast(SND_ON ? '新单提示音已开启' : '提示音已关闭', 'ok');
+}
+function beep() {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    const ctx = beep.ctx || (beep.ctx = new AC());
+    [[880, 0], [1175, 0.18]].forEach(([f, d]) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.value = f; o.type = 'sine';
+      o.connect(g); g.connect(ctx.destination);
+      g.gain.setValueAtTime(0.001, ctx.currentTime + d);
+      g.gain.exponentialRampToValueAtTime(0.25, ctx.currentTime + d + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + d + 0.16);
+      o.start(ctx.currentTime + d); o.stop(ctx.currentTime + d + 0.2);
+    });
+  } catch (e) {}
+}
+async function loadOrders() {
+  const d = await T2.get('/api/tier2/shop/orders');
+  const orders = d.orders || [];
+  const tb = $('ordTable').querySelector('tbody'); if (!tb) return;
+  // 新单检测 → 叮咚（提示音开关打开时）
+  const ids = orders.map(o => o.id);
+  if (SND_ON) for (const id of ids) if (!(id in PREV_ORDS) && orders.find(o => o.id === id).status !== '已完成') beep();
+  PREV_ORDS = Object.fromEntries(ids.map(id => [id, 1]));
+  tb.innerHTML = orders.map(o => `<tr>
+    <td><b>${o.id}</b></td><td>${o.pickup_no ? '<b style="color:var(--brand)">' + o.pickup_no + '</b>' : '<span class="mut">—</span>'}</td><td class="mut">${o.ts.slice(11)}</td>
+    <td>${o.items.map(l => `${l.name}×${l.qty}`).join('，')}</td><td>${o.dine}</td>
+    <td class="mut">${o.note || '-'}</td><td><b>¥${o.amount}</b></td>
+    <td><span class="st ${o.status}">${o.status}</span></td>
+    <td>${o.status === '待支付' ? `<button class="act" style="background:#8e44ad" onclick="payCash('${o.id}')">标记已收现金</button>` :
+        o.status === '待接单' ? `<button class="act" onclick="kact('${o.id}','accept')">接单开做</button>` :
+        o.status === '制作中' ? `<button class="act" style="background:var(--warn)" onclick="kact('${o.id}','complete')">出餐</button>` :
+        o.status === '已退单' ? '⛔ 已退' : '✅'}</td>
+  </tr>`).join('') || '<tr><td colspan="9" class="mut">暂无订单 — 打开顾客页下一单试试</td></tr>';
+}
+async function payCash(id) {
+  const d = await T2.post('/api/tier2/shop/pay', { orderId: id, method: '现金' });
+  if (d.ok) { T2.toast(`${id} 现金已入账 · 取餐号 ${d.order.pickup_no}`, 'ok'); loadOrders(); }
+}
+async function kact(id, act) { await T2.post('/api/tier2/shop/kitchen', { id, action: act }); loadOrders(); T2.toast('已更新后厨状态', 'ok'); }
+async function loadReport() {
+  const d = await T2.get('/api/tier2/shop/report');
+  $('rptKpis').innerHTML = `
+    <div class="kpi"><div class="num">${d.orders}</div><div class="lab">今日订单</div></div>
+    <div class="kpi"><div class="num">¥${d.revenue}</div><div class="lab">今日流水</div></div>
+    <div class="kpi"><div class="num">${d.member.total}</div><div class="lab">会员数</div></div>
+    <div class="kpi"><div class="num">${d.member.repeat_rate}%</div><div class="lab">复购率</div></div>`;
+  $('rptTop').innerHTML = d.top_sales.map(t => `<span class="pill">${t.name} × ${t.qty}</span>`).join('') || '<span class="mut">今天还没开单</span>';
+  $('rptPrep').innerHTML = Object.entries(d.prep_advice).map(([k, v]) =>
+    `<div class="pill" style="font-size:13px">🥬 <b>${k}</b> 备 <b>${v.qty}</b> — ${v.reason}</div>`).join('');
+  const c = d.cashier || {};
+  $('rptPrep').insertAdjacentHTML('beforeend',
+    `<div style="margin-top:8px;font-size:13px">💵 <b>收银汇总</b>：已收 ${c.paid_count || 0} 笔 ¥${c.paid_amount || 0}` +
+    (c.methods || []).map(m => `（${m.method} ¥${m.amount}）`).join('') +
+    ` · 待收款 ${c.unpaid_count || 0} 单 ¥${c.unpaid_amount || 0} <span class="mut f12">— ${c.note || ''}</span></div>`);
+}
+async function loadMembers() {
+  const d = await T2.get('/api/tier2/shop/members');
+  $('memTable').querySelector('tbody').innerHTML = Object.entries(d.members || {}).map(([k, m]) =>
+    `<tr><td>${m.name} <span class="mut f12">(${k})</span></td>
+     <td class="mut">${m.birthday || '—'}${m.age != null ? ' · ' + m.age + '岁' : ''}</td>
+     <td>${m.elder_mode ? '<span class="st 制作中">👴 已自动开启</span>' : '<span class="mut">关</span>'}</td>
+     <td>${m.points}</td><td>${m.visits}</td><td class="mut">${m.last_date}</td><td>${m.birthday_coupon}张</td></tr>`).join('') ||
+    '<tr><td colspan="7" class="mut">暂无会员</td></tr>';
+}
+async function addMember() {
+  const id = $('mId').value.trim(); if (!id) { T2.toast('先填会员标识', 'warn'); return; }
+  const birth = $('mBirth').value;
+  if (!birth) { T2.toast('请填写出生日期（大于60岁自动开启老人友好模式）', 'warn'); return; }
+  const d = await T2.post('/api/tier2/shop/member', { member_id: id, name: $('mName').value, birthday: birth, consent: true });
+  if (d.ok) {
+    T2.toast(d.elder_mode ? `入会成功 · ${d.member.age}岁，已自动开启老人友好模式 👴` : '入会成功（顾客已同意）', 'ok');
+    loadMembers();
+  } else { T2.toast(d.detail || '入会失败', 'bad'); }
+}
+async function runVerify() {
+  $('vout').textContent = '⏳ 正在真实调用底座验收（约15-30秒）…';
+  try {
+    const d = await T2.post('/api/tier2/verify/all', {}, 60000);
+    const c17 = d.checks.filter(c => c.name.startsWith('#17'));
+    T2.renderTest('vbox', c17, '#17 扫码点单智能体');
+    $('vout').textContent = `引擎 ${d.engine.model} · #17 ${c17.filter(c => c.pass).length}/${c17.length} 项通过`;
+  } catch (e) { $('vout').textContent = '验收失败：' + e.message; }
+}
+T2.badge('engBadge'); loadMenu(); loadOrders(); loadReport(); loadMembers();
+</script>
+</body>
+</html>

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>#18 小店经营智能中枢 · 陶仙居</title>
+<link rel="stylesheet" href="order18/common.css">
+<script src="order18/common.js"></script>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">陶仙居 <em>·</em> 经营中枢</div><div class="sep"></div>
+  <div class="sub">#18 店主语音记账与备料建议</div>
+  <div class="spacer"></div><span class="chip" id="engBadge">引擎检测中…</span>
+</div>
+
+<div class="wrap">
+  <div class="page-head">
+    <h1>社区小店经营智能中枢</h1>
+    <p>从「语音记账小工具」升级为「经营决策中枢」：语音交互为入口、经营数据为核心、智能备料为输出。打通 #17 点单、#19 评价、#21 复购、#20 海报，同店同账、数据大脑。</p>
+  </div>
+
+  <div class="grid c2">
+    <a class="card" href="order18/index.html" style="display:block">
+      <h3>🎙 记账首页</h3>
+      <div class="f13 mut">按住说话 · 懂武汉行话 · 快速/明细双模式 · 语音播报 · 拍照小票 · #17 自动入账</div>
+    </a>
+    <a class="card" href="order18/dashboard.html" style="display:block">
+      <h3>📊 经营看板</h3>
+      <div class="f13 mut">7天趋势 · 品类排行 · 成本占比 · 异常预警 · 会员复购 / 差评联动</div>
+    </a>
+    <a class="card" href="order18/prep.html" style="display:block">
+      <h3>🥣 智能备料建议</h3>
+      <div class="f13 mut">五维测算 · 三级方案 · 采购清单 · 活动登记 · 实时动态调整</div>
+    </a>
+    <a class="card" href="order18/reports.html" style="display:block">
+      <h3>📄 日报周报</h3>
+      <div class="f13 mut">流水账 / 看板 / 老板摘要三层 · A4 打印级 PDF · Excel 导出</div>
+    </a>
+    <a class="card" href="order18/ecosystem.html" style="display:block">
+      <h3>🔗 生态闭环</h3>
+      <div class="f13 mut">#17 订单 · #19 评价 · #21 会员 · #20 海报，全链路数据大脑</div>
+    </a>
+    <a class="card" href="order18/guide.html" style="display:block">
+      <h3>📖 一页说明</h3>
+      <div class="f13 mut">技术底座 · 使用流程 · API 说明 · 合规红线 · 一键验收 100 分</div>
+    </a>
+  </div>
+
+  <div class="card mt16">
+    <h3>🛡 底线</h3>
+    <div class="f13 mut" style="line-height:2">
+      ✅ 官方 qwen4-max 文本 + wan2.7-image-pro 图片，无需 ComfyUI。✅ 密钥仅服务端 .env，前端/截图零密钥。<br>
+      ✅ 确定性金额代码算，LLM 只做理解与文案，解析失败不入账。✅ AI 输出标注「仅供参考」，人做最终决策。
+    </div>
+    <div class="row mt12">
+      <a class="btn primary" href="order18/index.html">进入经营中枢 →</a>
+      <a class="btn sm" href="order18/guide.html">查看验收说明</a>
+      <a class="btn sm ghost" href="order17-admin.html">← 店主后台</a>
+    </div>
+  </div>
+</div>
+
+<div class="nav">
+  <a href="order18/index.html"><span class="ico">🎙</span>记账</a>
+  <a href="order18/dashboard.html"><span class="ico">📊</span>看板</a>
+  <a href="order18/prep.html"><span class="ico">🥣</span>备料</a>
+  <a href="order18/reports.html"><span class="ico">📄</span>报表</a>
+  <a href="order18/guide.html"><span class="ico">📖</span>说明</a>
+</div>
+
+<script>
+window.addEventListener('load', () => O18.badge('engBadge'));
+</script>
+</body>
+</html>

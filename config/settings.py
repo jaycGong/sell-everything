@@ -5,13 +5,22 @@ V4.0: 新增多LLM提供商支持 (OpenAI / OpenRouter / DeepSeek / Gemini / 火
 """
 from __future__ import annotations
 
+import os
 from pathlib import Path
+
+from dotenv import load_dotenv
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
+# 关键：显式加载项目 .env 并覆盖进程环境变量。
+# 本机存在被污染的全局环境变量 DEEPSEEK_BASE_URL=https://llm.markyin.com/v1（失效代理，返回 401），
+# 若不覆盖，.env 里的正确配置会被静默劫持，导致所有 LLM 调用失败、比赛现场"真实 AI"卖点失效。
+load_dotenv(PROJECT_ROOT / ".env", override=True)
+
 
 class Settings(BaseSettings):
+    # 优先级：.env > 进程环境变量 > 代码默认值（见上方 load_dotenv override=True）。
     model_config = SettingsConfigDict(
         env_file=".env", env_file_encoding="utf-8", extra="ignore"
     )
@@ -25,6 +34,15 @@ class Settings(BaseSettings):
     deepseek_base_url: str = "https://api.deepseek.com/v1"
     gemini_api_key: str = ""
     anthropic_api_key: str = ""
+    # --- SAIG 比赛 LLM (llm.markyin.com, OpenAI 兼容) ---
+    markyin_api_key: str = ""
+    # 多key池：逗号分隔的多个 API key。单个 key 429/503 熔断时自动轮询切换。
+    # 留空则仅使用 markyin_api_key 单 key。
+    markyin_api_key_pool: str = ""
+    markyin_base_url: str = "https://llm.markyin.com/v1"
+    markyin_fast_model: str = "qwen4-max"
+    markyin_strong_model: str = "qwen4-max"
+    markyin_image_model: str = "wan2.7-image-pro"
     llm_fast_model: str = "gpt-4o-mini"
     llm_strong_model: str = "gpt-4o"
     llm_multimodal_model: str = "gpt-4o"
@@ -56,6 +74,8 @@ class Settings(BaseSettings):
 
     # --- DB ---
     database_url: str = "sqlite+aiosqlite:///./empire.db"
+    # --- 生产底座知识库（PostgreSQL 17 + pgvector 512, 共用服务）---
+    knowledge_db_url: str = ""
 
     # --- Storage ---
     storage_dir: str = str(PROJECT_ROOT / "storage")
@@ -130,6 +150,31 @@ class Settings(BaseSettings):
         return bool(self.deepseek_api_key)
 
     @property
+    def has_markyin(self) -> bool:
+        return bool(self.markyin_api_key) or bool(self.markyin_api_key_pool)
+
+    @property
+    def markyin_key_list(self) -> list[str]:
+        """返回 markyin 可用的所有 API key（去重）。
+
+        优先取 MARKYIN_API_KEY_POOL 逗号分隔列表，再追加 MARKYIN_API_KEY，
+        便于单 key 场景留空 pool 也能工作。
+        """
+        keys: list[str] = []
+        if self.markyin_api_key_pool:
+            keys.extend(k.strip() for k in self.markyin_api_key_pool.split(",") if k.strip())
+        if self.markyin_api_key:
+            keys.append(self.markyin_api_key.strip())
+        # 去重但保持顺序
+        seen = set()
+        result = []
+        for k in keys:
+            if k not in seen:
+                seen.add(k)
+                result.append(k)
+        return result
+
+    @property
     def has_gemini(self) -> bool:
         return bool(self.gemini_api_key)
 
@@ -139,8 +184,10 @@ class Settings(BaseSettings):
 
     @property
     def available_llm_providers(self) -> list[str]:
-        """返回当前可用的LLM提供商。DeepSeek 优先（国内速度更快）。"""
+        """返回当前可用的LLM提供商。SAIG 比赛 markyin 优先，其次 DeepSeek（国内速度更快）。"""
         providers = []
+        if self.has_markyin:
+            providers.append("markyin")
         if self.has_deepseek:
             providers.append("deepseek")
         if self.has_openai:
@@ -177,6 +224,11 @@ class Settings(BaseSettings):
             provider = available[0]
 
         configs = {
+            "markyin": {
+                "api_key": self.markyin_api_key,
+                "base_url": self.markyin_base_url,
+                "models": {"fast": self.markyin_fast_model, "strong": self.markyin_strong_model, "multimodal": self.markyin_fast_model},
+            },
             "openai": {
                 "api_key": self.openai_api_key,
                 "base_url": self.openai_base_url,

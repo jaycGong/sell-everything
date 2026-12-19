@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>明日备料 · 陶仙居小店经营中枢</title>
+<link rel="stylesheet" href="common.css">
+<script src="common.js"></script>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">陶仙居 <em>·</em> 经营中枢</div><div class="sep"></div><div class="sub">#18 智能备料</div>
+  <div class="spacer"></div><span class="chip" id="engBadge">引擎检测中…</span>
+</div>
+
+<div class="wrap">
+  <div class="page-head">
+    <h1>明天备多少，算给你看</h1>
+    <p>五维测算：历史销量 × 时间属性 × 天气 × 周边活动 × 损耗。每条建议都说得出理由，最终你拍板。</p>
+  </div>
+
+  <div class="card card-hero">
+    <img src="assets/img/prep_bowl.png" alt="备料插画" onerror="this.style.display='none'">
+    <div class="body">
+      <div class="row"><h3 style="margin:0">🥣 明日备料建议</h3><div style="flex:1"></div>
+        <span class="chip" id="wxBadge">天气获取中…</span></div>
+      <div class="tier mt12" id="tierBox">
+        <div class="opt" data-t="保守版"><div class="t">保守版</div><div class="n" id="tCon">—</div><div class="d">覆盖80% · 损耗最小</div></div>
+        <div class="opt on" data-t="正常版"><div class="t">正常版</div><div class="n" id="tNorm">—</div><div class="d">覆盖90% · 默认推荐</div></div>
+        <div class="opt" data-t="乐观版"><div class="t">乐观版</div><div class="n" id="tOpt">—</div><div class="d">覆盖95% · 不怕缺货</div></div>
+      </div>
+      <div class="notice info mt12" id="adjustOut">正在测算实时动态调整…</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>📐 五维测算依据 <span class="hint">每条建议透明可核对</span></h3>
+    <div id="reasonOut" class="f13 mut">加载中…</div>
+  </div>
+
+  <div class="card">
+    <h3>🛒 明日采购清单 <span class="hint">勾选已采购 · 自动记忆</span></h3>
+    <div id="shopOut" class="f13">加载中…</div>
+    <div class="row mt12">
+      <button class="btn sm" id="btnResetCheck">重置勾选</button>
+      <span class="f11 mut">清单按当前方案联动：保守 / 正常 / 乐观</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>📅 周边活动登记 <span class="hint">人决策：活动是你最清楚的信息</span></h3>
+    <div class="row">
+      <input type="date" id="evDate" style="width:44%">
+      <input type="text" id="evName" placeholder="如：黎黄陂路市集" style="width:56%">
+    </div>
+    <div class="row mt8">
+      <label class="f12 mut" style="display:flex;align-items:center;gap:6px">客流系数
+        <input type="number" id="evFactor" value="1.35" min="0.5" max="2.5" step="0.05" style="width:82px">
+      </label>
+      <button class="btn sm" id="btnAddEv">登记</button>
+      <button class="btn sm ghost" id="btnClearEv">清空</button>
+    </div>
+    <div class="f11 mut mt8">登记后自动进入备料第五维测算，理由链会写明活动来源。</div>
+  </div>
+
+  <div class="card">
+    <h3>🔗 #17 实时联动</h3>
+    <div class="notice info" id="linkOut">中午销量超预期时，这里会自动提示下午追加备料。</div>
+  </div>
+</div>
+
+<div class="nav">
+  <a href="index.html" data-k="home"><span class="ico">🎙</span>记账</a>
+  <a href="dashboard.html" data-k="dash"><span class="ico">📊</span>看板</a>
+  <a href="prep.html" data-k="prep" class="on"><span class="ico">🥣</span>备料</a>
+  <a href="reports.html" data-k="report"><span class="ico">📄</span>报表</a>
+  <a href="guide.html" data-k="guide"><span class="ico">📖</span>说明</a>
+</div>
+
+<script>
+const { $, esc, money, get, post, toast, nav, pref } = O18;
+let DATA = null, tier = pref.get('tier', '正常版');
+
+function qtyFor(s){
+  if (tier === '保守版') return s.qty_conservative;
+  if (tier === '乐观版') return s.qty_optimistic;
+  return s.qty;
+}
+function renderShop(){
+  if (!DATA) return;
+  const done = pref.get('checked', {});
+  const key = DATA.date_key || new Date().toISOString().slice(0,10);
+  const checked = done[key] || {};
+  $('shopOut').innerHTML = DATA.shopping.map(s => {
+    const id = 'ck_' + s.item;
+    return `<label class="check-item ${checked[s.item]?'done':''}" for="${id}">
+      <input type="checkbox" id="${id}" data-item="${esc(s.item)}" ${checked[s.item]?'checked':''}>
+      <span class="nm">${esc(s.item)} <span class="f11 mut">${s.tip?'· '+esc(s.tip):''}</span></span>
+      <span class="q">${qtyFor(s)} ${esc(s.unit)}</span>
+      <span class="f11 mut">≈${money(s.price)}</span></label>`;
+  }).join('') +
+  `<div class="notice info mt12">预计采购成本约 <b>${money(DATA.shopping.reduce((a,s)=>a+s.price,0))}</b> · ${esc(DATA.disclaimer||'')}</div>`;
+  document.querySelectorAll('#shopOut input[type=checkbox]').forEach(cb => {
+    cb.onchange = () => {
+      const d = pref.get('checked', {}); d[key] = d[key] || {}; d[key][cb.dataset.item] = cb.checked;
+      pref.set('checked', d);
+      cb.closest('.check-item').classList.toggle('done', cb.checked);
+      toast(cb.checked ? '已标记采购：' + cb.dataset.item : '已取消');
+    };
+  });
+}
+function setTier(t){
+  tier = t; pref.set('tier', t);
+  document.querySelectorAll('.opt').forEach(o => o.classList.toggle('on', o.dataset.t === t));
+  renderShop();
+}
+document.querySelectorAll('.opt').forEach(o => o.onclick = () => setTier(o.dataset.t));
+
+async function load(){
+  $('reasonOut').textContent = '⏳ 五维测算中（近7天销量 × 天气 × 活动）…';
+  const d = await get('/api/tier2/ledger/prep', 30000);
+  if (!d || !d.ok){ $('reasonOut').textContent = '测算失败，请稍后重试'; return; }
+  DATA = d; DATA.date_key = new Date().toISOString().slice(0,10);
+  $('tCon').textContent = d.tiers['保守版']; $('tNorm').textContent = d.tiers['正常版']; $('tOpt').textContent = d.tiers['乐观版'];
+  setTier(tier);
+  const real = (d.weather_source||'').indexOf('实时') === 0;
+  $('wxBadge').textContent = (real?'🌐 ':'📦 ') + d.weather + ' · ' + (d.weather_source||'').split('·').pop().trim();
+  $('wxBadge').className = 'chip ' + (real?'ok':'warn');
+  $('reasonOut').innerHTML = (d.reasons||[]).map(r => {
+    const m = r.match(/^【(.+?)】/);
+    return `<div class="reason"><b>${esc(m?m[1]:'依据')}</b> ${esc(r.replace(/^【.+?】/,''))}</div>`;
+  }).join('');
+  if (d.adjust){
+    $('adjustOut').className = 'notice ' + (d.adjust.dir==='up'?'ok':'warn');
+    $('adjustOut').textContent = '⚡ ' + d.adjust.msg;
+  } else {
+    $('adjustOut').className = 'notice info';
+    $('adjustOut').textContent = '当前销量进度正常，暂无需追加/下调（联动 #17 实时订单自动复核）';
+  }
+  $('linkOut').innerHTML = `基准 <b>${d.base}</b> 碗 · 近7日均 ${d.avg7} 碗 · 趋势${esc(d.trend)}。` +
+    (d.adjust ? ' ' + esc(d.adjust.msg) : ' 今日 sales 进度正常。') +
+    `<br><span class="f11 mut">数据来自 <a href="../order17.html">#17 扫码点单</a>已支付订单 + 历史流水，非拍脑袋。</span>`;
+}
+
+$('btnResetCheck').onclick = () => { pref.set('checked', {}); renderShop(); toast('勾选已重置'); };
+$('btnAddEv').onclick = async () => {
+  const date = $('evDate').value, name = $('evName').value.trim(), factor = Number($('evFactor').value)||1.3;
+  if (!date || !name){ toast('请填日期和活动名称'); return; }
+  const d = await post('/api/tier2/ledger/events', {date, name, factor}, 12000);
+  if (d && d.ok){ toast('已登记：' + name); $('evName').value=''; load(); }
+};
+$('btnClearEv').onclick = async () => {
+  const d = await post('/api/tier2/ledger/events', {action:'clear'}, 12000);
+  if (d && d.ok){ toast('活动已清空'); load(); }
+};
+
+window.addEventListener('load', () => {
+  nav('prep'); O18.badge('engBadge');
+  $('evDate').value = new Date(Date.now()+86400000).toISOString().slice(0,10);
+  load();
+});
+</script>
+</body>
+</html>

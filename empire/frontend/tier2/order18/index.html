@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>记账首页 · 陶仙居小店经营中枢</title>
+<link rel="stylesheet" href="common.css">
+<script src="../tier2-common.js"></script>
+<script src="common.js"></script>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">陶仙居 <em>·</em> 经营中枢</div>
+  <div class="sep"></div>
+  <div class="sub">#18 语音记账</div>
+  <div class="spacer"></div>
+  <span class="chip" id="engBadge">引擎检测中…</span>
+  <a class="chip" href="../order18.html">完整版 →</a>
+</div>
+
+<div class="wrap">
+  <div class="page-head">
+    <h1>收工了，说一句就记好</h1>
+    <p>语音为入口 · 数据为核心 · 智能备料为输出。识行话、懂场景，金额由代码逐笔算，AI 只做理解。</p>
+  </div>
+
+  <!-- 今日三数 -->
+  <div class="grid c3">
+    <div class="stat"><div class="k">今日营收</div><div class="v inc num" id="kInc" data-v="0">¥0</div><div class="sub" id="kAuto">自动入账 0 笔</div></div>
+    <div class="stat"><div class="k">今日支出</div><div class="v exp num" id="kExp" data-v="0">¥0</div><div class="sub">语音+进货</div></div>
+    <div class="stat"><div class="k">今日结余</div><div class="v net num" id="kNet" data-v="0">¥0</div><div class="sub">营收 − 支出</div></div>
+  </div>
+
+  <!-- 语音录入 -->
+  <div class="card mt16">
+    <div class="row mb8">
+      <h3 style="margin:0">🎤 按住说话记账</h3>
+      <span class="chip" id="micStatus">就绪</span>
+      <div style="flex:1"></div>
+      <label class="f12 mut" style="display:flex;align-items:center;gap:4px">
+        <input type="checkbox" id="ttsOn" style="width:15px;height:15px"> 语音播报
+      </label>
+    </div>
+    <div class="mic-zone">
+      <button class="mic-btn" id="btnMic" aria-label="按住说话">🎙</button>
+      <div class="wave" id="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="f12 mut" id="micHint">宽时候盲按也行 · 说「今天卖了三十碗炸酱面收六百块」</div>
+    </div>
+    <div class="row mt12">
+      <input type="text" id="voiceText" placeholder="或打字：今天进了20斤面粉，花了80元">
+    </div>
+    <div class="row mt8">
+      <button class="btn primary" id="btnParse">记一笔</button>
+      <button class="btn sm" id="btnQuick" data-mode="quick">快速记账</button>
+      <button class="btn sm" id="btnDetail" data-mode="detail">明细记账</button>
+      <button class="btn sm" id="btnOCR">📷 拍小票</button>
+      <input type="file" id="ocrFile" accept="image/*" style="display:none">
+    </div>
+    <div class="notice info mt12" id="parseOut">等待录入…</div>
+  </div>
+
+  <!-- 最近账目 -->
+  <div class="card">
+    <h3>📋 最近账目 <span class="hint">三源合并 · 来源可追溯</span></h3>
+    <div class="scroll">
+      <table class="tbl" id="tblLedger"><thead><tr><th>时间</th><th>来源</th><th>事项</th><th class="right">金额</th></tr></thead><tbody></tbody></table>
+    </div>
+    <div class="row mt12">
+      <button class="btn sm" id="btnMore">查看更多</button>
+      <span class="f11 mut" id="ledgerCount"></span>
+    </div>
+  </div>
+
+  <!-- 联动 / 摘要 -->
+  <div class="card">
+    <h3>🔗 同店同账</h3>
+    <div class="notice ok" id="linkOut">加载中…</div>
+  </div>
+  <div class="card">
+    <h3>🗣 老板一句话摘要</h3>
+    <div id="summaryOut" class="f13 mut">生成中…</div>
+    <div class="row mt8"><button class="btn sm" id="btnSummary">刷新摘要</button></div>
+  </div>
+</div>
+
+<div class="nav">
+  <a href="index.html" data-k="home" class="on"><span class="ico">🎙</span>记账</a>
+  <a href="dashboard.html" data-k="dash"><span class="ico">📊</span>看板</a>
+  <a href="prep.html" data-k="prep"><span class="ico">🥣</span>备料</a>
+  <a href="reports.html" data-k="report"><span class="ico">📄</span>报表</a>
+  <a href="guide.html" data-k="guide"><span class="ico">📖</span>说明</a>
+</div>
+
+<script>
+const { $, esc, money, toast, get, post, speak, listen, countUp, nav, pref } = O18;
+let mode = 'quick', LATEST = null;
+
+function renderLedger(rows){
+  const tb = $('tblLedger').querySelector('tbody');
+  tb.innerHTML = rows.map(r => {
+    const src = r.source === 'auto' ? '<span class="chip auto">自动</span>'
+              : r.source === 'manual' ? '<span class="chip manual">手记</span>' : '<span class="chip">历史</span>';
+    return `<tr><td class="f12 mut">${esc((r.ts||'').slice(5,16))}</td><td>${src}</td>
+      <td>${esc(r.item)}${r.qty ? ' <span class="f11 mut">'+esc(r.qty)+esc(r.qtyUnit||'')+'</span>' : ''}</td>
+      <td class="right num" style="color:${r.type==='income'?'var(--cinnabar)':'var(--wall)'}">${r.type==='income'?'+':'−'}${money(r.amount)}</td></tr>`;
+  }).join('') || '<tr><td colspan="4" class="mut center">暂无记录</td></tr>';
+}
+
+async function refresh(){
+  const d = await get('/api/tier2/ledger', 12000);
+  if (!d || !d.ok) return;
+  LATEST = d;
+  countUp($('kInc'), d.today_income, '¥');
+  countUp($('kExp'), d.today_expense, '¥');
+  countUp($('kNet'), d.today_income - d.today_expense, '¥');
+  $('kAuto').textContent = '自动入账 ' + d.auto_count + ' 笔';
+  renderLedger(d.recent.slice(0, 10));
+  $('ledgerCount').textContent = '共 ' + (d.counts.history + d.counts.manual + d.counts.auto) + ' 条账目';
+  const n = d.today_auto.length;
+  $('linkOut').className = 'notice ' + (n ? 'ok' : 'info');
+  $('linkOut').innerHTML = n
+    ? `今日 <b>${n}</b> 笔销售（<b>${money(d.auto_amount)}</b>）已从 <a href="../order17.html">#17 扫码点单</a>自动入账——金额=菜单价×数量，代码算、零幻觉，店主不用重复记营业额。`
+    : `今日还没有扫码点单。去 <a href="../order17.html">#17 点单页</a>下一单，回这里看它自动进账。`;
+}
+
+function setMode(m){
+  mode = m;
+  $('btnQuick').className = 'btn sm' + (m==='quick' ? ' primary' : '');
+  $('btnDetail').className = 'btn sm' + (m==='detail' ? ' primary' : '');
+  $('voiceText').placeholder = m==='quick'
+    ? '快速：营收520，支出180（高峰盲记）'
+    : '明细：今天卖了30碗热干面收240元（缺项会追问）';
+}
+
+$('btnMic').onclick = () => {
+  listen({
+    onstart(){ $('btnMic').classList.add('recording'); $('wave').classList.add('live'); $('micStatus').textContent = '聆听中…'; },
+    onend(){ $('btnMic').classList.remove('recording'); $('wave').classList.remove('live'); $('micStatus').textContent = '就绪'; },
+    onresult(txt){ $('voiceText').value = txt; $('micStatus').textContent = '识别完成'; doEntry(); }
+  });
+};
+$('btnParse').onclick = doEntry;
+$('btnQuick').onclick = () => setMode('quick');
+$('btnDetail').onclick = () => setMode('detail');
+
+async function doEntry(){
+  const text = $('voiceText').value.trim();
+  if (!text) { toast('先说一句或输入内容'); return; }
+  $('parseOut').className = 'notice info';
+  $('parseOut').textContent = '⏳ qwen4-max 理解中（失败自动降级规则）…';
+  const d = await post('/api/tier2/ledger/entry', { text }, 35000);
+  if (!d || !d.ok){
+    const pend = (d && d.pending) || [];
+    $('parseOut').className = 'notice warn';
+    $('parseOut').innerHTML = (pend.length
+      ? pend.map(p => '🤔 ' + esc(p.question)).join('<br>')
+      : '🤔 ' + esc((d && d.note) || '没听清，未入账（防错账）')) +
+      '<br><span class="f11 mut">原话：' + esc(text) + ' · 缺金额不编造，补齐后再说一次即可</span>';
+    return;
+  }
+  const lines = (d.entries || []).map(e =>
+    `<div>✅ 已记：<b>${e.type==='income'?'收入':'支出'}</b> ${esc(e.item)} ${e.qty?esc(e.qty)+esc(e.qtyUnit||''):''} <b class="num">${money(e.amount)}</b></div>`).join('');
+  $('parseOut').className = 'notice ok';
+  $('parseOut').innerHTML = lines + `<div class="f11 mut mt8">原话：${esc(text)} · ${d.source==='llm'?'qwen4-max 真实理解':'本地规则兜底'} · 识别错了可手动改（下方账目）</div>`;
+  if (pref.get('tts', false)) speak('已记账：' + (d.entries||[]).map(e => e.item + ' ' + e.amount + '元').join('；'));
+  $('voiceText').value = '';
+  refresh();
+}
+
+$('btnOCR').onclick = () => $('ocrFile').click();
+$('ocrFile').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  $('parseOut').className = 'notice info'; $('parseOut').textContent = '⏳ 识别小票中（qwen4-max 视觉）…';
+  const reader = new FileReader();
+  reader.onload = async () => {
+    const d = await post('/api/tier2/ledger/ocr', { image: reader.result }, 60000);
+    if (!d || !d.ok){ $('parseOut').className='notice warn'; $('parseOut').textContent='小票识别失败，请拍清楚一点或改用文字'; return; }
+    $('parseOut').className = 'notice ok';
+    $('parseOut').innerHTML = '<b>识别到 ' + d.entries.length + ' 条（待你确认入账）：</b><br>' +
+      d.entries.map(x => `${esc(x.item)} ${x.qty||''}${esc(x.unit||'')} ${money(x.amount)}`).join('<br>') +
+      '<br><span class="f11 mut">AI 识别 → 人确认，确认后入账</span>';
+    $('voiceText').value = d.entries.map(x => `${x.item}花了${x.amount}元`).join('，');
+  };
+  reader.readAsDataURL(f);
+};
+
+$('btnMore').onclick = async () => {
+  const d = await get('/api/tier2/ledger', 12000);
+  if (d && d.ok) renderLedger(d.recent);
+};
+
+async function loadSummary(){
+  const d = await get('/api/tier2/ledger/summary', 35000);
+  if (!d || !d.ok) { $('summaryOut').textContent = '摘要生成失败'; return; }
+  $('summaryOut').innerHTML = `<div class="notice ok">${esc(d.digest)}</div>` +
+    `<div class="f13 mt8">💡 ${esc(d.advice)}</div>` +
+    `<div class="f11 mut mt8">${d.source==='llm'?'qwen4-max 生成':'规则兜底'} · ${esc(d.disclaimer||'')}</div>`;
+}
+$('btnSummary').onclick = loadSummary;
+$('ttsOn').checked = pref.get('tts', false);
+$('ttsOn').onchange = e => pref.set('tts', e.target.checked);
+
+window.addEventListener('load', async () => {
+  nav('home'); setMode('quick');
+  $('engBadge').textContent = '● 引擎检测中…';
+  O18.badge('engBadge');
+  // 幂等预载：用 #17 真实链路造今日账基
+  setTimeout(async () => { try { await post('/api/tier2/ledger/demo', {}, 25000); } catch(e){} await refresh(); loadSummary(); }, 250);
+});
+</script>
+</body>
+</html>

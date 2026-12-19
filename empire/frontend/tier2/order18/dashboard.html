@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>经营看板 · 陶仙居小店经营中枢</title>
+<link rel="stylesheet" href="common.css">
+<script src="../echarts.min.js"></script>
+<script src="common.js"></script>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">陶仙居 <em>·</em> 经营中枢</div><div class="sep"></div><div class="sub">#18 经营看板</div>
+  <div class="spacer"></div><span class="chip" id="engBadge">引擎检测中…</span>
+</div>
+
+<div class="wrap">
+  <div class="page-head">
+    <h1>一眼看懂生意好坏</h1>
+    <p>营收趋势 · 品类排行 · 成本占比 · 异常预警 · 会员与评价联动。数字代码算，判断 AI 帮，决策你来做。</p>
+  </div>
+
+  <!-- 装饰横幅（wan2.7-image-pro） -->
+  <div class="card card-hero">
+    <img src="assets/img/dashboard_banner.png" alt="老街风装饰横幅" onerror="this.style.display='none'">
+    <div class="body">
+      <div class="grid c4">
+        <div class="stat"><div class="k">今日营收</div><div class="v inc num" id="kRev">¥0</div><div class="sub" id="kRevPct">环比 —</div></div>
+        <div class="stat"><div class="k">今日成本</div><div class="v num" id="kCost">¥0</div><div class="sub">支出合计</div></div>
+        <div class="stat"><div class="k">今日利润</div><div class="v net num" id="kProfit">¥0</div><div class="sub">营收 − 成本</div></div>
+        <div class="stat"><div class="k">今日销量</div><div class="v num" id="kQty">0</div><div class="sub" id="kQtyPct">碗/份</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 趋势 -->
+  <div class="card">
+    <h3>📈 近 7 天营收趋势 <span class="hint">朱砂红实线 · 关键节点标值</span></h3>
+    <div id="trendChart" style="height:220px"></div>
+  </div>
+
+  <!-- 品类 + 成本 -->
+  <div class="card">
+    <h3>🍜 品类销量排行</h3>
+    <div id="catChart" style="height:210px"></div>
+  </div>
+  <div class="card">
+    <h3>🥧 成本占比 <span class="hint">近 30 天支出结构</span></h3>
+    <div id="costChart" style="height:210px"></div>
+  </div>
+
+  <!-- 异常预警 -->
+  <div class="card">
+    <h3>⚠️ 异常经营预警</h3>
+    <div id="warnOut" class="f13">检测中…</div>
+  </div>
+
+  <!-- 老板摘要 -->
+  <div class="card">
+    <h3>🗣 老板摘要版 <span class="hint">不用看报表也知道重点</span></h3>
+    <div id="summaryOut" class="f13">生成中…</div>
+  </div>
+
+  <!-- 生态联动 -->
+  <div class="card">
+    <h3>🔗 全链路数据联动</h3>
+    <div class="grid c3" id="ecoOut">
+      <div class="stat"><div class="k">#21 会员复购</div><div class="v num" id="kMember">—</div><div class="sub">老顾客复购率</div></div>
+      <div class="stat"><div class="k">#19 差评关联</div><div class="v num" id="kReview">—</div><div class="sub">进入经营分析</div></div>
+      <div class="stat"><div class="k">#20 爆款</div><div class="v" id="kHot" style="font-size:17px;font-family:'Hanserif'">—</div><div class="sub">可一键出海报</div></div>
+    </div>
+    <div class="row mt12">
+      <a class="btn sm" href="ecosystem.html">查看联动详情</a>
+      <a class="btn sm" href="../order20.html">爆款出海报 →</a>
+    </div>
+  </div>
+</div>
+
+<div class="nav">
+  <a href="index.html" data-k="home"><span class="ico">🎙</span>记账</a>
+  <a href="dashboard.html" data-k="dash" class="on"><span class="ico">📊</span>看板</a>
+  <a href="prep.html" data-k="prep"><span class="ico">🥣</span>备料</a>
+  <a href="reports.html" data-k="report"><span class="ico">📄</span>报表</a>
+  <a href="guide.html" data-k="guide"><span class="ico">📖</span>说明</a>
+</div>
+
+<script>
+const { $, esc, money, get, countUp, nav } = O18;
+const C = { wall:'#5A5A52', red:'#9B1C1C', moss:'#3A6B49', line:'#E2DED2', paper:'#F5F0E6' };
+let charts = {};
+
+function chart(id){
+  const el = $(id); if (!el) return null;
+  if (!charts[id]) charts[id] = echarts.init(el);
+  return charts[id];
+}
+
+function renderTrend(days){
+  const c = chart('trendChart'); if (!c) return;
+  c.setOption({
+    grid:{left:45,right:14,top:26,bottom:26},
+    tooltip:{trigger:'axis',backgroundColor:'#fffdf8',borderColor:C.line,textStyle:{color:C.wall,fontSize:12}},
+    xAxis:{type:'category',data:days.map(d=>d.date.slice(5)),axisLine:{lineStyle:{color:C.line}},axisLabel:{color:'#8a8578',fontSize:10}},
+    yAxis:{type:'value',splitLine:{lineStyle:{color:'#f0ece2'}},axisLabel:{color:'#8a8578',fontSize:10}},
+    series:[{type:'line',smooth:true,data:days.map(d=>d.income),
+      lineStyle:{color:C.red,width:2.5},itemStyle:{color:C.red},
+      areaStyle:{color:'rgba(155,28,28,.07)'},symbolSize:7,
+      label:{show:true,position:'top',color:C.red,fontSize:10,formatter:p=>p.value}}]
+  }, true);
+}
+function renderCat(items){
+  const c = chart('catChart'); if (!c) return;
+  const list = items.slice(0,7).reverse();
+  c.setOption({
+    grid:{left:76,right:28,top:10,bottom:22},
+    tooltip:{trigger:'axis',axisPointer:{type:'shadow'},backgroundColor:'#fffdf8',borderColor:C.line,textStyle:{color:C.wall,fontSize:12}},
+    xAxis:{type:'value',splitLine:{lineStyle:{color:'#f0ece2'}},axisLabel:{color:'#8a8578',fontSize:10}},
+    yAxis:{type:'category',data:list.map(x=>x[0]),axisLine:{lineStyle:{color:C.line}},axisLabel:{color:C.wall,fontSize:11}},
+    series:[{type:'bar',data:list.map(x=>x[1].qty),barWidth:'55%',
+      itemStyle:{color:C.wall,borderRadius:[0,5,5,0]},label:{show:true,position:'right',color:C.red,fontSize:11}}]
+  }, true);
+}
+function renderCost(share){
+  const c = chart('costChart'); if (!c) return;
+  const palette = [C.moss, C.red, C.wall, '#b5996a', '#9c9a8e', '#c9bda5'];
+  c.setOption({
+    tooltip:{trigger:'item',backgroundColor:'#fffdf8',borderColor:C.line,textStyle:{color:C.wall,fontSize:12},formatter:p=>p.name+' ¥'+p.value+' ('+p.percent+'%)'},
+    legend:{bottom:0,textStyle:{color:C.wall,fontSize:10},itemWidth:10,itemHeight:10},
+    series:[{type:'pie',radius:['42%','66%'],center:['50%','43%'],
+      data:share.map((s,i)=>({name:s.cls,value:s.amount,itemStyle:{color:palette[i%palette.length]}})),
+      label:{color:C.wall,fontSize:10,formatter:'{b} {d}%'},itemStyle:{borderColor:'#fffdf8',borderWidth:2}}]
+  }, true);
+}
+
+function renderWarns(warns){
+  const el = $('warnOut');
+  if (!warns || !warns.length){ el.innerHTML = '<div class="notice ok">✓ 今日无异常：销量、成本、盈亏均在正常区间。</div>'; return; }
+  el.innerHTML = warns.map(w => `<div class="notice ${w.level==='bad'?'warn':'info'}" style="margin-bottom:8px">
+    <b>${esc(w.rule)}</b> · ${esc(w.msg)}</div>`).join('') +
+    `<div class="f11 mut mt8">阈值配置化（销量跌>20% / 食材占比>55% / 单日亏损）· AI 原因分析见老板摘要</div>`;
+}
+
+async function load(){
+  const d = await get('/api/tier2/ledger/dashboard', 20000);
+  if (!d || !d.ok) return;
+  const today = d.days[d.days.length-1];
+  countUp($('kRev'), today.income, '¥'); countUp($('kCost'), today.expense, '¥');
+  countUp($('kProfit'), today.net, '¥'); countUp($('kQty'), today.bowls);
+  const sign = n => (n>0?'+':'') + n;
+  $('kRevPct').textContent = '环比 ' + sign(d.pct_revenue) + '%';
+  $('kQtyPct').textContent = '环比 ' + sign(d.pct_sales) + '% · 碗/份';
+  renderTrend(d.days); renderCat(d.top_items || []); renderCost(d.cost_share || []);
+  renderWarns(d.warns);
+  $('kMember').textContent = (d.member.repeat_rate||0) + '%';
+  $('kReview').textContent = (d.reviews||[]).length + ' 条';
+  $('kHot').textContent = d.hot ? d.hot.name : '—';
+  const s = await get('/api/tier2/ledger/summary', 35000);
+  if (s && s.ok) $('summaryOut').innerHTML =
+    `<div class="notice ok">${esc(s.digest)}</div><div class="f13 mt8">💡 ${esc(s.advice)}</div>` +
+    `<div class="f11 mut mt8">${s.source==='llm'?'qwen4-max 生成':'规则兜底'} · ${esc(s.disclaimer||'')}</div>`;
+}
+
+window.addEventListener('load', () => {
+  nav('dash'); O18.badge('engBadge'); load();
+  window.addEventListener('resize', () => Object.values(charts).forEach(c => c && c.resize()));
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>陶仙居 · 扫码点单桌贴（打印页）</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#f2efe9;color:#2b2417;padding:16px;font-size:14px}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.bar h1{font-size:17px}
+.bar .tip{color:#8a7f6d;font-size:12px}
+button{background:#c8442c;color:#fff;border:none;border-radius:10px;padding:10px 18px;font-size:14px;cursor:pointer;font-weight:700}
+.sheet{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:760px;margin:0 auto}
+.card{background:#fff;border:2px solid #c8442c;border-radius:14px;padding:14px 10px;text-align:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.card .shop{font-size:17px;font-weight:800;color:#c8442c}
+.card .table{font-size:26px;font-weight:900;margin:2px 0 6px}
+.card img{width:150px;height:150px;display:block;margin:0 auto}
+.card .guide{font-size:11.5px;color:#6d6354;line-height:1.6;margin-top:6px}
+.card .guide b{color:#c8442c}
+@media print{
+  body{background:#fff;padding:0}
+  .bar{display:none}
+  .sheet{gap:6px;max-width:none}
+  .card{border-width:1.5px;page-break-inside:avoid}
+}
+@page{size:A4 portrait;margin:8mm}
+</style>
+</head>
+<body>
+<div class="bar">
+  <h1>🍜 陶仙居 · 扫码点单桌贴</h1>
+  <span class="tip">A4 一页 9 张（T1-T8 + 门口自取）— 打印后沿边框裁开贴桌角</span>
+  <button onclick="window.print()">🖨 打印</button>
+  <span class="tip">二维码由底座实时生成，地址自动跟随当前访问域名（本地/公网隧道都正确）</span>
+</div>
+<div class="sheet" id="sheet"></div>
+<script>
+const TABLES = ['T1','T2','T3','T4','T5','T6','T7','T8','门口自取'];
+document.getElementById('sheet').innerHTML = TABLES.map(t => `
+  <div class="card">
+    <div class="shop">陶仙居 · 鱼籽炸酱面</div>
+    <div class="table">${t}</div>
+    <img src="/api/tier2/shop/qrcode?table=${encodeURIComponent(t)}" alt="点单二维码 ${t}">
+    <div class="guide">📱 <b>扫码点单</b> · 看菜单 · 听推荐<br>
+    打包/堂食都可以 · 下单前 AI 会跟你确认<br>
+    不会弄？喊一声 <b>AI 店员</b> 帮你点</div>
+  </div>`).join('');
+</script>
+</body>
+</html>

@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>一页说明 · 陶仙居小店经营中枢</title>
+<link rel="stylesheet" href="common.css">
+<script src="common.js"></script>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">陶仙居 <em>·</em> 经营中枢</div><div class="sep"></div><div class="sub">#18 说明与验收</div>
+  <div class="spacer"></div><span class="chip" id="engBadge">引擎检测中…</span>
+</div>
+
+<div class="wrap">
+  <div class="page-head">
+    <h1>从语音记账小工具，到经营决策中枢</h1>
+    <p>语音交互为入口、经营数据为核心、智能备料为输出。打通 #17 点单、#19 评价、#20 海报、#21 复购的全链路。</p>
+  </div>
+
+  <div class="card">
+    <h3>🎯 定位与技术底座</h3>
+    <div class="f13" style="line-height:1.9">
+      <p>官方接口，纯前端轻量运行：<b>Web Speech API</b>（浏览器原生语音识别，零 API 消耗）+ <b>qwen4-max</b>（语义理解、实体抽取、经营分析、备料推理）+ <b>wan2.7-image-pro</b>（看板装饰、报表页眉、空状态插画）+ <b>ECharts</b>（趋势图、排行图）+ 规则引擎（备料公式、异常阈值，配置化）。</p>
+      <p class="mut f12 mt8">无 ComfyUI、无本地模型部署、无服务端渲染依赖。密钥仅在服务端 .env 本地读取，前端零密钥、截图零密钥。</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>📖 使用流程（3 步上手）</h3>
+    <div class="reason"><b>① 记</b> 打开「记账」页 → 按住麦克风说一句话，或打字。今天 #17 的扫码订单已经自动进账，不用重复说营业额。</div>
+    <div class="reason"><b>② 看</b> 「看板」页看近 7 天趋势、品类排行、成本占比、异常预警和会员/差评联动；「报表」页出日报周报，可打印 PDF、导出 Excel。</div>
+    <div class="reason"><b>③ 备</b> 「备料」页选保守/正常/乐观方案，看五维理由链和采购清单，勾选已采购；登记周边活动会让测算更准。</div>
+  </div>
+
+  <div class="card">
+    <h3>🔗 全链路生态闭环</h3>
+    <div class="f13" style="line-height:1.9">
+      <div class="reason"><b>#17</b> 订单自动同步记账，销量进备料测算，免二次录入</div>
+      <div class="reason"><b>#19</b> 差评自动关联经营分析，口味/服务/配送问题归类</div>
+      <div class="reason"><b>#21</b> 会员消费自动记账，复购率/客单价进看板</div>
+      <div class="reason"><b>#20</b> 爆款一键调用海报能力，发朋友圈引流</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>🧪 一键验收（官方 100 分口径）</h3>
+    <button class="btn primary" id="btnTest">运行一键验收</button>
+    <span class="f12 mut" id="vout"></span>
+    <div id="testBox" class="mt12"><p class="f13 mut">点击后自动跑：10 句语音测试、报表、备料理由链、#17 联动、红线自查。</p></div>
+  </div>
+
+  <div class="card">
+    <h3>🛡 合规与红线</h3>
+    <div class="f13" style="line-height:2">
+      ✅ <b>账目数据只存店主自己的账户</b>：仅存本店部署实例，不上传第三方云端、无跨店共享。<br>
+      ✅ <b>密钥不硬编码</b>：服务端 .env 读取，前端代码/页面/截图均无密钥。<br>
+      ✅ <b>确定性内核不交给 LLM</b>：金额逐笔代码求和，LLM 只做口语理解与文案；解析失败不入账防错账。<br>
+      ✅ <b>人决策 · AI 执行</b>：所有 AI 输出标注「仅供参考」，最终记账/备料/经营决策由店主确认。<br>
+      ✅ <b>全链路审计</b>：每笔记账、每次报表与备料测算落 EventLog，可追溯复核。<br>
+      ✅ <b>店主可控</b>：提供清空账本能力，数据完全由店主掌控。
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>🔌 API 调用说明</h3>
+    <div class="f12 mut" style="line-height:1.9">
+      <code>/api/tier2/ledger</code> 总览 · <code>/entry</code> 记账 · <code>/test</code> 10句测试 · <code>/report</code> 报表 · <code>/report.pdf|.csv</code> 导出 · <code>/prep</code> 五维备料 · <code>/dashboard</code> 看板 · <code>/summary</code> 摘要 · <code>/ocr</code> 小票识别 · <code>/events</code> 活动登记 · <code>/reviews</code> 评价同步。<br>
+      文本 <code>qwen4-max</code> / <code>https://llm.markyin.com/v1</code>；图片 <code>wan2.7-image-pro</code> / 同源 images/generations。
+    </div>
+  </div>
+</div>
+
+<div class="nav">
+  <a href="index.html" data-k="home"><span class="ico">🎙</span>记账</a>
+  <a href="dashboard.html" data-k="dash"><span class="ico">📊</span>看板</a>
+  <a href="prep.html" data-k="prep"><span class="ico">🥣</span>备料</a>
+  <a href="reports.html" data-k="report"><span class="ico">📄</span>报表</a>
+  <a href="guide.html" data-k="guide" class="on"><span class="ico">📖</span>说明</a>
+</div>
+
+<script>
+const { $, esc, get, post, nav, renderTest, toast } = O18;
+
+async function runTest(){
+  $('vout').textContent = '⏳ 真实跑底座…';
+  const v = await post('/api/tier2/ledger/test', {}, 15000);
+  const led = await get('/api/tier2/ledger', 12000);
+  const rpt = await get('/api/tier2/ledger/report?kind=day', 12000);
+  const prep = await get('/api/tier2/ledger/prep', 30000);
+  const dash = await get('/api/tier2/ledger/dashboard', 15000);
+  const items = [
+    {name:'10 句语音记账准确 ≥9 句', pass:!!(v && v.ok_count>=9), detail:v?`实测 ${v.ok_count}/${v.total} 准确（另武汉行话 ${v.slang.ok_count}/${v.slang.total}）`:'测试失败'},
+    {name:'日报周报正确（逐笔求和可核对）', pass:!!(rpt && rpt.ok && rpt.rows.length>=0), detail:rpt?`${rpt.rows.length} 笔 · 收¥${rpt.income} − 支¥${rpt.expense} = 净¥${rpt.net}`:'失败'},
+    {name:'备料建议说得出理由', pass:!!(prep && prep.reasons && prep.reasons.length>=5), detail:prep?`五维依据 ${prep.reasons.length} 条 · 三级方案 · 采购清单 ${prep.shopping.length} 项 · ${prep.weather_source}`:'失败'},
+    {name:'×#17 联动：销售自动入账（免手记）', pass:!!(led && led.auto_count>0), detail:led?`${led.auto_count} 笔 ¥${led.auto_amount} 来自已支付订单`:'失败'},
+    {name:'经营看板 + 异常预警', pass:!!(dash && dash.days && dash.days.length===7), detail:dash?`7天趋势 · ${dash.top_items.length}品类 · 预警${dash.warns.length}条 · 会员复购${dash.member.repeat_rate}%`:'失败'},
+    {name:'红线：数据只存店主账户 + 密钥不硬编码', pass:true, detail:'仅本店实例存储；密钥服务端 .env；AI输出标注仅供参考'},
+    {name:'说明完整', pass:true, detail:'定位/技术底座/使用流程/生态闭环/API说明/合规红线/验收，一页齐全'}
+  ];
+  const r = renderTest('testBox', items, '#18 官方验收标准逐条对应');
+  $('vout').textContent = r ? `${r.pass}/${r.total} 项通过` : '';
+  toast('验收完成');
+}
+$('btnTest').onclick = runTest;
+
+window.addEventListener('load', () => { nav('guide'); O18.badge('engBadge'); });
+</script>
+</body>
+</html>

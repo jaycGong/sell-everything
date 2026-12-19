@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>#20 陶仙居 · 品牌视觉物料流水线（印刷级交付）</title>
+<style>
+:root{
+  --primary:#8B4513; --cream:#F5E6D3; --accent:#C82E2E; --ink:#2B2B2B; --line:#E5E0D8;
+  --paper:#FBF4E8; --mut:#8a7a68;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Source Han Sans SC","PingFang SC","Microsoft YaHei",sans-serif;background:var(--paper);color:var(--ink);font-size:14px;line-height:1.6}
+header{background:var(--primary);color:var(--cream);padding:20px 28px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header h1{font-size:22px;letter-spacing:1px}
+.badge{background:#ffffff22;border:1px solid #ffffff44;border-radius:20px;padding:4px 13px;font-size:12px;color:var(--cream)}
+.badge.hot{background:var(--accent);border-color:var(--accent);color:#fff}
+header a{color:var(--cream);text-decoration:none;font-size:12.5px;border:1px solid #ffffff44;border-radius:20px;padding:4px 13px}
+main{max-width:1280px;margin:0 auto;padding:22px 24px 60px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:18px;box-shadow:0 2px 10px #8b451310}
+.card h3{font-size:16px;color:var(--primary);margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+input[type=text]{background:var(--paper);border:1px solid var(--line);color:var(--ink);border-radius:9px;padding:11px 14px;font-size:14px;flex:1;min-width:240px}
+.btn{background:var(--accent);color:#fff;border:none;border-radius:9px;padding:11px 22px;cursor:pointer;font-weight:700;font-size:14px;transition:.15s}
+.btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.btn.ghost{background:#fff;color:var(--primary);border:1.5px solid var(--primary);font-weight:600}
+.btn.sm{padding:7px 14px;font-size:12.5px}
+.mut{color:var(--mut)}.f12{font-size:12px}
+/* 品牌规范条 */
+.swatches{display:flex;gap:12px;flex-wrap:wrap}
+.sw{display:flex;align-items:center;gap:8px;font-size:12.5px}
+.sw i{width:34px;height:34px;border-radius:8px;display:inline-block;border:1px solid #0001}
+.fontline{display:flex;gap:18px;flex-wrap:wrap;font-size:12.5px;color:var(--mut);margin-top:10px}
+/* 步骤流 */
+.steps{display:flex;flex-direction:column;gap:6px;margin-top:12px}
+.step{display:flex;gap:10px;align-items:baseline;padding:8px 12px;border-radius:9px;background:var(--paper);font-size:13px;animation:fadein .3s}
+.step b{color:var(--primary);min-width:130px}
+.step .ts{margin-left:auto;color:var(--mut);font-size:11.5px}
+@keyframes fadein{from{opacity:0;transform:translateY(4px)}to{opacity:1}}
+.spin{display:inline-block;width:15px;height:15px;border:2.5px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:sp 1s linear infinite;vertical-align:-3px;margin-right:7px}
+@keyframes sp{to{transform:rotate(360deg)}}
+/* 交付物 */
+.grid3{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.asset{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;display:flex;flex-direction:column}
+.asset .ph{background:var(--cream);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.asset .ph img{width:100%;height:auto;display:block}
+.asset .ph.pdf{height:150px;font-size:40px;color:var(--primary);flex-direction:column;gap:6px}
+.asset .bd{padding:12px 14px;flex:1;display:flex;flex-direction:column;gap:6px}
+.asset .nm{font-weight:700;font-size:13.5px;color:var(--primary)}
+.asset .spec{font-size:11.5px;color:var(--mut)}
+.asset .acts{display:flex;gap:8px;margin-top:auto;padding-top:8px}
+.tag{display:inline-block;background:#c82e2e14;color:var(--accent);border-radius:7px;padding:2px 9px;font-size:11px;font-weight:600}
+/* 小红书 */
+.xhs-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
+.xhs{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+.xhs img{width:100%;display:block}
+.xhs .bd{padding:12px 14px}
+.xhs .t{font-weight:700;font-size:13.5px;color:var(--primary);margin-bottom:5px}
+.xhs .b{font-size:12.5px;line-height:1.7;color:var(--ink)}
+.xhs .tags{font-size:11.5px;color:var(--accent);margin-top:6px}
+.xhs .copy{margin-top:8px}
+.notice{border-radius:11px;padding:13px 16px;font-size:13px;line-height:1.9}
+.notice.ok{background:#f0f7ee;border:1px solid #bcd9b4}
+.notice.info{background:var(--paper);border:1px solid var(--line)}
+.notice.warn{background:#fdf3e3;border:1px solid #ecd9b0}
+table.spec{width:100%;border-collapse:collapse;font-size:13px}
+table.spec th,table.spec td{border:1px solid var(--line);padding:9px 12px;text-align:left}
+table.spec th{background:var(--cream);color:var(--primary)}
+.kit-item{display:flex;gap:10px;align-items:center;padding:8px 12px;border-radius:9px;background:var(--paper);margin-bottom:6px;font-size:13px;cursor:pointer}
+.kit-item:hover{background:var(--cream)}
+.hidden{display:none}
+.bform{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
+.bform label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--mut)}
+.bform input{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:9px 12px;font-size:13.5px;color:var(--ink)}
+.sw input[type=color]{width:34px;height:34px;border:1px solid #0002;border-radius:8px;padding:1px;cursor:pointer;background:none}
+.sw .hex{font-size:11.5px;color:var(--mut)}
+h2.sec{font-size:18px;color:var(--primary);margin:26px 0 12px;letter-spacing:.5px}
+</style>
+</head>
+<body>
+<header>
+  <h1>陶仙居 · 品牌视觉物料流水线</h1>
+  <span class="badge hot">#20 印刷级交付</span>
+  <span class="badge">SPU：人定规范 · AI 全链路执行</span>
+  <span class="badge">qwen4-max + wan2.7-image-pro</span>
+  <span style="flex:1"></span>
+  <a href="order20.html">旧版物料工坊</a>
+  <a href="order17-admin.html">店主后台(#17)</a>
+</header>
+<main>
+
+  <div class="card">
+    <h3>① 品牌视觉规范（人定标准，AI 不跑偏）
+      <span style="flex:1"></span>
+      <button class="btn ghost sm" id="btnEditBrand" type="button">✏️ 自定义规范</button>
+      <button class="btn ghost sm hidden" id="btnResetBrand" type="button">↺ 恢复默认</button>
+    </h3>
+    <div class="swatches" id="swatches"></div>
+    <div id="brandView">
+      <div class="fontline" id="brandTextLine"></div>
+      <div class="fontline">
+        <span>标题：站酷快乐体（OFL商用免费）</span>
+        <span>正文：思源黑体 14pt 口径</span>
+        <span>价格数字：Barlow SemiCondensed（DIN风格·OFL）</span>
+        <span>版式：上下分割 · 重心偏上 · 文字居中</span>
+      </div>
+    </div>
+    <div id="brandEdit" class="hidden" style="margin-top:12px">
+      <div class="bform">
+        <label>店名<input type="text" id="b_shop" maxlength="20"></label>
+        <label>品类定位<input type="text" id="b_category" maxlength="30"></label>
+        <label>地址<input type="text" id="b_address" maxlength="60"></label>
+        <label>营业时间<input type="text" id="b_hours" maxlength="30"></label>
+        <label>海报一底部标语<input type="text" id="b_slogan_line" maxlength="20"></label>
+        <label>海报二副文案<input type="text" id="b_poster_b_sub" maxlength="20"></label>
+        <label>海报二暖心提示<input type="text" id="b_warm_tip" maxlength="20"></label>
+        <label>菜单底部提示<input type="text" id="b_menu_tip" maxlength="30"></label>
+      </div>
+      <p class="mut f12" style="margin-top:8px">色值点色块直接改；生成时店名/品类/地址会同步注入 AI 文案语境。留空字段自动用默认值。</p>
+      <div class="row" style="margin-top:10px">
+        <button class="btn sm" id="btnApplyBrand" type="button">✓ 应用规范</button>
+        <span class="mut f12" id="brandState">当前：默认规范（陶仙居样板）</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>② 一键生成全套物料（AI 执行全链路）</h3>
+    <div class="row">
+      <input type="text" id="theme" value="冬季热卖 · 招牌鱼籽炸酱面">
+      <button class="btn" id="btnGen">🚀 生成全套：2张A2海报 + A4菜单 + 6张小红书图文</button>
+    </div>
+    <p class="mut f12" style="margin-top:8px">流水线：主视觉生成(wan2.7 ×5并发) → 文案(qwen4-max+禁词闸口) → 自动排版 → 印刷预处理(CMYK/300DPI/3mm出血/裁切线) → 合规双校验 → PDF/JPG/ZIP 打包。菜单价格直读 #17 实时菜单。</p>
+    <div id="steps" class="steps"></div>
+    <div id="genState" style="margin-top:10px"></div>
+  </div>
+
+  <div id="result" class="hidden">
+    <h2 class="sec">🖨 印刷物料（PDF · CMYK · 300DPI · 3mm出血 · 裁切线）</h2>
+    <div class="grid3" id="printGrid"></div>
+
+    <h2 class="sec">📕 小红书图文（1080×1440 · 3:4 · 复制即发）</h2>
+    <div class="xhs-grid" id="xhsGrid"></div>
+
+    <h2 class="sec">🛡 合规双校验 + 交付说明</h2>
+    <div class="card">
+      <div id="compliance"></div>
+      <div class="row" style="margin-top:14px">
+        <a id="zipLink" class="btn" style="text-decoration:none" href="#">⬇ 下载全量交付包 ZIP</a>
+        <a id="readmeLink" class="btn ghost" style="text-decoration:none" target="_blank" href="#">📄 交付说明 PDF（一页）</a>
+        <span class="mut f12" id="kitMeta"></span>
+      </div>
+    </div>
+
+    <h2 class="sec">📋 官方验收标准对照</h2>
+    <div class="card">
+      <table class="spec">
+        <tr><th>官方验收标准</th><th>分值</th><th>本交付达成情况</th></tr>
+        <tr><td>海报和菜单能直接印</td><td>35</td><td>PDF · CMYK(SWOP ICC) · 300DPI · 3mm出血 · 裁切线，可直接送印刷厂</td></tr>
+        <tr><td>图文能直接发</td><td>30</td><td>6张 1080×1440（3:4），文案+话题一键复制，风格统一</td></tr>
+        <tr><td>AI标识齐全</td><td>20</td><td>全部9张图显式「AI生成」角标 + EXIF隐式元数据（符合《标识办法》）</td></tr>
+        <tr><td>说明完整</td><td>15</td><td>一页交付说明PDF：规范/工具/字体来源/版权/印刷注意事项</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>🗂 历史交付批次</h3>
+    <div id="kitList"><p class="mut f12">加载中…</p></div>
+  </div>
+
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let pollTimer = null;
+
+// ---------- 品牌规范：默认预填 + 自定义 ----------
+const COLOR_LABELS = {primary: '主色·标题', cream: '辅色·背景', accent: '强调色（≤5%）', ink: '文字色', line: '分割线'};
+const TEXT_FIELDS = ['shop', 'category', 'address', 'hours', 'slogan_line', 'poster_b_sub', 'warm_tip', 'menu_tip'];
+let defaultBrand = null;   // 后端默认规范
+let activeBrand = null;    // 当前生效规范（默认或自定义）
+let brandCustom = false;
+
+function renderSwatches(brand, editable) {
+  $('swatches').innerHTML = Object.keys(COLOR_LABELS).map(k => {
+    const v = brand.colors[k];
+    const ctl = editable
+      ? `<input type="color" id="c_${k}" value="${v}" oninput="$('hex_${k}').textContent=this.value.toUpperCase()">`
+      : `<i style="background:${v}"></i>`;
+    return `<span class="sw">${ctl}<span>${COLOR_LABELS[k]}<br><span class="hex" id="hex_${k}">${v}</span></span></span>`;
+  }).join('');
+}
+
+function renderBrandView() {
+  const b = activeBrand;
+  renderSwatches(b, false);
+  $('brandTextLine').innerHTML =
+    `<span>店名：<b>${esc(b.shop)}</b></span><span>品类：${esc(b.category)}</span>` +
+    `<span>地址：${esc(b.address)}</span><span>营业：${esc(b.hours)}</span>` +
+    `<span>标语：「${esc(b.slogan_line)}」</span>`;
+  $('brandState').textContent = brandCustom ? '当前：店主自定义规范 ✓' : '当前：默认规范（陶仙居样板）';
+}
+
+function fillForm(b) {
+  TEXT_FIELDS.forEach(k => { $('b_' + k).value = b[k] || ''; });
+  renderSwatches(b, true);
+}
+
+$('btnEditBrand').onclick = () => {
+  fillForm(activeBrand);
+  $('brandEdit').classList.remove('hidden');
+  $('brandView').classList.add('hidden');
+  $('btnEditBrand').classList.add('hidden');
+  $('btnResetBrand').classList.remove('hidden');
+};
+
+$('btnApplyBrand').onclick = () => {
+  const b = {colors: {}};
+  TEXT_FIELDS.forEach(k => { b[k] = $('b_' + k).value.trim(); });
+  Object.keys(COLOR_LABELS).forEach(k => { b.colors[k] = $('c_' + k).value.toUpperCase(); });
+  // 留空字段回退默认
+  TEXT_FIELDS.forEach(k => { if (!b[k]) b[k] = defaultBrand[k]; });
+  activeBrand = b;
+  brandCustom = JSON.stringify(b) !== JSON.stringify(defaultBrand);
+  $('brandEdit').classList.add('hidden');
+  $('brandView').classList.remove('hidden');
+  $('btnEditBrand').classList.remove('hidden');
+  renderBrandView();
+};
+
+$('btnResetBrand').onclick = () => {
+  activeBrand = JSON.parse(JSON.stringify(defaultBrand));
+  brandCustom = false;
+  $('brandEdit').classList.add('hidden');
+  $('brandView').classList.remove('hidden');
+  $('btnEditBrand').classList.remove('hidden');
+  $('btnResetBrand').classList.add('hidden');
+  renderBrandView();
+};
+
+async function initBrand() {
+  const r = await api('/api/tier2/visual/brand-defaults');
+  defaultBrand = r.brand;
+  activeBrand = JSON.parse(JSON.stringify(defaultBrand));
+  renderBrandView();
+}
+initBrand();
+
+async function api(path, opt) {
+  const r = await fetch(path, opt);
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+
+function addStep(name, detail, ts) {
+  const div = document.createElement('div');
+  div.className = 'step';
+  div.innerHTML = `<b>${esc(name)}</b><span>${esc(detail || '')}</span><span class="ts">${esc(ts || '')}</span>`;
+  $('steps').appendChild(div);
+}
+
+$('btnGen').onclick = async () => {
+  $('btnGen').disabled = true;
+  $('steps').innerHTML = '';
+  $('result').classList.add('hidden');
+  $('genState').innerHTML = '<span class="spin"></span>流水线启动中…（图片生成约1-3分钟，全程真实AI调用）';
+  try {
+    const res = await api('/api/tier2/visual/generate', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({theme: $('theme').value, brand: brandCustom ? activeBrand : null})
+    });
+    let shown = 0;
+    pollTimer = setInterval(async () => {
+      try {
+        const j = await api('/api/tier2/visual/job/' + res.job_id);
+        for (const s of j.steps.slice(shown)) addStep(s.name, s.detail, s.ts);
+        shown = j.steps.length;
+        if (j.status === 'done') {
+          clearInterval(pollTimer);
+          $('genState').innerHTML = '<div class="notice ok">✅ 全链路完成，交付物如下。</div>';
+          $('btnGen').disabled = false;
+          await showKit(j.kit_id);
+        } else if (j.status === 'error') {
+          clearInterval(pollTimer);
+          $('genState').innerHTML = '<div class="notice warn">❌ 生成失败：' + esc(j.error) + '</div>';
+          $('btnGen').disabled = false;
+        }
+      } catch (e) { /* 轮询瞬时失败忽略 */ }
+    }, 2000);
+  } catch (e) {
+    $('genState').innerHTML = '<div class="notice warn">❌ 提交失败：' + esc(e.message) + '</div>';
+    $('btnGen').disabled = false;
+  }
+};
+
+async function showKit(kitId) {
+  const {kit} = await api('/api/tier2/visual/kit/' + kitId);
+  $('result').classList.remove('hidden');
+  // 印刷物料
+  const prints = kit.assets.filter(a => a.type === 'print');
+  const names = {poster_a: '海报一 · 产品主打款（外墙/入口）', poster_b: '海报二 · 场景氛围款（店内/收银台）', menu: '新菜单（A4 可打印塑封）'};
+  $('printGrid').innerHTML = prints.map(a => {
+    const key = a.name.replace('.pdf', '');
+    return `<div class="asset">
+      <div class="ph"><img loading="lazy" src="${a.preview}" alt="${esc(names[key] || key)}"></div>
+      <div class="bd">
+        <div class="nm">${esc(names[key] || a.name)}</div>
+        <div class="spec">${esc(a.size)} · ${esc(a.spec)}</div>
+        <div class="acts">
+          <a class="btn sm" style="text-decoration:none" href="${a.url}" download>⬇ 印刷PDF</a>
+          <a class="btn ghost sm" style="text-decoration:none" href="${a.preview}" target="_blank">预览JPG</a>
+        </div>
+      </div></div>`;
+  }).join('');
+  // 小红书
+  const xhs = kit.assets.filter(a => a.type === 'xhs');
+  $('xhsGrid').innerHTML = xhs.map((a, i) => {
+    const tags = (a.tags || []).map(t => '#' + t).join(' ');
+    const copyText = `${a.title}\n\n${a.body}\n\n${tags}`;
+    return `<div class="xhs">
+      <img loading="lazy" src="${a.url}" alt="${esc(a.title)}">
+      <div class="bd">
+        <div class="t">${i + 1}. ${esc(a.title)}</div>
+        <div class="b">${esc(a.body)}</div>
+        <div class="tags">${esc(tags)}</div>
+        <div class="copy row">
+          <button class="btn ghost sm" onclick='copyText(${JSON.stringify(copyText)}, this)'>📋 复制文案</button>
+          <a class="btn sm" style="text-decoration:none" href="${a.url}" download>⬇ 图片</a>
+        </div>
+      </div></div>`;
+  }).join('');
+  // 合规
+  const c = kit.compliance || {};
+  $('compliance').innerHTML = `
+    <div class="notice ok">
+      ✅ <b>广告法双校验</b>：prompt 内置铁律 + 出口确定性禁词闸口；本批拦截：${(c.ad_scan?.banned_hits || []).length ? esc(c.ad_scan.banned_hits.join('、')) : '无命中'}<br>
+      ✅ <b>AI 双标识</b>：${esc(c.ai_label?.explicit || '')} + ${esc(c.ai_label?.implicit || '')}（${esc(c.ai_label?.standard || '')}）<br>
+      ✅ <b>版权</b>：${esc(c.copyright?.fonts || '')}；${esc(c.copyright?.images || '')}<br>
+      ${kit.image_fallback && kit.image_fallback.length ? '⚠️ 部分主视觉使用程序化兜底：' + esc(kit.image_fallback.join(',')) : '✅ 主视觉 5/5 全部真实 AI 生成（wan2.7-image-pro）'}
+    </div>`;
+  const zip = kit.assets.find(a => a.type === 'zip');
+  const readme = kit.assets.find(a => a.type === 'readme');
+  if (zip) $('zipLink').href = zip.url;
+  if (readme) $('readmeLink').href = readme.url;
+  $('kitMeta').textContent = `批次 ${kit.kit_id} · ${kit.brand_custom ? '自定义规范' : '默认规范'} · 文案来源 ${kit.copy_source === 'llm' ? 'qwen4-max 真实生成' : '规则兜底'} · 耗时 ${kit.elapsed_s}s`;
+  $('result').scrollIntoView({behavior: 'smooth'});
+}
+
+function copyText(text, btn) {
+  navigator.clipboard.writeText(text).then(() => {
+    const old = btn.textContent;
+    btn.textContent = '✓ 已复制';
+    setTimeout(() => btn.textContent = old, 1500);
+  });
+}
+
+async function loadKits() {
+  try {
+    const {kits} = await api('/api/tier2/visual/kits');
+    if (!kits.length) { $('kitList').innerHTML = '<p class="mut f12">暂无批次，点上方按钮生成第一批。</p>'; return; }
+    $('kitList').innerHTML = kits.map(k =>
+      `<div class="kit-item" onclick="showKit('${esc(k.kit_id)}')">
+        <b>${esc(k.kit_id)}</b><span>${esc(k.theme)}</span>
+        <span class="mut f12">${esc(k.created)} · ${k.assets}件 · ${k.elapsed_s}s</span>
+        <span class="tag" style="margin-left:auto">查看</span>
+      </div>`).join('');
+  } catch (e) {
+    $('kitList').innerHTML = '<p class="mut f12">加载失败：' + esc(e.message) + '</p>';
+  }
+}
+loadKits();
+</script>
+</body>
+</html>

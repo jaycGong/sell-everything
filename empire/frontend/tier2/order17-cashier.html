@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>#17 收银工作台 · 陶仙居鱼籽炸酱面</title>
+<script src="tier2-common.js"></script>
+<style>
+:root{--bg:#0f1923;--card:#18252f;--ink:#e8ecf1;--mut:#7a8fa3;--brand:#00d4aa;--line:#1f3040;--warn:#f39c12;--bad:#e74c3c;--blue:#5dade2}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+header{padding:14px 22px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font-size:19px;color:var(--brand)}
+.badge{background:#00d4aa20;color:var(--brand);border-radius:20px;padding:4px 12px;font-size:12px}
+.mut{color:var(--mut)}.f12{font-size:12px}.okc{color:var(--brand)}.badc{color:var(--bad)}.warnc{color:var(--warn)}
+main{padding:16px 22px;max-width:1200px;margin:0 auto}
+/* 三大入口 */
+.entries{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:12px;margin-bottom:16px}
+.entry{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;cursor:pointer;transition:.15s}
+.entry:hover{border-color:var(--brand)}
+.entry.on{border-color:var(--brand);box-shadow:0 0 0 1px var(--brand)}
+.entry h2{font-size:16px;margin-bottom:4px}
+.entry .big{font-size:15px;color:var(--mut)}
+.entry.hero{background:linear-gradient(135deg,#0e3b31,#123a4a);border-color:var(--brand)}
+.entry.hero h2{font-size:22px;color:var(--brand)}
+.panel{display:none}.panel.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+.card h3{font-size:15px;margin-bottom:10px;color:var(--brand)}
+/* 语音大按钮 */
+.micwrap{text-align:center;padding:8px 0 4px}
+.mic{width:130px;height:130px;border-radius:50%;border:none;background:radial-gradient(circle at 35% 30%,#00f0c0,#00a884);color:#062a22;font-size:44px;cursor:pointer;box-shadow:0 6px 30px #00d4aa40;transition:.15s}
+.mic:active{transform:scale(.96)}
+.mic.rec{background:radial-gradient(circle at 35% 30%,#ff7b6b,#e74c3c);color:#fff;animation:pulse 1s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 #e74c3c80}70%{box-shadow:0 0 0 22px #e74c3c00}100%{box-shadow:0 0 0 0 #e74c3c00}}
+.micstate{margin-top:10px;font-size:14px;color:var(--mut);min-height:20px}
+.vtext{display:flex;gap:8px;margin-top:12px}
+.vtext input{flex:1;background:#0f1923;border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:12px 14px;font-size:15px}
+.btn{background:var(--brand);color:#0f1923;border:none;border-radius:10px;padding:11px 18px;cursor:pointer;font-weight:700;font-size:14px}
+.btn.ghost{background:#131e28;color:var(--brand);border:1px solid var(--line)}
+.btn.warn{background:var(--warn);color:#1c1206}
+.btn.bad{background:var(--bad);color:#fff}
+.btn:disabled{opacity:.5;cursor:wait}
+.chip{display:inline-block;background:#131e28;border:1px solid var(--line);color:var(--mut);border-radius:16px;padding:5px 12px;font-size:12px;margin:3px 4px 0 0;cursor:pointer}
+.chip:hover{color:var(--brand);border-color:var(--brand)}
+.result{margin-top:14px;background:#131e28;border:1px dashed var(--brand);border-radius:12px;padding:14px;display:none}
+.result .oid{font-size:20px;font-weight:800;color:var(--brand)}
+.result .bc{margin-top:8px;background:#0e2a22;border-radius:10px;padding:10px 12px;font-size:14px;color:#aef3e2}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:12px;overflow:hidden}
+th,td{padding:9px 11px;text-align:left;border-bottom:1px solid var(--line);font-size:13px}
+th{color:var(--mut);font-weight:normal;background:#131e28}
+.st{border-radius:8px;padding:2px 10px;font-size:12px;white-space:nowrap}
+.st.待支付{background:#8e44ad25;color:#9b59b6}
+.st.待接单{background:#f39c1230;color:var(--warn)}
+.st.制作中{background:#3498db30;color:var(--blue)}
+.st.已完成{background:#00d4aa30;color:var(--brand)}
+.st.已退单{background:#e74c3c25;color:var(--bad)}
+button.act{background:var(--brand);color:#0f1923;border:none;border-radius:8px;padding:5px 10px;cursor:pointer;font-size:12px;font-weight:700;margin:1px 2px 1px 0}
+button.act.r{background:var(--bad);color:#fff}
+button.act.g{background:var(--warn);color:#1c1206}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.kpi .num{font-size:26px;font-weight:800;color:var(--brand)}
+.kpi .lab{font-size:12px;color:var(--mut);margin-top:2px}
+.kpi.bad .num{color:var(--bad)}
+.row-bad{background:#e74c3c18}
+.row-bad td{color:#ff9d92}
+.kitchen{background:#0a141c;border:2px solid var(--blue);border-radius:12px;padding:14px;margin-bottom:14px}
+.kitchen h3{color:var(--blue);font-size:15px;margin-bottom:8px}
+.korder{display:flex;gap:10px;align-items:center;padding:8px 10px;border-bottom:1px dashed #1f3040;font-size:14px}
+.korder .no{font-size:17px;font-weight:800;color:var(--blue);min-width:74px}
+.recon td,.recon th{font-size:13px}
+select,input[type=number]{background:#0f1923;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px}
+@media(max-width:860px){.entries{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>💰 陶仙居 · 收银工作台</h1><span class="badge" id="engBadge">🔄</span>
+  <span class="mut f12">录单变快 · 喊单去掉 · 改单变简 · 对账变短 —— 收银只做：<b style="color:var(--brand)">确认异常 + 服务顾客</b></span>
+  <span style="margin-left:auto;display:flex;gap:8px;align-items:center">
+    <button class="btn ghost" id="bcBtn" onclick="toggleBc()">🔊 自动播报：开</button>
+    <a class="btn ghost" style="text-decoration:none" href="/static/tier2/order17-admin.html">🏪 店主后台</a>
+  </span>
+</header>
+<main>
+  <div class="entries">
+    <div class="entry hero on" id="e-voice" onclick="go('voice')">
+      <h2>🎤 ① 语音录单</h2>
+      <div class="big">说一句「一碗鱼籽炸酱面，打包，多辣」→ 3 秒出一单，自动发后厨</div>
+    </div>
+    <div class="entry" id="e-orders" onclick="go('orders')">
+      <h2>📋 ② 订单处理</h2>
+      <div class="big">当前订单 · 异常一键处理（<span id="excCnt" class="warnc">0</span> 笔待关注）</div>
+    </div>
+    <div class="entry" id="e-day" onclick="go('day')">
+      <h2>🧾 ③ 一键对账</h2>
+      <div class="big">下班点一下出日报 · 账实不符自动标红</div>
+    </div>
+  </div>
+
+  <!-- ① 语音录单 -->
+  <section id="p-voice" class="panel on">
+    <div class="card">
+      <div class="micwrap">
+        <button class="mic" id="micBtn" onclick="micToggle()">🎤</button>
+        <div class="micstate" id="micState">点大按钮开始说话（或直接在下面打字）</div>
+      </div>
+      <div class="vtext">
+        <input id="vInput" placeholder="例：一碗鱼籽炸酱面，打包，多辣，现金" onkeydown="if(event.key==='Enter')voiceOrder()">
+        <button class="btn" id="vBtn" onclick="voiceOrder()">⚡ 生成订单</button>
+      </div>
+      <div style="margin-top:8px">
+        <span class="chip" onclick="fillV('一碗鱼籽炸酱面，打包，多辣')">一碗鱼籽炸酱面，打包，多辣</span>
+        <span class="chip" onclick="fillV('两碗老北京炸酱面，堂食，加个卤蛋')">两碗老北京炸酱面，堂食，加个卤蛋</span>
+        <span class="chip" onclick="fillV('一碗番茄鸡蛋面煮软一点，一杯酸梅汤，支付宝')">番茄鸡蛋面煮软+酸梅汤，支付宝</span>
+      </div>
+      <div class="result" id="vResult"></div>
+    </div>
+    <div class="kitchen">
+      <h3>🖥 后厨屏（同步显示 · 订单确认后自动语音播报，不用收银喊单）</h3>
+      <div id="kitchenList"><span class="mut">等第一单…</span></div>
+    </div>
+  </section>
+
+  <!-- ② 订单处理 -->
+  <section id="p-orders" class="panel">
+    <div class="card">
+      <h3>⚡ 异常一键处理 —— 点一下，或直接说</h3>
+      <div class="vtext" style="margin-top:0">
+        <input id="cmdInput" placeholder="例：3号退单 / 5号加卤蛋 / 赠1号一杯酸梅汤（原因：老顾客）" onkeydown="if(event.key==='Enter')sendCmd()">
+        <button class="btn warn" id="cmdBtn" onclick="sendCmd()">一键处理</button>
+        <button class="btn ghost" id="cmdMic" onclick="cmdMicToggle()">🎤</button>
+      </div>
+      <div class="f12 mut" style="margin-top:6px">AI 自动：调整订单 → 修改金额 → 记录原因 → 同步后厨（每笔都进审计与日结异常明细）</div>
+    </div>
+    <div class="card">
+      <h3>当前订单（4 秒自动刷新 · 每单可直接退/加/赠）</h3>
+      <table id="ordTable"><thead><tr><th>订单号</th><th>取餐号</th><th>时间</th><th>内容</th><th>堂/包</th><th>金额</th><th>状态</th><th>一键操作</th></tr></thead><tbody></tbody></table>
+    </div>
+    <div class="card">
+      <h3>今日异常记录（退单/赠单/改单 · 自动记录原因）</h3>
+      <table id="excTable"><thead><tr><th>时间</th><th>订单</th><th>操作</th><th>金额变化</th><th>原因</th></tr></thead><tbody></tbody></table>
+    </div>
+  </section>
+
+  <!-- ③ 一键对账 -->
+  <section id="p-day" class="panel">
+    <div class="card" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+      <button class="btn" style="font-size:16px;padding:14px 26px" id="dayBtn" onclick="dayEnd()">🧾 一键日结 · 出今日对账表</button>
+      <span class="mut f12">总营收 / 微信·支付宝·现金分类 / 退赠改异常明细 / 应收实收核对 —— 30 分钟对账 → 3 分钟</span>
+    </div>
+    <div id="dayOut"></div>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let BC_ON = localStorage.getItem('t2_bc') !== '0';
+let ORDERS = [], EXCEPTIONS = [];
+function go(name) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('on'));
+  $('p-' + name).classList.add('on');
+  document.querySelectorAll('.entry').forEach(e => e.classList.remove('on'));
+  $('e-' + name).classList.add('on');
+  if (name === 'orders') loadOrders();
+}
+function toggleBc() {
+  BC_ON = !BC_ON; localStorage.setItem('t2_bc', BC_ON ? '1' : '0');
+  $('bcBtn').textContent = '🔊 自动播报：' + (BC_ON ? '开' : '关');
+}
+$('bcBtn').textContent = '🔊 自动播报：' + (BC_ON ? '开' : '关');
+function speak(text) {
+  if (!BC_ON || !window.speechSynthesis) return;
+  try {
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'zh-CN'; u.rate = 1.05; u.volume = 1;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  } catch (e) {}
+}
+
+/* ---------- ① 语音录单（Web Speech API + 文本兜底） ---------- */
+function fillV(t) { $('vInput').value = t; voiceOrder(); }
+function makeRec(onText, onState) {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return null;
+  const r = new SR();
+  r.lang = 'zh-CN'; r.interimResults = true; r.continuous = false;
+  r.onresult = e => {
+    let fin = '', all = '';
+    for (const res of e.results) { all += res[0].transcript; if (res.isFinal) fin += res[0].transcript; }
+    onState(all);
+    if (fin) onText(fin);
+  };
+  r.onerror = e => onState('识别出错(' + e.error + ')，可直接打字输入', true);
+  r.onend = () => onState('', true);
+  return r;
+}
+let REC = null, RECV_ON = false;
+function micToggle() {
+  if (RECV_ON) { if (REC) REC.stop(); return; }
+  REC = makeRec(
+    t => { $('vInput').value = t; voiceOrder(); },
+    (txt, ended) => {
+      if (ended) { RECV_ON = false; $('micBtn').classList.remove('rec'); $('micState').textContent = '点大按钮开始说话（或直接在下面打字）'; }
+      else if (txt) $('micState').textContent = '🎧 ' + txt;
+    });
+  if (!REC) { $('micState').textContent = '此浏览器不支持语音识别（建议 Chrome/Edge），直接打字一样 3 秒一单'; $('vInput').focus(); return; }
+  RECV_ON = true; $('micBtn').classList.add('rec'); $('micState').textContent = '🔴 正在听…请说：一碗鱼籽炸酱面，打包，多辣';
+  try { REC.start(); } catch (e) {}
+}
+async function voiceOrder() {
+  const text = $('vInput').value.trim();
+  if (!text) { T2.toast('先说或写一句，例：一碗鱼籽炸酱面，打包，多辣', 'warn'); return; }
+  const btn = $('vBtn'); btn.disabled = true; btn.textContent = 'AI 解析中…';
+  const box = $('vResult'); box.style.display = 'block';
+  box.innerHTML = '<span class="mut">⏳ 识别菜品/口味 → 代码算钱 → 生成订单 → 同步后厨…</span>';
+  try {
+    const d = await T2.post('/api/tier2/shop/cashier/voice-order', { text }, 40000);
+    if (!d.ok) { box.innerHTML = '<span class="badc">❌ ' + (d.detail || '录单失败') + '</span>'; return; }
+    const o = d.order;
+    box.innerHTML = `
+      <div><span class="oid">${o.id}</span> <span class="mut">${o.dine}${o.table_no ? ' · 桌' + o.table_no : ''}</span>
+        <b style="float:right;font-size:20px;color:var(--brand)">¥${o.amount}</b></div>
+      <div style="margin-top:6px">${o.items.map(l => `${l.name} × ${l.qty}（¥${l.price * l.qty}）`).join('，')}${o.note ? ' · 备注：' + o.note : ''}</div>
+      <div class="f12 mut" style="margin-top:4px">解析引擎：${d.source === 'llm' ? '🟢 真实 LLM' : '🟡 本地规则'} · 金额代码算与菜单一致 · ${d.paid ? '已入账（' + o.pay_method + '）取餐号 <b class="okc">' + o.pickup_no + '</b>' : '待支付'}</div>
+      <div class="bc">📢 已自动播报后厨：「${d.broadcast}」</div>`;
+    speak(d.broadcast);
+    $('vInput').value = '';
+    loadOrders();
+    T2.toast(`${o.id} 已生成 ¥${o.amount}，后厨屏已同步`, 'ok');
+  } catch (e) { box.innerHTML = '<span class="badc">网络异常：' + (e.message || '') + '</span>'; }
+  btn.disabled = false; btn.textContent = '⚡ 生成订单';
+}
+
+/* ---------- ② 订单处理 + 异常一键 ---------- */
+let CMDREC = null, CMDREC_ON = false;
+function cmdMicToggle() {
+  if (CMDREC_ON) { if (CMDREC) CMDREC.stop(); return; }
+  CMDREC = makeRec(
+    t => { $('cmdInput').value = t; sendCmd(); },
+    (txt, ended) => { if (ended) { CMDREC_ON = false; $('cmdMic').textContent = '🎤'; } else if (txt) $('cmdInput').value = txt; });
+  if (!CMDREC) { T2.toast('此浏览器不支持语音识别，直接打字指令即可', 'warn'); return; }
+  CMDREC_ON = true; $('cmdMic').textContent = '🔴';
+  try { CMDREC.start(); } catch (e) {}
+}
+async function sendCmd(text) {
+  text = text || $('cmdInput').value.trim();
+  if (!text) { T2.toast('说或写指令，例：3号退单 / 5号加卤蛋 / 赠1号一杯酸梅汤', 'warn'); return; }
+  const btn = $('cmdBtn'); btn.disabled = true; btn.textContent = '处理中…';
+  try {
+    const d = await T2.post('/api/tier2/shop/cashier/command', { text }, 40000);
+    if (!d.ok) { T2.toast(d.detail || '处理失败', 'bad'); return; }
+    T2.toast(d.hint, 'ok');
+    speak(d.broadcast);
+    $('cmdInput').value = '';
+    loadOrders();
+  } catch (e) { T2.toast('网络异常：' + (e.message || ''), 'bad'); }
+  btn.disabled = false; btn.textContent = '一键处理';
+}
+function quickCmd(oid, action) {
+  const no = oid.replace(/^\D+/, '');
+  if (action === 'refund') {
+    const reason = prompt(`退单 ${oid} —— 填一句原因（自动记录进日结）：`, '顾客取消');
+    if (reason === null) return;
+    sendCmd(`${no}号退单 原因：${reason || '顾客取消'}`);
+  } else if (action === 'gift') {
+    const dish = prompt(`赠送给 ${oid} —— 赠什么菜？`, '卤蛋');
+    if (!dish) return;
+    sendCmd(`赠${no}号一份${dish} 原因：老顾客回馈`);
+  } else {
+    const dish = prompt(`给 ${oid} 加菜 —— 加什么？`, '卤蛋');
+    if (!dish) return;
+    sendCmd(`${no}号加${dish}`);
+  }
+}
+async function loadOrders() {
+  try {
+    const d = await T2.get('/api/tier2/shop/orders');
+    ORDERS = d.orders || [];
+  } catch (e) { return; }
+  const tb = $('ordTable').querySelector('tbody');
+  tb.innerHTML = ORDERS.map(o => `<tr>
+    <td><b>${o.id}</b>${o.channel ? '<div class="f12 warnc">🎤 ' + o.channel + '</div>' : ''}</td>
+    <td>${o.pickup_no ? '<b class="okc">' + o.pickup_no + '</b>' : '<span class="mut">—</span>'}</td>
+    <td class="mut">${o.ts.slice(11, 19)}</td>
+    <td>${o.items.map(l => `${l.name}×${l.qty}`).join('，')}${o.note ? '<div class="f12 mut">' + o.note + '</div>' : ''}</td>
+    <td>${o.dine}</td><td><b>¥${o.amount}</b></td>
+    <td><span class="st ${o.status}">${o.status}</span></td>
+    <td>${o.status !== '已退单' ? `
+      <button class="act" onclick="quickCmd('${o.id}','add')">＋加菜</button>
+      <button class="act g" onclick="quickCmd('${o.id}','gift')">🎁赠</button>
+      <button class="act r" onclick="quickCmd('${o.id}','refund')">退单</button>` : '已退'}</td>
+  </tr>`).join('') || '<tr><td colspan="8" class="mut">暂无订单 — 去①语音录单说一句试试</td></tr>';
+  // 后厨屏：进行中的单
+  const act = ORDERS.filter(o => ['待接单', '制作中'].includes(o.status)).slice(0, 8);
+  $('kitchenList').innerHTML = act.length ? act.map(o => `
+    <div class="korder"><span class="no">${o.pickup_no || o.id}</span>
+      <span>${o.items.map(l => `${l.name}×${l.qty}`).join('，')}</span>
+      <span class="warnc">${o.dine}${o.note ? ' · ' + o.note : ''}</span>
+      <span class="st ${o.status}" style="margin-left:auto">${o.status}</span></div>`).join('')
+    : '<span class="mut">后厨暂无进行中的单</span>';
+  loadExc();
+}
+async function loadExc() {
+  try {
+    const d = await T2.post('/api/tier2/shop/cashier/day-end', {}, 15000);
+    EXCEPTIONS = d.exceptions || [];
+  } catch (e) { return; }
+  $('excCnt').textContent = EXCEPTIONS.length;
+  const names = { refund: '退单', add: '加菜', gift: '赠送' };
+  $('excTable').querySelector('tbody').innerHTML = EXCEPTIONS.slice().reverse().map(e => `<tr>
+    <td class="mut">${e.ts.slice(11, 19)}</td><td><b>${e.order_id}</b></td>
+    <td>${names[e.action] || e.action}</td>
+    <td>¥${e.amount_before} → ¥${e.amount_after}${e.refund_amount ? ' <span class="badc">退¥' + e.refund_amount + '</span>' : ''}</td>
+    <td class="mut">${e.reason}</td></tr>`).join('') || '<tr><td colspan="5" class="mut">今天还没有异常处理记录</td></tr>';
+}
+
+/* ---------- ③ 一键日结 ---------- */
+async function dayEnd() {
+  const btn = $('dayBtn'); btn.disabled = true; btn.textContent = '⏳ 正在汇总核对…';
+  try {
+    const d = await T2.post('/api/tier2/shop/cashier/day-end', {}, 20000);
+    if (!d.ok) { T2.toast('日结失败', 'bad'); return; }
+    renderDay(d);
+    T2.toast('日报已生成 · ' + d.reconcile.verdict, d.reconcile.mismatch ? 'bad' : 'ok');
+  } catch (e) { T2.toast('网络异常：' + (e.message || ''), 'bad'); }
+  btn.disabled = false; btn.textContent = '🧾 一键日结 · 出今日对账表';
+}
+function renderDay(d) {
+  const s = d.summary, r = d.reconcile;
+  const names = { refund: '退单', add: '加菜', gift: '赠送' };
+  $('dayOut').innerHTML = `
+    <div class="kpis">
+      <div class="kpi"><div class="num">¥${s.revenue}</div><div class="lab">今日总营收（已支付未退单）</div></div>
+      <div class="kpi"><div class="num">${s.paid_count}<span style="font-size:14px">/${s.orders}</span></div><div class="lab">已收笔数 / 总订单</div></div>
+      <div class="kpi ${s.refund_total ? 'bad' : ''}"><div class="num">¥${s.refund_total}</div><div class="lab">退单金额</div></div>
+      <div class="kpi"><div class="num">¥${s.gift_total}</div><div class="lab">赠送免收</div></div>
+    </div>
+    <div class="card"><h3>💳 分渠道应收实收核对 —— ${r.mismatch ? '<span class="badc">账实不符，已标红</span>' : r.pending_cash ? '<span class="warnc">现金待实点</span>' : '<span class="okc">账实相符</span>'}</h3>
+      <table class="recon"><thead><tr><th>渠道</th><th>应收（系统流水）</th><th>实收</th><th>核对</th><th>说明</th></tr></thead><tbody>
+      ${r.checks.map(c => `<tr class="${c.ok === false ? 'row-bad' : ''}">
+        <td><b>${c.method}</b></td><td>¥${c.due}</td>
+        <td>${c.method === '现金'
+          ? `<input type="number" id="cashIn" style="width:110px" placeholder="钱箱实点" value="${c.actual != null ? c.actual : ''}" onchange="recountCash()">`
+          : '¥' + c.actual}</td>
+        <td>${c.ok === true ? '<span class="okc">✅ 相符</span>' : c.ok === false ? '<span class="badc"><b>❌ 不符</b></span>' : '<span class="warnc">待实点</span>'}</td>
+        <td class="mut">${c.note}</td></tr>`).join('')}
+      </tbody></table>
+      <div class="f12 mut" style="margin-top:8px">现金：数完钱箱填实点金额自动核对；电子渠道按支付流水入账。待收款 ${s.unpaid_count} 单 ¥${s.unpaid_amount}（顾客未付，不计营收）。</div>
+    </div>
+    <div class="card"><h3>⚠️ 异常明细（退单 / 赠单 / 改单 · ${d.exceptions.length} 笔，全部有原因可追溯）</h3>
+      <table><thead><tr><th>时间</th><th>订单</th><th>操作</th><th>金额变化</th><th>原因</th><th>解析</th></tr></thead><tbody>
+      ${d.exceptions.slice().reverse().map(e => `<tr>
+        <td class="mut">${e.ts.slice(11, 19)}</td><td><b>${e.order_id}</b></td>
+        <td>${names[e.action] || e.action}</td>
+        <td>¥${e.amount_before} → ¥${e.amount_after}${e.refund_amount ? ' <span class="badc">退¥' + e.refund_amount + '</span>' : ''}</td>
+        <td class="mut">${e.reason}</td><td class="f12 mut">${e.source}</td></tr>`).join('') || '<tr><td colspan="6" class="mut">今天无异常，账很干净</td></tr>'}
+      </tbody></table>
+      ${d.refunded_orders.length ? '<div class="f12 mut" style="margin-top:8px">退单原路退回：' + d.refunded_orders.map(o => `${o.id} ¥${o.amount}（${o.method}·${o.reason}）`).join('；') + '</div>' : ''}
+    </div>
+    <div class="f12 mut">生成时间 ${d.date} · ${d.elapsed_hint} · 全部金额代码计算，审计已落库</div>`;
+}
+async function recountCash() {
+  const v = $('cashIn').value;
+  if (v === '') return;
+  const d = await T2.post('/api/tier2/shop/cashier/day-end', { cash_counted: parseFloat(v) }, 15000);
+  if (d.ok) { renderDay(d); T2.toast('现金核对：' + d.reconcile.verdict, d.reconcile.mismatch ? 'bad' : 'ok'); }
+}
+
+T2.badge('engBadge'); loadOrders();
+setInterval(() => { loadOrders(); }, 4000);
+</script>
+</body>
+</html>

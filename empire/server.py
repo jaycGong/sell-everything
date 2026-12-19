@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 
 import uvicorn
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
@@ -90,6 +91,7 @@ async def startup() -> None:
 
 
 _scheduler: AsyncIOScheduler | None = None
+_story_warm_task = None  # 持强引用防预热任务被 GC 回收
 
 
 async def _record_revenue_snapshot() -> None:
@@ -109,6 +111,15 @@ async def _record_revenue_snapshot() -> None:
 async def _on_startup():
     global _scheduler
     await startup()
+    # #23 导览文稿启动补热：看门狗重启进程后自动续跑缺失文稿，无需人工重触发
+    global _story_warm_task
+    from empire.store.story_guide import autostart_warm
+    _story_warm_task = asyncio.create_task(autostart_warm())
+    # 多项目并行验收实例：EMPIRE_LITE=1 时不启动后台调度（采集/建队列/营销定时），
+    # 避免与 8000 主实例重复执行定时任务、争夺 LLM/发布额度。
+    if os.getenv("EMPIRE_LITE") == "1":
+        log.info("EMPIRE_LITE=1: background schedulers disabled (validation instance)")
+        return
     _scheduler = AsyncIOScheduler()
     setup_intel_scheduler(_scheduler)
     # Also schedule periodic build queue processing
@@ -264,4 +275,5 @@ def run(host: str = "0.0.0.0", port: int = 8000) -> None:
 
 
 if __name__ == "__main__":
-    run()
+    # 多项目并行时可用 EMPIRE_PORT 指定端口，避免 8000 冲突
+    run(port=int(os.getenv("EMPIRE_PORT", "8000")))

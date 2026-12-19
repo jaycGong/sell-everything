@@ -13,7 +13,7 @@ from datetime import datetime, timezone
 from typing import AsyncIterator, Optional
 
 from sqlalchemy import (
-    JSON, DateTime, Enum, Float, Integer, String, Text, ForeignKey, Index, select,
+    JSON, Boolean, DateTime, Enum, Float, Integer, String, Text, ForeignKey, Index, select,
 )
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
@@ -95,6 +95,15 @@ async def init_db() -> None:
             await conn.execute(__import__("sqlalchemy").text("PRAGMA journal_mode=WAL"))
     # Run migrations in a separate sync connection (SQLite ALTER TABLE)
     await _run_migrations()
+    # PostgreSQL 增量列迁移（幂等）
+    if "postgresql" in settings.database_url:
+        try:
+            from sqlalchemy import text as _sa_text
+            async with engine.begin() as conn:
+                await conn.execute(_sa_text(
+                    "ALTER TABLE opc_stores ADD COLUMN IF NOT EXISTS admin_key VARCHAR(40) DEFAULT ''"))
+        except Exception as e:
+            log.warning("PG migration opc_stores.admin_key failed: %s", e)
 
 
 async def _run_migrations() -> None:
@@ -1243,6 +1252,7 @@ class OPCStore(Base):
     raw_input: Mapped[list] = mapped_column(JSON, default=list)            # 原始三句话
     knowledge_base: Mapped[dict] = mapped_column(JSON, default=dict)       # 店铺知识库（客服用）
     accent_color: Mapped[str] = mapped_column(String(20), default="#c0392b")  # 主题色
+    admin_key: Mapped[str] = mapped_column(String(40), default="")  # 店主管理口令（明文，市集小店场景够用）
     status: Mapped[str] = mapped_column(String(20), default="live", index=True)  # live|draft
     created_at: Mapped[datetime] = mapped_column(DateTime, default=_utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=_utcnow, onupdate=_utcnow)
@@ -1261,7 +1271,37 @@ class OPCStoreProduct(Base):
     stock: Mapped[str] = mapped_column(String(50), default="待确认")
     highlights: Mapped[list] = mapped_column(JSON, default=list)       # 商品亮点
     image_prompt: Mapped[str] = mapped_column(Text, default="")        # 图生图 prompt
+    cover_image_url: Mapped[str] = mapped_column(Text, default="")      # 封面图 URL（底座 text_to_image 生成）
     sort_order: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=_utcnow)
+
+
+class OPCMarketingAsset(Base):
+    """OPC 店铺营销素材（#30 超预期：开店即营销）。"""
+    __tablename__ = "opc_marketing_assets"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    store_id: Mapped[int] = mapped_column(ForeignKey("opc_stores.id"), index=True)
+    platform: Mapped[str] = mapped_column(String(30))       # xiaohongshu / wechat_moments / douyin
+    asset_type: Mapped[str] = mapped_column(String(30))      # graphic / copy / short_video_hook
+    title: Mapped[str] = mapped_column(String(200), default="")
+    copy_text: Mapped[str] = mapped_column(Text, default="")
+    image_url: Mapped[str] = mapped_column(Text, default="")
+    hashtags: Mapped[list] = mapped_column(JSON, default=list)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=_utcnow)
+
+
+class OPCFeedback(Base):
+    """OPC 店铺访客留言/反馈（#30 超预期：客户反馈回流）。"""
+    __tablename__ = "opc_feedbacks"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    store_id: Mapped[int] = mapped_column(ForeignKey("opc_stores.id"), index=True)
+    visitor_name: Mapped[str] = mapped_column(String(100), default="匿名")
+    message: Mapped[str] = mapped_column(Text)
+    sentiment: Mapped[str] = mapped_column(String(20), default="neutral")  # positive/neutral/negative
+    category: Mapped[str] = mapped_column(String(50), default="general")  # product/service/price/other
     created_at: Mapped[datetime] = mapped_column(DateTime, default=_utcnow)
 
 
@@ -1306,3 +1346,69 @@ class EnterpriseDiagnosis(Base):
     started_at: Mapped[datetime] = mapped_column(DateTime, default=_utcnow)
     completed_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=_utcnow)
+
+
+class TimeCapsule(Base):
+    """Mark印时间胶囊会话与成品（SAIG #33）。"""
+    __tablename__ = "time_capsules"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    session_id: Mapped[str] = mapped_column(String(40), unique=True, index=True)
+    # 公开访问 slug（封存后才启用；私密模式下仅持完整链接可访问）
+    slug: Mapped[str] = mapped_column(String(60), unique=True, index=True)
+    serial_no: Mapped[str] = mapped_column(String(40), default="")  # 封存编号 MARK-2026-XXXXXX
+
+    # 引导对话历史 [{"role":"ai"/"user","text":"..."}]
+    history: Mapped[list] = mapped_column(JSON, default=list)
+
+    # 内容（AI 只做润色，raw_* 永久保留用户原话）
+    raw_answers: Mapped[list] = mapped_column(JSON, default=list)   # [{"q":"...","a":"..."}]
+    letter: Mapped[str] = mapped_column(Text, default="")           # 润色后正文（分段 \n\n）
+    raw_letter: Mapped[str] = mapped_column(Text, default="")       # 润色前拼接稿（可一键还原）
+    secret_code: Mapped[str] = mapped_column(String(300), default="")  # 底部小暗号
+    title: Mapped[str] = mapped_column(String(120), default="")
+
+    # 视觉
+    theme: Mapped[str] = mapped_column(String(20), default="paper")   # paper/film/space
+    cover_style: Mapped[str] = mapped_column(String(20), default="minimal")  # minimal/film/space/sketch
+    cover_image_url: Mapped[str] = mapped_column(String(500), default="")
+    cover_prompt: Mapped[str] = mapped_column(Text, default="")
+
+    # 时间锚点
+    years: Mapped[int] = mapped_column(Integer, default=10)
+    sealed_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    open_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+
+    # 隐私（默认私密；is_public=true 才生成公开分享）
+    is_public: Mapped[bool] = mapped_column(Boolean, default=False)
+    # 跨场景来源：""/#32巴公房子/#30市集 等
+    scene: Mapped[str] = mapped_column(String(40), default="")
+
+    status: Mapped[str] = mapped_column(String(20), default="chatting", index=True)
+    # chatting → preview → sealed → deleted
+
+    # ── V2 时空对话式升级 ──
+    # 记忆锚点 [{"type":"人物/地点/时间/物品/情绪","text":"...","quote":"原文片段"}]
+    anchors: Mapped[list] = mapped_column(JSON, default=list)
+    # 四风格叙事 {"letter":"书信体","diary":"日记体","poem":"诗化体","raw":"口语体"}
+    styles: Mapped[dict] = mapped_column(JSON, default=dict)
+    active_style: Mapped[str] = mapped_column(String(20), default="letter")
+    # 情绪基调：warm温暖 / regret遗憾 / passion热血 / relief释然
+    mood: Mapped[str] = mapped_column(String(20), default="warm")
+    # 十年后的AI回信（与来信同胶囊封存）
+    reply_letter: Mapped[str] = mapped_column(Text, default="")
+    # 封存寄语（LLM专属生成，每次不同）
+    seal_words: Mapped[str] = mapped_column(String(300), default="")
+    # 时空密码（6位数字；空=不设密码；存哈希）
+    passcode_hash: Mapped[str] = mapped_column(String(80), default="")
+    # 匿名胶囊墙：用户主动选择公开片段
+    wall_excerpt: Mapped[str] = mapped_column(String(200), default="")
+    wall_likes: Mapped[int] = mapped_column(Integer, default=0)
+    on_wall: Mapped[bool] = mapped_column(Boolean, default=False)
+    # 个人时间轴归属（浏览器匿名 owner token，不收集身份）
+    owner_token: Mapped[str] = mapped_column(String(40), default="", index=True)
+    # 年度温柔提醒日期 MM-DD（空=不提醒）
+    remind_mmdd: Mapped[str] = mapped_column(String(5), default="")
+
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=_utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=_utcnow, onupdate=_utcnow)

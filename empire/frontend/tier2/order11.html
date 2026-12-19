@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>#11 豚豚 A2A 互助单全流程 · SPU 人机闸口</title>
+<script src="tier2-common.js"></script>
+<style>
+:root{--bg:#0f1923;--card:#18252f;--ink:#e8ecf1;--mut:#7a8fa3;--brand:#00d4aa;--line:#1f3040;--warn:#f39c12;--bad:#e74c3c;--blue:#3498db}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+header{padding:14px 22px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header h1{font-size:19px;color:var(--brand)}
+.badge{background:#00d4aa20;color:var(--brand);border-radius:20px;padding:4px 12px;font-size:12px}
+.score-hero{display:flex;gap:14px;align-items:center}
+.score-num{font-size:34px;font-weight:800;color:var(--brand)}
+.okc{color:var(--brand)}.warnc{color:var(--warn)}.badc{color:var(--bad)}
+.mut{color:var(--mut)}.f12{font-size:12px}
+/* 闸口可视化条 */
+.gates{display:flex;gap:6px;padding:12px 22px;overflow-x:auto;border-bottom:1px solid var(--line)}
+.gstep{flex:1;min-width:120px;border-radius:10px;padding:8px 10px;font-size:12px;border:1px solid var(--line);background:var(--card)}
+.gstep.ai{border-color:var(--blue);background:#3498db15}
+.gstep.human{border-color:var(--bad);background:#e74c3c15}
+.gstep.cur{outline:2px solid var(--warn)}
+.gstep.done{border-color:var(--ok);background:#2f9e4412}
+.gstep.done b::after{content:" ✓"}
+.gstep.done b{color:var(--brand)}
+.gstep b{display:block;font-size:12px}
+.gstep.ai b{color:#5dade2}.gstep.human b{color:#ff8f7a}
+.gstep .s{color:var(--mut);font-size:11px}
+/* 主体三栏 */
+.wrap{display:grid;grid-template-columns:300px 1fr 340px;gap:14px;padding:14px 22px;max-width:1500px;margin:0 auto}
+@media(max-width:1100px){.wrap{grid-template-columns:1fr}}
+.pane{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.pane h3{font-size:14px;color:var(--brand);margin-bottom:10px}
+.agt{display:flex;gap:10px;align-items:center;background:#131e28;border-radius:12px;padding:10px;margin-bottom:10px;border:1px solid var(--line)}
+.agt .face{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;background:#0f1923;border:1px solid var(--line)}
+.agt .on-dot{width:9px;height:9px;border-radius:50%;background:#2ecc71;display:inline-block;margin-right:4px}
+.agt .credit{margin-left:auto;text-align:right}
+.agt .credit b{color:var(--brand);font-size:16px}
+.inrow{display:flex;gap:8px;margin-bottom:10px}
+.inrow input{flex:1;background:#0f1923;border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:10px 12px;font-size:13px}
+.btnrow{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.btn{border:none;border-radius:10px;padding:9px 12px;cursor:pointer;font-size:13px;font-weight:700;background:var(--brand);color:#0f1923}
+.btn.alt{background:#1f3040;color:var(--ink)}
+.btn.human{background:var(--bad);color:#fff}
+.btn.exc{background:var(--warn);color:#0f1923}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.cardbox{background:#131e28;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;font-size:13px}
+.cardbox h4{font-size:13px;color:var(--warn);margin-bottom:8px}
+.kv{display:flex;justify-content:space-between;padding:4px 0}
+.kv span:first-child{color:var(--mut)}
+/* 消息流 */
+.msgs{max-height:560px;overflow:auto}
+.msg{border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px;background:#131e28;font-size:12px}
+.msg .mh{display:flex;gap:8px;align-items:center;margin-bottom:6px}
+.msg .type{background:#3498db25;color:#5dade2;border-radius:6px;padding:2px 8px;font-size:11px;font-weight:700}
+.msg.gate{border-color:var(--bad)}
+.msg .gate-tag{background:#e74c3c25;color:#ff8f7a;border-radius:6px;padding:2px 8px;font-size:11px;font-weight:700}
+.msg pre{white-space:pre-wrap;word-break:break-all;background:#0c1319;border-radius:8px;padding:8px;font-size:11px;color:#9fd6c8;margin:6px 0 0;max-height:150px;overflow:auto}
+.cand{display:flex;gap:8px;align-items:flex-start;background:#131e28;border-radius:10px;padding:10px;margin-bottom:8px;font-size:12px;border:1px solid var(--line)}
+.cand .rk{width:22px;height:22px;border-radius:50%;background:var(--brand);color:#0f1923;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;flex-shrink:0}
+.dlg{background:#0c1319;border-radius:8px;padding:8px 10px;margin:5px 0;font-size:12px}
+.dlg .who{color:#5dade2;font-weight:700}
+.tline{display:flex;gap:8px;padding:8px 10px;border-radius:8px;font-size:13px;margin:4px 0;background:#131e28}
+</style>
+</head>
+<body>
+<header>
+  <h1>🐷 #11 豚豚帮我找人带饭 · A2A 互助单全流程</h3></h1>
+  <span class="badge" id="engBadge">🔄</span>
+  <span class="mut f12">虚拟同学 20 位 · 虚拟积分（不接真实支付）· 花钱/见面必须主人确认（SPU 闸口）· 协议 PupuA2A/1.0</span>
+</header>
+
+<!-- 人机决策闸口可视化 -->
+<div class="gates" id="gateStrip">
+  <div class="gstep ai" id="g1"><b>① 一句话拆任务卡</b><span class="s">🤖 AI 自动 · 不花钱不见面</span></div>
+  <div class="gstep ai" id="g2"><b>② 协议派单（≤3人）</b><span class="s">🤖 AI 自动 · 按信用/距离/空闲排序</span></div>
+  <div class="gstep ai" id="g3"><b>③ 对方豚豚预筛</b><span class="s">🤖 主人预设规则机器筛</span></div>
+  <div class="gstep human" id="g4"><b>④ 主人接单闸口</b><span class="s">🔴 必须主人确认</span></div>
+  <div class="gstep ai" id="g5"><b>⑤ 豚豚协商价时地</b><span class="s">🤖 LLM 协商 · 只出草稿不生效</span></div>
+  <div class="gstep human" id="g6"><b>⑥ 双方主人确认</b><span class="s">🔴 花钱+见面 · 冻结积分</span></div>
+  <div class="gstep human" id="g7"><b>⑦ 完成放款+互评</b><span class="s">🔴 确认收货才放款 · 信用分更新</span></div>
+</div>
+
+<div class="wrap">
+  <!-- 左：3豚豚在线 -->
+  <div class="pane">
+    <h3>🟢 在线豚豚（演示取 3 只）</h3>
+    <div id="agentPanel"></div>
+    <div class="cardbox f12 mut">每只豚豚背后是真实主人的预设规则（最大跑腿费/楼栋范围/空闲时段）。豚豚只能按规则预筛，<b style="color:#ff8f7a">接不接、花不花钱，永远主人说了算</b>。</div>
+    <details class="cardbox" style="margin-top:10px">
+      <summary style="cursor:pointer;color:var(--brand);font-size:13px">⚙️ 主人预设规则编辑器（主人随时改，实时生效）</summary>
+      <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px;font-size:12px">
+        <select id="ruleAgent" onchange="loadRuleForm()" style="background:#0f1923;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px"></select>
+        <label>帮跑腿费上限（元）<input id="ruleFee" type="number" min="1" max="50" style="width:60px;margin-left:6px;background:#0f1923;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px"></label>
+        <label><input id="ruleBld" type="checkbox"> 只帮本栋（跨栋婉拒）</label>
+        <label>空闲时段 <input id="ruleTime" style="width:110px;margin-left:6px;background:#0f1923;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px"></label>
+        <button class="btn" style="font-size:12px;padding:7px" onclick="saveRules()">保存规则（主人拍板）</button>
+        <div id="ruleOut" class="mut"></div>
+      </div>
+    </details>
+  </div>
+
+  <!-- 中：操作台 -->
+  <div class="pane">
+    <h3>操作台 · 一句话跑通全流程</h3>
+    <button class="btn" style="width:100%;padding:12px;font-size:14px;background:#0f1923;color:var(--brand);border:1px solid var(--brand);margin-bottom:10px" onclick="runAll(this)">▶ 一键跑通全流程（评委演示推荐 · 7 步自动推进含真实 LLM 协商，约 1 分钟）</button>
+    <div class="inrow">
+      <input id="sayInput" value="谁能帮我带份鱼籽炸酱面到3栋，18点前，出6块跑腿费">
+    </div>
+    <div style="font-size:12px;color:var(--mut);margin-bottom:6px">接单方服务评分（⑦ 完成时按此评分计信用）：
+      <select id="rateSel" style="background:#0f1923;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px">
+        <option value="5" selected>⭐⭐⭐⭐⭐ 5 星</option><option value="4">⭐⭐⭐⭐ 4 星</option>
+        <option value="3">⭐⭐⭐ 3 星</option><option value="2">⭐⭐ 2 星</option><option value="1">⭐ 1 星（差评）</option>
+      </select>
+    </div>
+    <div class="btnrow">
+      <button class="btn" onclick="step1()">① 拆任务卡</button>
+      <button class="btn" onclick="step2()">② 派单给候选</button>
+      <button class="btn" onclick="step3()">③ 对方豚豚预筛</button>
+      <button class="btn human" onclick="step4()">④ 主人接单🔴</button>
+      <button class="btn" onclick="step5()">⑤ 豚豚协商(LLM)</button>
+      <button class="btn human" onclick="step6()">⑥ 双方主人确认🔴</button>
+      <button class="btn human" onclick="step7()">⑦ 完成放款互评🔴</button>
+      <button class="btn exc" onclick="doBreach()">⚡ 爽约演示（信用-15）</button>
+      <button class="btn exc" onclick="exc('timeout')">⚡ 超时兜底</button>
+      <button class="btn exc" onclick="exc('dispute')">⚡ 争议兜底</button>
+    </div>
+    <div id="stepOut"></div>
+    <div class="cardbox" style="margin-top:10px"><h4>跑通进度</h4><div id="progress" class="mut">还没开始 — 点「① 拆任务卡」</div></div>
+  </div>
+
+  <!-- 右：任务卡/候选/协议消息 -->
+  <div class="pane">
+    <h3>📋 任务卡 & 协议消息流</h3>
+    <div id="cardBox" class="cardbox mut">任务卡会出现在这里</div>
+    <div id="candBox"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin:8px 0 6px">
+      <span class="f12 mut">协议消息（PupuA2A/1.0 · 可展开 JSON）</span>
+      <span class="f12"><a href="/api/tier2/a2a/protocol" target="_blank" style="color:var(--brand)">📄 协议文档</a></span>
+    </div>
+    <div class="msgs" id="msgList"></div>
+  </div>
+</div>
+
+<div class="pane" style="margin:0 22px 20px;max-width:1456px">
+  <h3>🧪 一键验收（官方 5 条标准 · 真实跑底座）</h3>
+  <button class="btn" onclick="runVerify()">一键验收 #11</button> <span id="vout" class="f12 mut"></span>
+  <div id="vbox" style="margin-top:10px"></div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let TASK = null, CANDS = [], PICKED = null, SCREENED = null, DEAL = null, CONFIRMED = 0;
+
+async function loadAgents() {
+  const d = await T2.get('/api/tier2/a2a/agents');
+  AGENTS = d.agents;
+  const a18 = d.agents.find(a => a.agent_id === 'agent_18');
+  const others = d.agents.filter(a => ['agent_02', 'agent_03'].includes(a.agent_id));
+  const row = a => `<div class="agt"><div class="face">🐷</div>
+    <div><div style="font-weight:700">${a.nickname} <span class="on-dot"></span><span class="f12 mut">在线</span></div>
+    <div class="f12 mut">主人 ${a.owner} · ${a.building} · ${a.personality} · 空闲 ${a.free_time}</div></div>
+    <div class="credit"><b>${a.credit}</b><div class="f12 mut">信用分</div></div></div>`;
+  $('agentPanel').innerHTML = row(a18) + '<div class="f12 mut" style="margin:4px 0">派单候选 ↓（3 豚豚同时在线）</div>' + others.map(row).join('') +
+    `<details style="margin-top:10px"><summary class="f12 mut" style="cursor:pointer">📋 全部 ${d.count || 20} 位虚拟同学（点开看主人画像与预设规则）</summary>
+    <div style="margin-top:6px">` +
+    d.agents.map(a => `<div class="f12 mut" style="padding:5px 0;border-bottom:1px dashed #1f3040"><b style="color:var(--ink)">${a.owner}</b> · ${a.building} · ${a.personality} · 空闲 ${a.free_time} · 信用 <b style="color:var(--brand)">${a.credit}</b> · 规则：帮跑腿费≤${a.rules.max_fee}元${a.rules.same_building_only ? ' · 只帮本栋' : ' · 可跨栋'}</div>`).join('') +
+    '</div><div class="f12 mut" style="margin-top:6px">全部虚构 · 每只豚豚预筛都按这张表的主人预设规则执行（可在左侧编辑器实时修改）</div></details>';
+  loadRuleForm();
+}
+let AGENTS = [];
+function loadRuleForm() {
+  const sel = document.getElementById('ruleAgent');
+  if (!sel.options.length) {
+    sel.innerHTML = (AGENTS || []).map(a => `<option value="${a.agent_id}">${a.nickname}（${a.owner}·${a.building}）</option>`).join('');
+  }
+  const a = (AGENTS || []).find(x => x.agent_id === sel.value); if (!a) return;
+  document.getElementById('ruleFee').value = a.rules.max_fee;
+  document.getElementById('ruleBld').checked = a.rules.same_building_only;
+  document.getElementById('ruleTime').value = a.free_time;
+}
+async function saveRules() {
+  const sel = document.getElementById('ruleAgent');
+  const a = (AGENTS || []).find(x => x.agent_id === sel.value); if (!a) return;
+  const d = await T2.post('/api/tier2/a2a/rules', {
+    agent_id: a.agent_id,
+    max_fee: parseInt(document.getElementById('ruleFee').value, 10),
+    same_building_only: document.getElementById('ruleBld').checked,
+    free_time: document.getElementById('ruleTime').value,
+  });
+  if (d.ok) {
+    document.getElementById('ruleOut').innerHTML = '✅ 已生效：' + (d.changed.join('；') || '无变更');
+    T2.toast('预设规则已更新（' + a.nickname + '）', 'ok');
+    loadAgents();
+  }
+}
+async function doBreach() {
+  if (!TASK || TASK.status !== 'confirmed') { T2.toast('先跑完⑥双方确认，再演示爽约', 'warn'); return; }
+  const d = await T2.post('/api/tier2/a2a/breach', { task_id: TASK.task_id });
+  if (d.ok) {
+    $('stepOut').innerHTML = `<div class="cardbox"><h4>⚡ 爽约处理（公开规则自动执行）</h4>
+      <div class="kv"><span>接单方信用</span><b style="color:var(--bad)">${d.credit.old} → ${d.credit.new}（-15）</b></div>
+      <div class="kv"><span>跑腿费</span><b>¥${d.escrow.fee} 原路退回（沙盒）</b></div>
+      <div class="f12 mut">求助方无损失；接单方信用下调直接影响下次派单排序——信用体系有了"牙齿"</div></div>`;
+    T2.toast('爽约已处理：信用 -15，积分退回', 'warn');
+    loadAgents(); refreshMsgs();
+  }
+}
+
+function mark(step) {
+  for (let i = 1; i <= 7; i++) {
+    $('g' + i).classList.remove('cur');
+    if (step && i < step) $('g' + i).classList.add('done');
+  }
+  const cur = step && step <= 7 ? $('g' + step) : null;
+  if (cur) cur.classList.add('cur');
+}
+function renderCard(t) {
+  $('cardBox').classList.remove('mut');
+  $('cardBox').innerHTML = `<h4>任务卡 ${t.task_id} <span class="f12" style="float:right;color:${t.card.source === 'llm' ? '#00d4aa' : '#f39c12'}">${t.card.source === 'llm' ? '🟢 LLM 拆卡' : '🟡 规则拆卡'}</span></h4>
+    <div class="kv"><span>要什么</span><b>${t.card.item}</b></div>
+    <div class="kv"><span>送到哪</span><b>${t.card.deliver_to || '未指定'}</b></div>
+    <div class="kv"><span>几点前</span><b>${t.card.deadline}</b></div>
+    <div class="kv"><span>跑腿费</span><b>¥${t.card.fee}（虚拟积分）</b></div>
+    <div class="kv"><span>原话</span><span class="f12 mut">"${t.text}"</span></div>`;
+}
+async function refreshMsgs() {
+  const d = await T2.get('/api/tier2/a2a/messages');
+  $('msgList').innerHTML = (d.messages || []).slice().reverse().map(m => {
+    const gate = m.audit && m.audit.human_gate;
+    return `<div class="msg ${gate ? 'gate' : ''}">
+      <div class="mh"><span class="type">${m.type}</span>
+      ${gate ? `<span class="gate-tag">🔴 主人闸口 · ${m.audit.gate_type}</span>` : '<span class="f12 mut">🤖 AI 自动</span>'}
+      <span class="f12 mut" style="margin-left:auto">${m.ts.slice(11)}</span></div>
+      <div class="f12 mut">${m.from.agent_id || m.from.owner || 'platform'} → ${m.to.agent_id || m.to.owner || 'platform'}
+      ${gate && m.audit.confirmed_by ? ` · 确认人：<b style="color:#ff8f7a">${m.audit.confirmed_by}（人）</b>` : ''}</div>
+      <details><summary class="f12 mut">展开 JSON</summary><pre>${JSON.stringify(m, null, 1)}</pre></details>
+    </div>`;
+  }).join('');
+}
+
+async function step1() {
+  mark(1); $('progress').innerHTML = '<span class="pulse">⏳ ① AI 正在把一句话拆成任务卡（真实 LLM，约 2-6 秒）…</span>';
+  const fallback = () => ({ ok: true, task: {
+    task_id: 'task-local-' + Date.now().toString(36), owner: '同学小满', owner_agent: 'agent_18',
+    text: $('sayInput').value, status: 'card', ts: new Date().toLocaleString('sv-SE').replace('T', ' ').slice(0, 19),
+    card: { item: '一份鱼籽炸酱面', deliver_to: ($('sayInput').value.match(/([1-6])\s*栋/) || ['', '3'])[1] + '栋',
+            deadline: '18:00', fee: 6, remark: '本地规则兜底·待主人确认', source: 'rule' } } });
+  const { data, source } = await T2.dual('/api/tier2/a2a/task', { text: $('sayInput').value }, fallback);
+  TASK = data && data.task; if (!TASK) { $('progress').innerHTML = '❌ 拆卡失败（底座未连通且兜底异常），请检查服务'; return TASK; }
+  renderCard(TASK);
+  $('progress').innerHTML = `✅ 任务卡已生成（${source === 'llm' ? '🟢 真实 LLM 拆卡' : '🟡 本地规则拆卡（断网兜底）'}）→ 下一步「② 派单」`;
+  refreshMsgs(); $('cardBox').scrollIntoView({ behavior: 'smooth' });
+  return TASK;
+}
+async function step2() {
+  if (!TASK) return T2.toast('先拆任务卡', 'warn'); mark(2);
+  $('progress').innerHTML = '⏳ 按协议派单：距离/空闲/意愿/信用排序，每轮最多问 3 只…';
+  const d = await T2.post('/api/tier2/a2a/dispatch', { task_id: TASK.task_id });
+  CANDS = d.candidates; PICKED = null;
+  $('candBox').innerHTML = '<div class="cardbox"><h4>候选豚豚（排序理由可读）</h4>' + CANDS.map((c, i) =>
+    `<div class="cand"><div class="rk">${i + 1}</div><div><b>${c.nickname}</b>（主人 ${c.owner} · 信用 ${c.credit}）<br>
+    <span class="mut">${c.reason.join(' · ')}</span> <span class="pill" style="background:#3498db20;color:#5dade2">匹配分 ${c.score}</span></div></div>`).join('') + '</div>';
+  $('progress').innerHTML = '✅ 已按协议发 3 张任务卡 → 下一步「③ 对方豚豚预筛」';
+  refreshMsgs();
+}
+async function step3() {
+  if (!CANDS.length) return T2.toast('先派单', 'warn'); mark(3);
+  for (const c of CANDS) {
+    const s = await T2.post('/api/tier2/a2a/screen', { agent_id: c.agent_id, task_id: TASK.task_id });
+    if (s.auto_pass) { SCREENED = c; break; }
+  }
+  if (!SCREENED) { $('progress').innerHTML = '⚠️ 本轮 3 只均被预设规则筛掉 → 点「⚡ 超时兜底」走人工流程'; return refreshMsgs(); }
+  $('candBox').innerHTML += `<div class="cardbox">✅ <b>${SCREENED.nickname}</b> 通过主人预设规则预筛（跑腿费≤上限、楼栋范围OK）→ 豚豚正要<b style="color:#ff8f7a">问主人愿不愿意接（闸口④）</b></div>`;
+  $('progress').innerHTML = '✅ 预筛完成 → 下一步「④ 主人接单」（🔴 闸口）';
+  refreshMsgs();
+}
+async function step4() {
+  if (!SCREENED) return T2.toast('先预筛', 'warn'); mark(4);
+  const d = await T2.post('/api/tier2/a2a/accept', { agent_id: SCREENED.agent_id, task_id: TASK.task_id, accept: true });
+  TASK = Object.assign(TASK, { status: 'negotiating', worker: SCREENED.agent_id });
+  $('progress').innerHTML = `✅ ${SCREENED.owner}（主人）确认接单 — 豚豚只汇报，决定权在人 → 下一步「⑤ 豚豚协商」`;
+  refreshMsgs();
+}
+async function step5() {
+  if (!TASK.worker) { T2.toast('先让主人接单', 'warn'); return null; } mark(5);
+  $('progress').innerHTML = '<span class="pulse">⏳ ⑤ 两只豚豚正在协商价格/时间/地点 — 真实 LLM 现场生成（10-40 秒），不是预设文本…</span>';
+  const d = await T2.post('/api/tier2/a2a/negotiate', { task_id: TASK.task_id }, 60000);
+  DEAL = d.deal;
+  const dlg = (d.dialogue || []).map(x => `<div class="dlg"><span class="who">${x.who}：</span>${x.say}</div>`).join('');
+  $('stepOut').innerHTML = `<div class="cardbox"><h4>豚豚协商记录（${d.source === 'llm' ? '🟢 真实 LLM · 现场生成非预设' : '🟡 规则兜底'}）</h4>
+    ${dlg}<div class="kv" style="margin-top:8px"><span>协商稿</span><b>¥${d.deal.fee} · ${d.deal.time} · ${d.deal.place}</b></div>
+    <div class="f12 mut">⚠️ 协商稿不生效 — 花钱+见面必须双方主人确认（⑥）</div></div>`;
+  $('progress').innerHTML = '✅ 协商完成（草稿）→ 下一步「⑥ 双方主人确认」（🔴 花钱+见面闸口）';
+  refreshMsgs();
+  return DEAL;
+}
+async function step6() {
+  if (!DEAL) return T2.toast('先协商', 'warn'); mark(6);
+  await T2.post('/api/tier2/a2a/confirm', { task_id: TASK.task_id, side: 'owner' });
+  const d = await T2.post('/api/tier2/a2a/confirm', { task_id: TASK.task_id, side: 'worker' });
+  CONFIRMED = 2;
+  $('progress').innerHTML = `✅ 双方主人已确认 → 虚拟积分 ¥${DEAL.fee} 已<b style="color:var(--warn)">冻结</b>（沙盒）→ 下一步「⑦ 完成放款」`;
+  refreshMsgs();
+}
+async function step7() {
+  if (CONFIRMED < 2) { T2.toast('先双方确认', 'warn'); return null; } mark(7);
+  const rate = parseInt((document.getElementById('rateSel') || {}).value || '5', 10);
+  const d = await T2.post('/api/tier2/a2a/complete', { task_id: TASK.task_id, rating_worker: rate, rating_owner: 5 });
+  $('progress').innerHTML = `🎉 全流程完成：放款 ¥${d.escrow.fee}（沙盒）· 互评 ${rate} 星 · 接单方信用 <b>${d.credit.old}→${d.credit.new}</b>（公式公开可解释）`;
+  $('stepOut').innerHTML = `<div class="cardbox"><h4>互评与信用分（#14 联动）</h4>
+    <div class="kv"><span>接单方信用分</span><b>${d.credit.old} → ${d.credit.new}</b></div>
+    <div class="f12 mut">${d.reviews.credit_rule}</div>
+    <div class="f12 mut">信用分影响派单排序优先级（在②的匹配分里）— 让方案闭环</div></div>` + $('stepOut').innerHTML;
+  loadAgents(); refreshMsgs();
+  T2.toast('一单互助全流程跑通 ✅', 'ok');
+  return d;
+}
+async function exc(kind) {
+  if (!TASK) return T2.toast('先拆任务卡', 'warn');
+  const d = await T2.post('/api/tier2/a2a/exception', { task_id: TASK.task_id, kind });
+  $('stepOut').innerHTML = `<div class="cardbox"><h4>⚡ 异常兜底（工程完备性）</h4>${d.action}</div>`;
+  refreshMsgs(); T2.toast('已转人工介入流程', 'warn');
+}
+
+let RUNNING = false;
+async function runAll(btn) {
+  if (RUNNING) { T2.toast('流程跑着呢，别急～', 'warn'); return; }
+  RUNNING = true;
+  const btns = document.querySelectorAll('.btnrow .btn');
+  btns.forEach(b => b.disabled = true);
+  const say = s => $('progress').innerHTML = '<span class="pulse">' + s + '</span>';
+  try {
+    say('⏳ ①/⑦ AI 拆任务卡…');          if (!await step1()) throw new Error('拆卡失败');
+    say('⏳ ②/⑦ 协议派单（≤3 候选）…');    await step2(); if (!CANDS.length) throw new Error('无候选');
+    say('⏳ ③/⑦ 候选豚豚按主人预设规则预筛…'); await step3(); if (!SCREENED) throw new Error('本轮候选全被规则筛掉，请点「⚡ 超时兜底」或重新拆卡');
+    say('⏳ ④/⑦ 主人接单闸口（🔴 人确认）…'); await step4(); if (!TASK.worker) throw new Error('主人未接单');
+    say('⏳ ⑤/⑦ 豚豚协商中（真实 LLM 10-40 秒）…'); if (!await step5()) throw new Error('协商失败');
+    say('⏳ ⑥/⑦ 双方主人确认（🔴 冻结虚拟积分）…'); await step6(); if (CONFIRMED < 2) throw new Error('确认未完成');
+    say('⏳ ⑦/⑦ 放款 + 互评 + 信用分…');   await step7();
+    mark(8);
+    $('progress').innerHTML = '🎉 一键全流程跑通：拆卡→派单→预筛→主人闸口→LLM 协商→双方确认→放款互评，全程闸口留痕';
+    T2.toast('A2A 全流程演示完成 ✅', 'ok');
+  } catch (e) {
+    $('progress').innerHTML = '⚠️ 流程中断：' + e.message + '（可点分步按钮接续，或重新一键）';
+    T2.toast('流程中断：' + e.message, 'bad');
+  }
+  RUNNING = false;
+  btns.forEach(b => b.disabled = false);
+}
+
+async function runVerify() {
+  $('vout').textContent = '⏳ 真实跑全流程验收（含 LLM，约 30-60 秒）…';
+  try {
+    const d = await T2.post('/api/tier2/verify/all', {}, 120000);
+    const c11 = d.checks.filter(c => !c.name.startsWith('#17') && c.name !== '底座 LLM 真实可用');
+    T2.renderTest('vbox', c11, '#11 豚豚 A2A 互助单全流程');
+    $('vout').textContent = `引擎 ${d.engine.model} · #11 ${c11.filter(c => c.pass).length}/${c11.length} 项通过`;
+  } catch (e) { $('vout').textContent = '验收失败：' + e.message; }
+}
+T2.badge('engBadge'); loadAgents(); refreshMsgs();
+</script>
+</body>
+</html>

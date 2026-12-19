@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>日报周报 · 陶仙居小店经营中枢</title>
+<link rel="stylesheet" href="common.css">
+<script src="common.js"></script>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">陶仙居 <em>·</em> 经营中枢</div><div class="sep"></div><div class="sub">#18 日报周报</div>
+  <div class="spacer"></div><span class="chip" id="engBadge">引擎检测中…</span>
+</div>
+
+<div class="wrap">
+  <div class="page-head">
+    <h1>三层报表，各看各的</h1>
+    <p>流水账版逐笔对账 · 经营看板版一眼看懂 · 老板摘要版一句话。印刷级 A4 PDF 直接打印存档。</p>
+  </div>
+
+  <div class="card">
+    <h3>📅 选择报表</h3>
+    <div class="row">
+      <select id="kind" style="width:90px"><option value="day">日报</option><option value="week">周报</option></select>
+      <input type="date" id="date" style="width:150px">
+      <button class="btn primary" id="btnGen">生成报表</button>
+    </div>
+    <div class="row mt12 no-print">
+      <a class="btn sm" id="btnPDF" href="#">📄 打印级 PDF</a>
+      <a class="btn sm" id="btnCSV" href="#">📊 导出 Excel(CSV)</a>
+      <button class="btn sm" onclick="window.print()">🖨 直接打印</button>
+    </div>
+  </div>
+
+  <!-- 老板摘要版 -->
+  <div class="card">
+    <h3>🗣 老板摘要版 <span class="hint">一句话说清今天</span></h3>
+    <div id="digestOut" class="f13 mut">生成中…</div>
+  </div>
+
+  <!-- 经营看板版 -->
+  <div class="card card-hero">
+    <img src="assets/img/report_header.png" alt="报表页眉" onerror="this.style.display='none'">
+    <div class="body">
+      <h3>📊 经营看板版</h3>
+      <div class="grid c3 mt12">
+        <div class="stat"><div class="k">收入</div><div class="v inc num" id="rInc">¥0</div></div>
+        <div class="stat"><div class="k">支出</div><div class="v num" id="rExp">¥0</div></div>
+        <div class="stat"><div class="k">净额</div><div class="v net num" id="rNet">¥0</div></div>
+      </div>
+      <div class="f12 mut mt8" id="rMeta">—</div>
+    </div>
+  </div>
+
+  <!-- 流水账版 -->
+  <div class="card">
+    <h3>🧾 流水账版 <span class="hint">逐笔求和可核对</span></h3>
+    <div id="rowsOut" class="f13">选择日期后生成。</div>
+  </div>
+</div>
+
+<div class="nav no-print">
+  <a href="index.html" data-k="home"><span class="ico">🎙</span>记账</a>
+  <a href="dashboard.html" data-k="dash"><span class="ico">📊</span>看板</a>
+  <a href="prep.html" data-k="prep"><span class="ico">🥣</span>备料</a>
+  <a href="reports.html" data-k="report" class="on"><span class="ico">📄</span>报表</a>
+  <a href="guide.html" data-k="guide"><span class="ico">📖</span>说明</a>
+</div>
+
+<script>
+const { $, esc, money, get, countUp, nav } = O18;
+let RPT = null;
+
+function srcLab(s){ return {auto:'自动·#17',manual:'手记',history:'历史'}[s] || s || ''; }
+
+async function gen(){
+  const kind = $('kind').value, date = $('date').value;
+  const d = await get(`/api/tier2/ledger/report?date=${encodeURIComponent(date)}&kind=${kind}`, 20000);
+  if (!d || !d.ok){ $('rowsOut').textContent = '报表生成失败'; return; }
+  RPT = d;
+  $('btnPDF').href = `/api/tier2/ledger/report.pdf?date=${encodeURIComponent(date)}&kind=${kind}`;
+  $('btnCSV').href = `/api/tier2/ledger/report.csv?date=${encodeURIComponent(date)}&kind=${kind}`;
+  countUp($('rInc'), d.income, '¥'); countUp($('rExp'), d.expense, '¥'); countUp($('rNet'), d.net, '¥');
+  $('rMeta').textContent = `${d.label} · ${d.rows.length} 笔 · 卖出 ${d.bowl_qty} 碗/份 · ` +
+    Object.entries(d.by_source||{}).map(([k,v])=>srcLab(k)+'×'+v).join('、') + ' · ' + esc(d.note||'');
+  $('rowsOut').innerHTML = d.rows.map(r =>
+    `<div class="row" style="gap:6px;padding:7px 0;border-bottom:1px dashed var(--line);flex-wrap:nowrap">
+      <span class="f11 mut" style="width:70px;flex:none">${esc((r.ts||'').slice(5,16))}</span>
+      <span class="chip ${r.type==='income'?'ok':'warn'}" style="flex:none">${r.type==='income'?'收':'支'}</span>
+      <span style="flex:1">${esc(r.item)}${r.qty?' '+esc(r.qty)+esc(r.qtyUnit||''):''}<br><span class="f11 mut">${srcLab(r.source)}</span></span>
+      <span class="num" style="color:${r.type==='income'?'var(--cinnabar)':'var(--wall)'}">${money(r.amount)}</span>
+    </div>`).join('') || '<div class="notice info">该日期暂无账目</div>';
+  const s = await get('/api/tier2/ledger/summary', 35000);
+  if (s && s.ok) $('digestOut').innerHTML =
+    `<div class="notice ok">${esc(s.digest)}</div><div class="f13 mt8">💡 ${esc(s.advice)}</div>` +
+    `<div class="f11 mut mt8">${esc(s.disclaimer||'')}</div>`;
+}
+
+$('btnGen').onclick = gen;
+$('kind').onchange = () => { if ($('kind').value === 'week') $('date').type = 'date'; };
+
+window.addEventListener('load', () => {
+  nav('report'); O18.badge('engBadge');
+  $('date').value = new Date().toISOString().slice(0,10);
+  gen();
+});
+</script>
+</body>
+</html>

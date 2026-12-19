@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>全链路生态闭环 · 陶仙居小店经营中枢</title>
+<link rel="stylesheet" href="common.css">
+<script src="common.js"></script>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">陶仙居 <em>·</em> 经营中枢</div><div class="sep"></div><div class="sub">#18 生态闭环</div>
+  <div class="spacer"></div><span class="chip" id="engBadge">引擎检测中…</span>
+</div>
+
+<div class="wrap">
+  <div class="page-head">
+    <h1>不是一个孤立工具，是整套系统的数据大脑</h1>
+    <p>同一业主陶仙居：#17 点单 → #18 记账 → #19 评价 → #20 海报 → #21 复购，数据全链路打通。</p>
+  </div>
+
+  <div class="card">
+    <img src="assets/img/share_card.png" alt="分享卡片" style="width:100%;height:130px;object-fit:cover;border-radius:10px" onerror="this.style.display='none'">
+    <h3 class="mt12">🔗 数据流向</h3>
+    <div class="f13" style="line-height:2">
+      <div class="reason"><b>#17 点单</b> 已支付订单 → 自动派生销售流水（金额=菜单价×数量，代码算零幻觉）</div>
+      <div class="reason"><b>#18 记账</b> 语音只补进货/杂支/线下单 → 三源合并出日报周报 + 五维备料</div>
+      <div class="reason"><b>#19 评价</b> 差评同步进经营分析 → 口味/服务/配送归类 → 异常预警原因</div>
+      <div class="reason"><b>#21 会员</b> 会员消费自动记账 → 复购率/客单价进看板</div>
+      <div class="reason"><b>#20 海报</b> 爆款产品一键出宣传物料 → 发朋友圈引流</div>
+    </div>
+  </div>
+
+  <div class="grid c2">
+    <div class="card">
+      <h3>🛒 #17 今日订单</h3>
+      <div id="ordersOut" class="f13 mut">加载中…</div>
+      <a class="btn sm mt12" href="../order17.html">去点单 →</a>
+    </div>
+    <div class="card">
+      <h3>👥 #21 会员复购</h3>
+      <div id="memberOut" class="f13 mut">加载中…</div>
+      <a class="btn sm mt12" href="../order17-admin.html">店主后台 →</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>⭐ #19 差评同步 <span class="hint">人决策：店主登记，AI 归类分析</span></h3>
+    <div class="row">
+      <input type="text" id="rvText" placeholder="如：面偏咸，配送慢" style="width:60%">
+      <input type="number" id="rvRating" value="2" min="1" max="5" style="width:70px">
+      <button class="btn sm" id="btnReview">同步</button>
+    </div>
+    <div id="reviewsOut" class="f13 mt12">加载中…</div>
+  </div>
+
+  <div class="card">
+    <h3>🎨 #20 爆款出海报</h3>
+    <div id="hotOut" class="f13 mut">加载中…</div>
+    <a class="btn primary sm mt12" href="../order20.html">生成营销物料 →</a>
+  </div>
+</div>
+
+<div class="nav">
+  <a href="index.html" data-k="home"><span class="ico">🎙</span>记账</a>
+  <a href="dashboard.html" data-k="dash"><span class="ico">📊</span>看板</a>
+  <a href="prep.html" data-k="prep"><span class="ico">🥣</span>备料</a>
+  <a href="reports.html" data-k="report"><span class="ico">📄</span>报表</a>
+  <a href="guide.html" data-k="guide"><span class="ico">📖</span>说明</a>
+</div>
+
+<script>
+const { $, esc, money, get, post, toast, nav } = O18;
+
+async function load(){
+  const led = await get('/api/tier2/ledger', 12000);
+  if (led && led.ok){
+    $('ordersOut').innerHTML = led.today_auto.length
+      ? led.today_auto.slice(0,6).map(r => `<div class="row" style="justify-content:space-between;padding:4px 0;border-bottom:1px dashed var(--line)">
+          <span>${esc(r.item)} ×${r.qty}</span><span class="num red">${money(r.amount)}</span></div>`).join('') +
+        `<div class="f11 mut mt8">共 ${led.auto_count} 笔 · ${money(led.auto_amount)} · 自动入账</div>`
+      : '今日暂无已支付订单';
+  }
+  const dash = await get('/api/tier2/ledger/dashboard', 15000);
+  if (dash && dash.ok){
+    $('memberOut').innerHTML = `<div class="stat"><div class="k">会员总数</div><div class="v num">${dash.member.total}</div></div>
+      <div class="mt8 f13">复购会员 <b>${dash.member.repeat}</b> 人 · 复购率 <b class="red">${dash.member.repeat_rate}%</b> · 会员客单价 <b>${money(dash.member.avg_ticket)}</b></div>`;
+    $('hotOut').innerHTML = dash.hot
+      ? `爆款 <b>${esc(dash.hot.name)}</b>（近7天卖出 ${dash.hot.qty} 碗/份）· 一键调用 #20 出朋友圈海报`
+      : '暂无爆款数据';
+  }
+  const led2 = await get('/api/tier2/ledger', 12000);
+  const revs = led2 && led2.reviews;
+  $('reviewsOut').innerHTML = (revs && revs.length)
+    ? revs.map(r => `<div class="reason"><b>★${r.rating||'—'}</b> ${esc(r.text)}</div>`).join('')
+    : '<div class="notice info">还没有登记差评。登记后会自动进入经营分析，关联异常原因。</div>';
+}
+
+$('btnReview').onclick = async () => {
+  const text = $('rvText').value.trim(); if (!text){ toast('请填写评价内容'); return; }
+  const d = await post('/api/tier2/ledger/reviews', { reviews:[{ text, rating:Number($('rvRating').value)||2, tags:['口味'] }] }, 12000);
+  if (d && d.ok){ toast('已同步进经营分析'); $('rvText').value=''; load(); }
+};
+
+window.addEventListener('load', () => { nav('guide'); O18.badge('engBadge'); load(); });
+</script>
+</body>
+</html>

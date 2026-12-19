@@ -69,7 +69,18 @@ store_app.mount("/static/cover_images", StaticFiles(directory=str(_COVER_DIR)), 
 # Serve the frontend assets (static files) under /static
 # Frontend dir is empire/frontend/ (parent of store/ + frontend)
 _FRONTEND_DIR = Path(__file__).parent.parent / "frontend"
-store_app.mount("/static", StaticFiles(directory=str(_FRONTEND_DIR)), name="frontend")
+
+
+class _NoCacheHTMLStatic(StaticFiles):
+    """HTML 页面禁缓存：改版后用户刷新即见新版（图片等资源仍走默认缓存）。"""
+    def file_response(self, full_path, stat_result, scope, status_code=200):
+        resp = super().file_response(full_path, stat_result, scope, status_code)
+        if str(full_path).endswith(".html"):
+            resp.headers["Cache-Control"] = "no-cache, must-revalidate"
+        return resp
+
+
+store_app.mount("/static", _NoCacheHTMLStatic(directory=str(_FRONTEND_DIR)), name="frontend")
 
 # SAIG #30 OPC 市集开店
 try:
@@ -109,6 +120,86 @@ try:
     log.info("Tier4 real-base routes mounted")
 except Exception as e:
     log.warning("Tier4 real-base routes mount failed: %s", e)
+
+# SAIG #12 专业级安全管控（qwen4-max 语义识别 + wan2.7 图片素材 + 三级分级/证据/报告）
+try:
+    from empire.store.privacy_sem_routes import router as _psem_router
+    store_app.include_router(_psem_router)
+    log.info("Tier4 privacy-semantic routes mounted")
+except Exception as e:
+    log.warning("Tier4 privacy-semantic routes mount failed: %s", e)
+
+# SAIG #25 AIGC 合规中枢（qwen4-max 看图识标 + 版权分级 + PDF 报告 + 审计）
+try:
+    from empire.store.aigc_routes import router as _aigc_router
+    store_app.include_router(_aigc_router)
+    log.info("AIGC compliance hub routes (#25) mounted")
+except Exception as e:
+    log.warning("AIGC compliance routes mount failed: %s", e)
+
+# SAIG 梯度二：核心高分攻坚单（#17扫码点单 + #11豚豚A2A）—— 独立 router，失败不影响主服务
+try:
+    from empire.store.tier2_routes import router as _tier2_router
+    store_app.include_router(_tier2_router)
+    log.info("Tier2 real-base routes mounted")
+except Exception as e:
+    log.warning("Tier2 real-base routes mount failed: %s", e)
+
+# SAIG T04 文化创意与内容席：#22 文创图案 / #23 老街故事 / #24 活动策划报名
+try:
+    from empire.store.tier5_routes import router as _tier5_router
+    store_app.include_router(_tier5_router)
+    log.info("Tier5 (T04 culture seat) routes mounted")
+except Exception as e:
+    log.warning("Tier5 routes mount failed: %s", e)
+
+# SAIG #23 专业级文旅导览引擎（分层讲解/三语/溯源/二维码/讲解员稿/分享卡）
+try:
+    from empire.store.story_guide import router as _story_guide_router
+    store_app.include_router(_story_guide_router)
+    log.info("Story guide (#23 pro tour engine) routes mounted")
+except Exception as e:
+    log.warning("Story guide routes mount failed: %s", e)
+
+# SAIG #33 Mark印时间胶囊
+try:
+    from empire.store.capsule_routes import router as _capsule_router
+    store_app.include_router(_capsule_router)
+    log.info("Time capsule routes (#33) mounted")
+except Exception as e:
+    log.warning("Capsule routes mount failed: %s", e)
+
+# SAIG #24 文化活动全生命周期AI运营系统（策划→物料→报名→提醒→签到→复盘）
+try:
+    from empire.store.event_routes import router as _event_router
+    store_app.include_router(_event_router)
+    log.info("Event lifecycle routes (#24 pro) mounted")
+except Exception as e:
+    log.warning("Event routes mount failed: %s", e)
+
+# SAIG #27 物料清单和报价自动核算（核算引擎/大小写联动/错漏诊断/A4报价单导出）
+try:
+    from empire.store.quote_routes import router as _quote_router
+    store_app.include_router(_quote_router)
+    log.info("Quote engine routes (#27 pro) mounted")
+except Exception as e:
+    log.warning("Quote routes mount failed: %s", e)
+
+# SAIG #13 互助单担保结算沙盒（LLM 风控+智能备注+AI调解+账单解读）
+try:
+    from empire.store.settle_routes import router as _settle_router
+    store_app.include_router(_settle_router)
+    log.info("Settlement routes (#13 pro LLM-driven) mounted")
+except Exception as e:
+    log.warning("Settlement routes mount failed: %s", e)
+
+# SAIG #10 统一预警看板与人工复核闭环（公共安全值班智能中枢）
+try:
+    from empire.store.watch_routes import router as _watch_router
+    store_app.include_router(_watch_router)
+    log.info("Watch dashboard routes (#10 pro) mounted")
+except Exception as e:
+    log.warning("Watch routes mount failed: %s", e)
 
 STOREFRONT_HTML = """<!DOCTYPE html>
 <html lang="zh-CN">
