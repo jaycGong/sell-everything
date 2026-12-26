@@ -20,6 +20,7 @@ import sys
 import click
 from rich.console import Console
 from rich.table import Table
+from rich.panel import Panel
 
 from empire.common.db import init_db
 
